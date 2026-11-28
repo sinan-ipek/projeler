@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Menelaus Tilki Minimal v6.7</title>
+<title>Menelaus Tilki Minimal v6.8</title>
 <style>
   :root { --bg:#ffffff; --fg:#111111; --line:#ffffff; --panel:#111111; }
   * { box-sizing:border-box; }
@@ -29,6 +29,7 @@
   .active-core { fill:none; stroke:#ffdbe0; stroke-width:2.2; stroke-linecap:round; }
   .label { font-size:34px; font-weight:600; fill:var(--line); paint-order:stroke; stroke:rgba(0,0,0,.12); stroke-width:3; }
   .formula-text { font-size:38px; fill:var(--fg); font-weight:500; }
+  .point-hint { font-size:22px; fill:var(--fg); font-weight:600; text-anchor:middle; }
   .formula-lite { fill:#8f8f8f; }
   .dot { font-size:44px; fill:var(--fg); font-weight:700; }
   .eq { font-size:44px; font-weight:600; fill:var(--fg); }
@@ -219,6 +220,9 @@
   });
 
   // Formula layout on the right, vertically centered.
+  // Yazı, parmak bir noktaya ulaştığında değişir; hareket boyunca sabit kalır.
+  const pointWords = {A:'Göz',B:'Kulak',C:'Burun',D:'Göz',E:'Kulak',F:'Alın'};
+  const pointHint = textEl('', 1090, 340, 'point-hint', formula);
   const slotCenters = [940, 1090, 1240];
   const baseY = 490;
   const numY = baseY - 28;
@@ -362,6 +366,12 @@
   function render(t) {
     resetFormulaVisuals();
     t = Math.max(0, Math.min(totalDur, t));
+    // İlk çıkış noktasında ilk sözcük; hedefe tam varışta yeni sözcük.
+    let reachedPoint = t > .001 ? sequence[0][0] : null;
+    sequence.forEach(([from, to], i) => {
+      if (t >= i * slotDur + moveDur) reachedPoint = to;
+    });
+    pointHint.textContent = reachedPoint ? pointWords[reachedPoint] : '';
     const inFinal = t >= slotDur * 6;
     const stepIndex = Math.min(5, Math.floor(t / slotDur));
     const local = t - stepIndex * slotDur;
