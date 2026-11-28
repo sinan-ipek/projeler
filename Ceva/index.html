@@ -232,7 +232,8 @@ function display(t){
  let active=null;
  for(const s of stages){if(t>=s.end)completed.push(s);else if(t>=s.start&&!active)active=s;}
  // Etiket yalnızca parmak bir noktaya ulaştığında değişir; hareket boyunca sabittir.
- const lastTouched=completed.length?completed[completed.length-1].b:(t>0?"D":null);
+ const lastPointStage=[...completed].reverse().find(s=>s.b);
+ const lastTouched=lastPointStage?lastPointStage.b:(t>0?"D":null);
  const words=pointWords[lang]||pointWords.tr;
  $("pointHint").textContent=lastTouched&&words[lastTouched]?words[lastTouched]:"";
  ["num0","den0","num1","den1","num2","den2","bar0","bar1","bar2","mul0","mul1","equals","one"].forEach(id=>setOpacity(id,0));
