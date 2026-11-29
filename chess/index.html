@@ -668,6 +668,8 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 <style id="igorSoundToggleV399">
 #igorPanel .igor-sound-toggle{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin:5px 2px 0;color:#555;font:400 12px system-ui,sans-serif;cursor:pointer;user-select:none}
 #igorPanel .igor-sound-toggle input{width:13px;height:13px;accent-color:#b58e00;margin:0;cursor:pointer}
+#igorPanel .igor-celebration-options{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin:5px 2px 0}
+#igorPanel .igor-celebration-options .igor-sound-toggle{margin:0}
 </style>
 <style id="igorDancingRabbitV3101">
 .igor-dance-rabbit{position:fixed;right:clamp(7px,4vw,72px);bottom:clamp(10px,4vh,55px);z-index:10036;width:92px;height:125px;pointer-events:none;transform-origin:50% 100%;animation:rbIn .32s ease-out both}
@@ -3609,6 +3611,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
   igorVictoryMusic.preload="auto";
   igorVictoryMusic.volume=0.5;
   let igorVictorySoundOn=localStorage.getItem("chess_igor_victory_sound")!=="off";
+  let igorRabbitOn=localStorage.getItem("chess_igor_rabbit")!=="off";
   function igorPlayVictory(){
     if(!soundEnabled||!igorVictorySoundOn)return;
     try{
@@ -3758,6 +3761,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
     timers.push(setTimeout(cleanup,2830));
   }
   function igorDanceRabbit(){
+    if(!igorRabbitOn)return;
     if(window.Igor3DRabbit){
       window.Igor3DRabbit.dance(()=>{
         igorDanceRabbitSvg();
@@ -3942,7 +3946,10 @@ body.igor-mode #chessPlaybackControls{display:none!important}
     const select=igorBooks.map((title,i)=>'<option value="'+(i+1)+'">'+('Kitap '+(i+1))+'</option>').join("");
     panel.innerHTML=
       '<select id="igorBook" aria-label="Kitap seç">'+select+'</select>'+ 
-      '<label class="igor-sound-toggle"><input id="igorVictorySound" type="checkbox"> Ses</label>'+
+      '<div class="igor-celebration-options">'+
+        '<label class="igor-sound-toggle"><input id="igorVictorySound" type="checkbox"> Ses</label>'+
+        '<label class="igor-sound-toggle"><input id="igorRabbitToggle" type="checkbox"> Tavşan</label>'+
+      '</div>'+
       '<p id="igorTask"></p>'+
       '<div id="igorChoices" aria-label="Cevap seçenekleri"></div>'+
       '<p id="igorFeedback" aria-live="polite"></p>'+
@@ -3961,6 +3968,16 @@ body.igor-mode #chessPlaybackControls{display:none!important}
       igorVictorySoundOn=victorySoundCheckbox.checked;
       localStorage.setItem("chess_igor_victory_sound",igorVictorySoundOn?"on":"off");
       if(!igorVictorySoundOn)igorVictoryMusic.pause();
+    });
+    const rabbitCheckbox=document.getElementById("igorRabbitToggle");
+    rabbitCheckbox.checked=igorRabbitOn;
+    rabbitCheckbox.addEventListener("change",()=>{
+      igorRabbitOn=rabbitCheckbox.checked;
+      localStorage.setItem("chess_igor_rabbit",igorRabbitOn?"on":"off");
+      if(!igorRabbitOn){
+        window.Igor3DRabbit?.stop();
+        if(igorRabbitCleanup)igorRabbitCleanup();
+      }
     });
     window.IgorReading?.mount(panel,{
       jump:(book,no)=>igorLoad(book,no),
@@ -4028,5 +4045,5 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 <script defer src="three-loader.js?v=3.11.1"></script>
 <script defer src="rabbit3d.js?v=3.11.2"></script>
 <script src="/projeler/shared-ui.js?v=20261018-home"></script>
-<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.11.2 · Rastgele yerde farklı kostümlerle dans eden 3D tavşan</div></body>
+<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.11.3 · Igor tavşanı için aç/kapat seçeneği</div></body>
 </html>
