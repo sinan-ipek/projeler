@@ -670,7 +670,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 #igorPanel .igor-sound-toggle input{width:13px;height:13px;accent-color:#b58e00;margin:0;cursor:pointer}
 </style>
 <style id="igorDancingRabbitV3101">
-.igor-dance-rabbit{position:fixed;right:clamp(10px,7vw,100px);bottom:clamp(15px,7vh,85px);z-index:10036;width:clamp(115px,16vw,170px);height:clamp(165px,24vw,232px);pointer-events:none;transform-origin:50% 100%;animation:rbIn .32s ease-out both}
+.igor-dance-rabbit{position:fixed;right:clamp(7px,4vw,72px);bottom:clamp(10px,4vh,55px);z-index:10036;width:92px;height:125px;pointer-events:none;transform-origin:50% 100%;animation:rbIn .32s ease-out both}
 .igor-dance-rabbit svg{width:100%;height:100%;overflow:visible}
 .igor-dance-rabbit .dancer{transform-origin:80px 180px}
 .igor-dance-rabbit.dance-hop .dancer{animation:rbHop .43s ease-in-out .3s 6}
@@ -3735,7 +3735,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
     frame=requestAnimationFrame(draw);
   }
   let igorRabbitCleanup=null;
-  function igorDanceRabbit(){
+  function igorDanceRabbitSvg(){
     if(igorRabbitCleanup)igorRabbitCleanup();
     if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)return;
     const rabbit=document.createElement("div");
@@ -3756,6 +3756,14 @@ body.igor-mode #chessPlaybackControls{display:none!important}
     igorRabbitCleanup=cleanup;
     timers.push(setTimeout(()=>rabbit.classList.add("igor-rabbit-leave"),2530));
     timers.push(setTimeout(cleanup,2830));
+  }
+  function igorDanceRabbit(){
+    if(window.Igor3DRabbit){
+      window.Igor3DRabbit.dance(()=>{
+        igorDanceRabbitSvg();
+        return igorRabbitCleanup;
+      });
+    }else igorDanceRabbitSvg();
   }
   function igorCelebrate(){
     const now=performance.now();
@@ -3861,6 +3869,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
   }
   function igorExit(){
     if(igorFireworksCleanup)igorFireworksCleanup();
+    window.Igor3DRabbit?.stop();
     if(igorRabbitCleanup)igorRabbitCleanup();
     igorVictoryMusic.pause();
     window.IgorReading?.onExit();
@@ -4014,6 +4023,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
   boot();
 })();
 </script>
+<script defer src="rabbit3d.js?v=3.11.0"></script>
 <script src="/projeler/shared-ui.js?v=20261018-home"></script>
-<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.10.1 · Papyonlu tavşan, konfeti ve üç dans</div></body>
+<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.11.0 · Daha küçük Three.js 3D tavşan ve hareketli eklemler</div></body>
 </html>
