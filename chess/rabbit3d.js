@@ -1,14 +1,10 @@
-/* Igor 3D Rabbit v3.11.0 — small articulated Three.js character.
-   Three.js is loaded only once, in idle time; 3D work runs only during success.
-   The SVG rabbit remains the fallback if WebGL/CDN is unavailable. */
+/* Igor 3D Rabbit v3.11.1 — small articulated Three.js character.
+   Shared Chess3D loader starts only when a feature requests 3D.
+   3D work runs only during success; SVG remains the fallback. */
 (()=>{
   "use strict";
-  const THREE_URL="https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js";
-  let threePromise=null, session=null, ticket=0;
-  const preload=()=> {
-    if(!threePromise)threePromise=import(THREE_URL).catch(()=>null);
-    return threePromise;
-  };
+  let session=null, ticket=0;
+  const preload=()=>window.Chess3D?.load()??Promise.resolve(null);
   function stop(){
     ticket++;
     if(session){session.stop();session=null;}
@@ -25,7 +21,7 @@
     const THREE=await preload();
     clearTimeout(fallbackTimer);
     if(mine!==ticket)return;
-    if(!THREE || !document.createElement("canvas").getContext("webgl")){
+    if(!THREE){
       showFallback();
       return;
     }
@@ -45,9 +41,6 @@
   let startedAt=0;
   const api={dance(fallback){startedAt=performance.now();return dance(fallback)},stop,preload};
   window.Igor3DRabbit=api;
-  if("requestIdleCallback" in window)requestIdleCallback(()=>preload(),{timeout:3000});
-  else window.addEventListener("load",()=>setTimeout(preload,650),{once:true});
-
   function create(T){
     const wrap=document.createElement("div");
     wrap.className="igor-3d-rabbit";
