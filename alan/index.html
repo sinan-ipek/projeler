@@ -177,7 +177,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
 </div>
 
 <div id="app">
- <div id="appVersion" title="Kare ve nokta kaplaması, canlı nokta sayımı">v2.2.1 · Koyu mavi noktalar</div>
+ <div id="appVersion" title="Shift ile yatay veya dikey köşe hareketi">v2.2.2 · Shift eksen kilidi</div>
  <div class="bar">
   <div class="title">Alan</div>
   <select id="shapeSelect">
@@ -741,7 +741,20 @@ function shapeDown(e){
  animateSum()
 }
 stage.onpointermove=e=>{
- if(!dragging)return;const raw=pt(e),a=dragging.original.rotation||0,c=dragging.rotationCenter||rotationCenter();
+ if(!dragging)return;let raw=pt(e);
+ if(dragging.kind==="handle"){
+   const previous=dragging.lastRaw||dragging.start;
+   if(e.shiftKey){
+     if(!dragging.axisOrigin)dragging.axisOrigin={...previous};
+     const o=dragging.axisOrigin,dx=raw.x-o.x,dy=raw.y-o.y;
+     if(!dragging.axisLock&&Math.hypot(dx,dy)*view.scale>=3)dragging.axisLock=Math.abs(dx)>=Math.abs(dy)?"x":"y";
+     if(dragging.axisLock==="x")raw={x:raw.x,y:o.y};
+     else if(dragging.axisLock==="y")raw={x:o.x,y:raw.y};
+     else raw={...o};
+   }else{dragging.axisLock=null;dragging.axisOrigin=null;}
+   dragging.lastRaw={...raw};
+ }
+ const a=dragging.original.rotation||0,c=dragging.rotationCenter||rotationCenter();
  const p=dragging.kind==="rotate"?raw:rotatePoint(raw,c,-a),start=dragging.kind==="rotate"?dragging.start:rotatePoint(dragging.start,c,-a);
  const dx=p.x-start.x,dy=p.y-start.y;
  if(dragging.kind==="rotate"){
