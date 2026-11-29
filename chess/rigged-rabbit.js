@@ -89,7 +89,7 @@
         blue:Math.random()<.26,
         item:["Carrot_","Lettuce_","Balloon_","Confetti_","None"][Math.floor(Math.random()*5)]
       };
-      const recolored=[];
+      const recolored=new Map();
       character.traverse(obj=>{
         if(!obj.isMesh)return;
         const n=obj.name;
@@ -101,15 +101,15 @@
           obj.visible=options.item!=="None"&&n.startsWith(options.item);
         }else obj.visible=true;
         if(options.blue&&obj.material?.color&&/^(Fur_|Ear_Outer_|Arm_|Paw_|Foot_|Tail_Base)/.test(n)){
-          recolored.push([obj.material,obj.material.color.clone()]);
-          // Shared material recoloring affects all fur parts consistently.
+          if(!recolored.has(obj.material))recolored.set(obj.material,obj.material.color.clone());
+          // Recolor each shared fur material once, and restore its original color on exit.
           obj.material.color.setHex(0xb1ddff);
         }
       });
       const clip=asset.animations[Math.floor(Math.random()*asset.animations.length)];
       const mixer=new THREE.AnimationMixer(character);
       const action=mixer.clipAction(clip);
-      action.setLoop(THREE.LoopRepeat,2);
+      action.setLoop(THREE.LoopOnce,1);
       action.clampWhenFinished=true;
       action.play();
       let disposed=false,raf=0,prev=performance.now(),start=prev,last=0;
@@ -119,7 +119,7 @@
         cancelAnimationFrame(raf);
         mixer.stopAllAction();
         character.parent?.remove(character);
-        for(const [m,color] of recolored)m.color.copy(color);
+        for(const [m,color] of recolored.entries())m.color.copy(color);
         host.remove();
         renderer.dispose();
         if(active?.stop===cleanup)active=null;
