@@ -669,6 +669,21 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 #igorPanel .igor-sound-toggle{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin:5px 2px 0;color:#555;font:400 12px system-ui,sans-serif;cursor:pointer;user-select:none}
 #igorPanel .igor-sound-toggle input{width:13px;height:13px;accent-color:#b58e00;margin:0;cursor:pointer}
 </style>
+<style id="igorDancingRabbitV3100">
+.igor-dance-rabbit{position:fixed;right:clamp(12px,7vw,110px);bottom:clamp(20px,8vh,95px);z-index:10036;width:clamp(105px,15vw,155px);height:clamp(150px,22vw,220px);pointer-events:none;transform-origin:50% 100%;animation:igorRabbitIn .3s ease-out both,igorRabbitDance .32s ease-in-out .3s 7 alternate}
+.igor-dance-rabbit svg{width:100%;height:100%;overflow:visible}
+.igor-dance-rabbit .earL{transform-origin:60px 75px;animation:igorEarL .29s ease-in-out infinite alternate}
+.igor-dance-rabbit .earR{transform-origin:100px 75px;animation:igorEarR .33s ease-in-out infinite alternate}
+.igor-dance-rabbit .armL{transform-origin:48px 117px;animation:igorEarL .27s ease-in-out infinite alternate}
+.igor-dance-rabbit .armR{transform-origin:112px 117px;animation:igorEarR .27s ease-in-out infinite alternate}
+.igor-dance-rabbit.igor-rabbit-leave{animation:igorRabbitOut .25s ease-in both}
+@keyframes igorRabbitIn{from{opacity:0;transform:translateY(85px) scale(.65)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes igorRabbitDance{from{transform:translateY(0) rotate(-9deg)}to{transform:translateY(-20px) rotate(9deg)}}
+@keyframes igorRabbitOut{to{opacity:0;transform:translateY(75px) scale(.7)}}
+@keyframes igorEarL{from{transform:rotate(-20deg)}to{transform:rotate(12deg)}}
+@keyframes igorEarR{from{transform:rotate(20deg)}to{transform:rotate(-12deg)}}
+@media(prefers-reduced-motion:reduce){.igor-dance-rabbit,.igor-dance-rabbit *{animation:none!important}}
+</style>
 <style id="kidsPieceThemesV2">#pieceThemeBtn{white-space:nowrap}</style>
 </head>
 
@@ -3695,12 +3710,35 @@ body.igor-mode #chessPlaybackControls{display:none!important}
     }
     frame=requestAnimationFrame(draw);
   }
+  let igorRabbitCleanup=null;
+  function igorDanceRabbit(){
+    if(igorRabbitCleanup)igorRabbitCleanup();
+    if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)return;
+    const rabbit=document.createElement("div");
+    rabbit.className="igor-dance-rabbit";
+    rabbit.setAttribute("aria-hidden","true");
+    rabbit.innerHTML="<svg viewBox=\"0 0 160 205\" xmlns=\"http://www.w3.org/2000/svg\"><ellipse cx=\"80\" cy=\"193\" rx=\"40\" ry=\"7\" fill=\"#000\" opacity=\".12\"/><g class=\"earL\"><ellipse cx=\"60\" cy=\"41\" rx=\"13\" ry=\"36\" fill=\"#f6f3ec\" stroke=\"#958a88\" stroke-width=\"2.4\"/><ellipse cx=\"60\" cy=\"40\" rx=\"6.6\" ry=\"27\" fill=\"#f8a9bd\"/></g><g class=\"earR\"><ellipse cx=\"100\" cy=\"41\" rx=\"13\" ry=\"36\" fill=\"#f6f3ec\" stroke=\"#958a88\" stroke-width=\"2.4\"/><ellipse cx=\"100\" cy=\"40\" rx=\"6.6\" ry=\"27\" fill=\"#f8a9bd\"/></g><g class=\"armL\"><ellipse cx=\"42\" cy=\"131\" rx=\"13\" ry=\"29\" transform=\"rotate(-43 42 131)\" fill=\"#eee9e0\" stroke=\"#958a88\" stroke-width=\"2\"/></g><g class=\"armR\"><ellipse cx=\"118\" cy=\"131\" rx=\"13\" ry=\"29\" transform=\"rotate(43 118 131)\" fill=\"#eee9e0\" stroke=\"#958a88\" stroke-width=\"2\"/></g><ellipse cx=\"80\" cy=\"145\" rx=\"35\" ry=\"43\" fill=\"#f6f3ec\" stroke=\"#958a88\" stroke-width=\"2.5\"/><ellipse cx=\"80\" cy=\"152\" rx=\"22\" ry=\"28\" fill=\"#fffdf9\"/><ellipse cx=\"60\" cy=\"181\" rx=\"21\" ry=\"11\" fill=\"#f4f0e9\" stroke=\"#958a88\" stroke-width=\"2\"/><ellipse cx=\"101\" cy=\"181\" rx=\"21\" ry=\"11\" fill=\"#f4f0e9\" stroke=\"#958a88\" stroke-width=\"2\"/><circle cx=\"80\" cy=\"94\" r=\"37\" fill=\"#f6f3ec\" stroke=\"#958a88\" stroke-width=\"2.5\"/><ellipse cx=\"65\" cy=\"93\" rx=\"4.1\" ry=\"5.8\" fill=\"#29252b\"/><ellipse cx=\"95\" cy=\"93\" rx=\"4.1\" ry=\"5.8\" fill=\"#29252b\"/><circle cx=\"66\" cy=\"92\" r=\"1.4\" fill=\"#fff\"/><circle cx=\"96\" cy=\"92\" r=\"1.4\" fill=\"#fff\"/><ellipse cx=\"80\" cy=\"106\" rx=\"7.5\" ry=\"5.6\" fill=\"#e890a4\"/><path d=\"M80 110v5m0 0q-7 10-15 1m15-1q7 10 15 1\" fill=\"none\" stroke=\"#61565a\" stroke-width=\"2.4\" stroke-linecap=\"round\"/><circle cx=\"54\" cy=\"105\" r=\"6\" fill=\"#f5b7c4\" opacity=\".6\"/><circle cx=\"106\" cy=\"105\" r=\"6\" fill=\"#f5b7c4\" opacity=\".6\"/><path d=\"M68 119h24v8H68z\" fill=\"#84cffa\"/><circle cx=\"80\" cy=\"125\" r=\"3\" fill=\"#fff\"/></svg>";
+    document.body.appendChild(rabbit);
+    let finished=false;
+    const timers=[];
+    const cleanup=()=>{
+      if(finished)return;
+      finished=true;
+      timers.forEach(clearTimeout);
+      rabbit.remove();
+      if(igorRabbitCleanup===cleanup)igorRabbitCleanup=null;
+    };
+    igorRabbitCleanup=cleanup;
+    timers.push(setTimeout(()=>rabbit.classList.add("igor-rabbit-leave"),2400));
+    timers.push(setTimeout(cleanup,2700));
+  }
   function igorCelebrate(){
     const now=performance.now();
     if(now-igorCelebrateLast<650)return;
     igorCelebrateLast=now;
     igorPlayVictory();
     igorFireworks();
+    igorDanceRabbit();
   }
   // Prime media during an actual gesture. Result may appear after move animation.
   document.addEventListener("pointerdown",()=>{
@@ -3798,6 +3836,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
   }
   function igorExit(){
     if(igorFireworksCleanup)igorFireworksCleanup();
+    if(igorRabbitCleanup)igorRabbitCleanup();
     igorVictoryMusic.pause();
     window.IgorReading?.onExit();
     igorWrongCount=0;igorAttemptKey="";igorShowAnswer=false;
@@ -3951,5 +3990,5 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 })();
 </script>
 <script src="/projeler/shared-ui.js?v=20261018-home"></script>
-<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.9.9 · Igor ses seçimi ve rastgele havai fişekler</div></body>
+<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.10.0 · Igor kutlamasına dans eden tavşan eklendi</div></body>
 </html>
