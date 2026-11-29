@@ -16,14 +16,17 @@
   async function dance(fallback){
     stop();
     const mine=ticket;
-    let fallbackTimer=setTimeout(()=>{
-      if(ticket===mine&&!session)fallback?.();
-    },350);
+    let fallbackHandle=null;
+    let fallbackShown=false;
+    const showFallback=()=>{
+      if(!fallbackShown&&ticket===mine){fallbackShown=true;fallbackHandle=fallback?.();}
+    };
+    let fallbackTimer=setTimeout(showFallback,350);
     const THREE=await preload();
     clearTimeout(fallbackTimer);
     if(mine!==ticket)return;
     if(!THREE || !document.createElement("canvas").getContext("webgl")){
-      fallback?.();
+      showFallback();
       return;
     }
     // On slow networks SVG may already be playing. Never allocate a new GPU
@@ -31,11 +34,12 @@
     if(performance.now()-startedAt>1500){return;}
     try{
       session=create(THREE);
+      if(typeof fallbackHandle==="function")fallbackHandle();
       session.start();
     }catch(e){
       console.warn("Igor 3D rabbit unavailable",e);
       session?.stop();session=null;
-      fallback?.();
+      showFallback();
     }
   }
   let startedAt=0;
