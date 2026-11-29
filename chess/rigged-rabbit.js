@@ -1,11 +1,11 @@
-/* Igor Rigged Rabbit v3.12.0
+/* Igor Rigged Rabbit v3.12.1
  * Original lightweight skinned GLB with baked Hop/Twist/Disco animation.
  * Load only after Igor opens; reuse Three.js via Chess3D.
  * Legacy rabbit3d.js is available as a failure fallback.
  */
 (()=>{
   "use strict";
-  const MODEL="models/igor-rabbit-rigged.glb?v=3.12.0";
+  const MODEL="models/igor-rabbit-rigged.glb?v=3.12.1";
   const LOADER="https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/loaders/GLTFLoader.js";
   let assetPromise=null,active=null,serial=0;
   const load=()=>{
@@ -72,11 +72,15 @@
       const camera=new THREE.PerspectiveCamera(34,W/H,.1,30);
       camera.position.set(0,1.65,7.65);
       camera.lookAt(0,1.50,0);
-      scene.add(new THREE.HemisphereLight(0xffffff,0xa4aec7,2.35));
-      const key=new THREE.DirectionalLight(0xffffff,2.15);
-      key.position.set(-2,5,5);scene.add(key);
-      const rim=new THREE.DirectionalLight(0xa9d6ff,.75);
-      rim.position.set(3,3,-1);scene.add(rim);
+      // Camera faces +Z. Illuminate the face directly, not mostly from the back.
+      scene.add(new THREE.HemisphereLight(0xffffff,0xcdd5e7,3.0));
+      scene.add(new THREE.AmbientLight(0xffffff,.75));
+      const faceLight=new THREE.DirectionalLight(0xffffff,3.8);
+      faceLight.position.set(0,2.5,6);scene.add(faceLight);
+      const softFill=new THREE.DirectionalLight(0xd7eaff,1.4);
+      softFill.position.set(-3,1.5,4);scene.add(softFill);
+      const rim=new THREE.DirectionalLight(0xffffff,.35);
+      rim.position.set(2,3,-2);scene.add(rim);
 
       // A cached, single scene instance is safe because only one celebration
       // can be active at a time. No expensive skeletal cloning is required.
@@ -108,6 +112,9 @@
       });
       const clip=asset.animations[Math.floor(Math.random()*asset.animations.length)];
       const mixer=new THREE.AnimationMixer(character);
+      const headJoint=character.getObjectByName("Head");
+      const leftArmJoint=character.getObjectByName("ArmL");
+      const rightArmJoint=character.getObjectByName("ArmR");
       const action=mixer.clipAction(clip);
       action.setLoop(THREE.LoopOnce,1);
       action.clampWhenFinished=true;
@@ -118,6 +125,8 @@
         disposed=true;
         cancelAnimationFrame(raf);
         mixer.stopAllAction();
+        character.position.set(0,0,0);
+        character.rotation.set(0,0,0);
         character.parent?.remove(character);
         for(const [m,color] of recolored.entries())m.color.copy(color);
         host.remove();
@@ -131,6 +140,16 @@
         if(now-last>=33){
           const dt=Math.min((now-prev)/1000,.06);
           mixer.update(dt);
+          // Deliberate world-space dancing, in addition to the embedded GLB
+          // skeleton clips. The entire rabbit visibly jumps and rocks even
+          // when a browser fails to animate an individual joint.
+          const w=t*13;
+          character.position.y=.02+Math.abs(Math.sin(w))*.30;
+          character.rotation.z=Math.sin(w*.53)*.16;
+          character.rotation.y=Math.sin(w*.36)*.17;
+          if(headJoint)headJoint.rotation.z+=Math.sin(w*.68)*.08;
+          if(leftArmJoint)leftArmJoint.rotation.z+=Math.sin(w+.2)*.16;
+          if(rightArmJoint)rightArmJoint.rotation.z-=Math.sin(w+.8)*.16;
           renderer.render(scene,camera);
           last=now;prev=now;
           host.style.opacity=String(Math.min(1,t/.20,(2.75-t)/.28));
