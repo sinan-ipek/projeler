@@ -3558,129 +3558,118 @@ body.igor-mode #chessPlaybackControls{display:none!important}
   try{const p=JSON.parse(localStorage.getItem(igorKey)||"null");if(p&&typeof p==="object")igorSave={...igorSave,...p};}catch(e){}
   function igorPersist(){try{localStorage.setItem(igorKey,JSON.stringify(igorSave));}catch(e){}}
   function igorList(){return igorProblems[igorSave.book]||[];}
-  // Igor celebration v3.9.5: low-cost, time-based rendering.
-  // No per-particle shadow blur, no per-frame DOM style changes.
+  // Igor success v3.9.6: vivid yet lightweight celebratory fireworks.
+  // Only visual effects; never changes chess or puzzle state.
   let igorFireworksCleanup=null;
-  let igorApplauseLast=-Infinity;
   let igorCelebrateLast=-Infinity;
-  function igorPlayApplause(){
+  const igorVictoryMusic=new Audio("sounds/igor-8bit-victory.mp3");
+  igorVictoryMusic.preload="auto";
+  igorVictoryMusic.volume=0.9;
+  function igorPlayVictory(){
     if(!soundEnabled)return;
-    const audio=ensureAudio();
-    if(!audio)return;
-    const now=audio.currentTime;
-    if(now-igorApplauseLast<0.7)return;
-    igorApplauseLast=now;
-    const buffer=audio.createBuffer(1,Math.floor(audio.sampleRate*0.085),audio.sampleRate);
-    const samples=buffer.getChannelData(0);
-    for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*(1-i/samples.length*.5);
-    for(let i=0;i<15;i++){
-      const t=now+i*.087+Math.random()*.025;
-      const source=audio.createBufferSource();
-      const filter=audio.createBiquadFilter();
-      const gain=audio.createGain();
-      source.buffer=buffer;
-      filter.type="bandpass";
-      filter.frequency.value=1100+Math.random()*1300;
-      filter.Q.value=.6;
-      gain.gain.setValueAtTime(.0001,t);
-      gain.gain.exponentialRampToValueAtTime(.025+Math.random()*.012,t+.005);
-      gain.gain.exponentialRampToValueAtTime(.0001,t+.075);
-      source.connect(filter).connect(gain).connect(audio.destination);
-      source.start(t);source.stop(t+.084);
-    }
+    try{
+      igorVictoryMusic.pause();
+      igorVictoryMusic.currentTime=0;
+      igorVictoryMusic.play().catch(()=>{});
+    }catch(error){console.warn("Igor victory music",error);}
   }
   function igorFireworks(){
     if(igorFireworksCleanup)igorFireworksCleanup();
     if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)return;
     const canvas=document.createElement("canvas");
     canvas.setAttribute("aria-hidden","true");
-    canvas.style.cssText="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10035";
-    const context=canvas.getContext("2d",{alpha:true});
-    if(!context)return;
-    // Cap actual render resolution and total particle count for phones/tablets.
-    const w=window.innerWidth,h=window.innerHeight;
-    const scale=Math.min(window.devicePixelRatio||1,1.25,1300/Math.max(w,h));
-    canvas.width=Math.max(1,Math.round(w*scale));
-    canvas.height=Math.max(1,Math.round(h*scale));
-    context.setTransform(scale,0,0,scale,0,0);
+    canvas.style.cssText="position:fixed;inset:0;width:100vw;height:100vh;z-index:10035;pointer-events:none";
+    const ctx=canvas.getContext("2d",{alpha:true});
+    if(!ctx)return;
+    const W=innerWidth,H=innerHeight;
+    const res=Math.min(window.devicePixelRatio||1,1,1200/Math.max(W,H));
+    canvas.width=Math.max(1,Math.round(W*res));
+    canvas.height=Math.max(1,Math.round(H*res));
+    ctx.setTransform(res,0,0,res,0,0);
     document.body.appendChild(canvas);
-    const board=document.querySelector(".boardWrap")||document.getElementById("board");
-    const bounds=board?.getBoundingClientRect();
-    const bx=bounds?bounds.left+bounds.width/2:w*.5;
-    const by=bounds?bounds.top+bounds.height/2:h*.52;
-    // CSS animations are browser-managed and never written every frame.
-    const ambient=document.createElement("div");
-    ambient.setAttribute("aria-hidden","true");
-    ambient.style.cssText="position:fixed;inset:0;z-index:10034;pointer-events:none;opacity:0;"+
-      "background:radial-gradient(circle at "+bx+"px "+by+"px,rgba(255,232,138,.26),rgba(255,192,90,.10) 23%,transparent 58%);"+
-      "transition:opacity .25s ease";
-    document.body.appendChild(ambient);
-    requestAnimationFrame(()=>{if(ambient.isConnected)ambient.style.opacity="1";});
-    const colors=["#ffcc45","#fff6c1","#ff734d","#69dafe","#a887fb","#78edaa","#ff7bb5"];
+    const board=document.getElementById("board");
+    const box=board?.getBoundingClientRect();
+    const bx=box?box.left+box.width/2:W*.5;
+    const by=box?box.top+box.height/2:H*.5;
+    // One compositor-friendly board glow. Never change filter/shadow per frame.
+    const glow=document.createElement("div");
+    glow.setAttribute("aria-hidden","true");
+    glow.style.cssText="position:fixed;inset:0;z-index:10034;pointer-events:none;opacity:0;"+
+      "background:radial-gradient(ellipse "+Math.round(Math.max(box?.width||320,320)*1.2)+"px "+
+      Math.round(Math.max(box?.height||320,320)*1.15)+"px at "+bx+"px "+by+
+      "px,rgba(255,245,165,.37) 0%,rgba(255,178,68,.17) 37%,transparent 78%);"+
+      "transition:opacity .14s ease";
+    document.body.appendChild(glow);
+    let frame=0,disposed=false;
+    const started=performance.now();
+    const colors=["#ffdf48","#ffffff","#ff743a","#56e1ff","#ac8aff","#6aff9b","#ff69c1"];
+    // 5 deliberately vivid bursts with capped total particle count.
     const bursts=[
-      {x:w*.23,y:h*.34,delay:0},
-      {x:w*.74,y:h*.28,delay:360},
-      {x:bx,y:Math.max(75,by-75),delay:720},
-      {x:w*.54,y:h*.40,delay:1110}
+      {x:W*.22,y:H*.30,at:0},
+      {x:W*.76,y:H*.28,at:340},
+      {x:bx,y:Math.max(65,by-65),at:640},
+      {x:W*.34,y:H*.48,at:980},
+      {x:W*.68,y:H*.40,at:1310}
     ];
     const particles=[];
-    for(const burst of bursts){
-      for(let n=0;n<34;n++){
-        const angle=n*2*Math.PI/34+(Math.random()-.5)*.16;
-        const speed=75+Math.random()*145;
-        particles.push({
-          x:burst.x,y:burst.y,delay:burst.delay,
-          vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
-          size:1.8+Math.random()*1.9,
-          color:colors[Math.floor(Math.random()*colors.length)],
-          life:900+Math.random()*560
-        });
+    for(const b of bursts){
+      for(let i=0;i<28;i++){
+        const a=i*Math.PI*2/28+(Math.random()-.5)*.15;
+        const speed=110+Math.random()*125;
+        particles.push({x:b.x,y:b.y,at:b.at,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,
+          size:2.6+Math.random()*1.9,color:colors[Math.floor(Math.random()*colors.length)],
+          life:940+Math.random()*420});
       }
     }
-    let frame=0,disposed=false;
-    const start=performance.now();
     function cleanup(){
       if(disposed)return;
       disposed=true;
       cancelAnimationFrame(frame);
-      canvas.remove();ambient.remove();
+      canvas.remove();glow.remove();
       if(igorFireworksCleanup===cleanup)igorFireworksCleanup=null;
     }
     igorFireworksCleanup=cleanup;
     function draw(now){
       if(disposed)return;
-      const elapsed=now-start;
-      context.clearRect(0,0,w,h);
-      // Four gradients per frame instead of one expensive shadow per particle.
-      for(const burst of bursts){
-        const age=elapsed-burst.delay;
-        if(age<0||age>420)continue;
-        const opacity=(1-age/420)*.65;
-        const radius=60+age*.28;
-        const gradient=context.createRadialGradient(burst.x,burst.y,0,burst.x,burst.y,radius);
-        gradient.addColorStop(0,"rgba(255,255,235,"+opacity+")");
-        gradient.addColorStop(.18,"rgba(255,230,130,"+(opacity*.43)+")");
-        gradient.addColorStop(1,"rgba(255,140,70,0)");
-        context.fillStyle=gradient;
-        context.fillRect(burst.x-radius,burst.y-radius,radius*2,radius*2);
+      const time=now-started;
+      ctx.clearRect(0,0,W,H);
+      // Strong, soft light pools. Only five gradients, none on individual particles.
+      let glowStrength=0;
+      for(const b of bursts){
+        const age=time-b.at;
+        if(age<0||age>460)continue;
+        const strength=Math.pow(1-age/460,1.6);
+        const radius=68+age*.32;
+        const g=ctx.createRadialGradient(b.x,b.y,0,b.x,b.y,radius);
+        g.addColorStop(0,"rgba(255,255,244,"+(strength*.94)+")");
+        g.addColorStop(.18,"rgba(255,239,150,"+(strength*.60)+")");
+        g.addColorStop(1,"rgba(255,119,48,0)");
+        ctx.fillStyle=g;
+        ctx.fillRect(b.x-radius,b.y-radius,2*radius,2*radius);
+        glowStrength=Math.max(glowStrength,strength);
       }
-      // Fixed positions from elapsed time: smooth even on low-FPS machines.
+      // Change one opacity at most once per burst period, not every animation frame.
+      const lit=bursts.some(b=>time>=b.at&&time<b.at+420);
+      const state=lit?"1":"0.2";
+      if(glow.dataset.level!==state){glow.dataset.level=state;glow.style.opacity=state;}
+      // Thick colored trails plus bright cores without GPU-heavy shadowBlur.
       for(const p of particles){
-        const age=elapsed-p.delay;
+        const age=time-p.at;
         if(age<0||age>p.life)continue;
-        const seconds=age/1000;
-        const fade=Math.pow(1-age/p.life,1.3);
-        const px=p.x+p.vx*seconds,py=p.y+p.vy*seconds+75*seconds*seconds;
-        context.globalAlpha=fade;
-        context.strokeStyle=p.color;
-        context.lineWidth=p.size;
-        context.beginPath();
-        context.moveTo(px-p.vx*.035,py-p.vy*.035);
-        context.lineTo(px,py);
-        context.stroke();
+        const t=age/1000,alpha=Math.pow(1-age/p.life,1.1);
+        const x=p.x+p.vx*t,y=p.y+p.vy*t+65*t*t;
+        ctx.globalAlpha=alpha;
+        ctx.strokeStyle=p.color;
+        ctx.lineWidth=p.size;
+        ctx.lineCap="round";
+        ctx.beginPath();
+        ctx.moveTo(x-p.vx*.048,y-p.vy*.048);
+        ctx.lineTo(x,y);ctx.stroke();
+        ctx.fillStyle="#fffef4";
+        ctx.beginPath();ctx.arc(x,y,p.size*.65,0,Math.PI*2);ctx.fill();
       }
-      context.globalAlpha=1;
-      if(elapsed<2250&&igorActive)frame=requestAnimationFrame(draw);
+      ctx.globalAlpha=1;
+      if(time<2350&&igorActive)frame=requestAnimationFrame(draw);
       else cleanup();
     }
     frame=requestAnimationFrame(draw);
@@ -3689,11 +3678,14 @@ body.igor-mode #chessPlaybackControls{display:none!important}
     const now=performance.now();
     if(now-igorCelebrateLast<650)return;
     igorCelebrateLast=now;
-    igorPlayApplause();
+    igorPlayVictory();
     igorFireworks();
   }
+  // Prime media during an actual gesture. Result may appear after move animation.
   document.addEventListener("pointerdown",()=>{
-    if(igorActive&&soundEnabled)ensureAudio();
+    if(igorActive&&soundEnabled){
+      igorVictoryMusic.load?.();
+    }
   },{passive:true});
   function igorMessage(t){
     const el=document.getElementById("igorFeedback");
@@ -3785,6 +3777,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
   }
   function igorExit(){
     if(igorFireworksCleanup)igorFireworksCleanup();
+    igorVictoryMusic.pause();
     window.IgorReading?.onExit();
     igorWrongCount=0;igorAttemptKey="";igorShowAnswer=false;
     igorMate2Stage=0;igorMate2Defending=false;igorMate2Locked=false;
@@ -3929,5 +3922,5 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 })();
 </script>
 <script src="/projeler/shared-ui.js?v=20261018-home"></script>
-<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.9.5 · Akıcı, hafif Igor kutlama animasyonu</div></body>
+<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.9.6 · Canlı, performans dostu havai fişek ve 8-bit müzik</div></body>
 </html>
