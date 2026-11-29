@@ -3587,6 +3587,16 @@ body.igor-mode #chessPlaybackControls{display:none!important}
     canvas.height=Math.max(1,Math.round(H*res));
     ctx.setTransform(res,0,0,res,0,0);
     document.body.appendChild(canvas);
+    // Darken the scene just before the first burst. A single CSS opacity
+    // transition avoids the heavy per-frame DOM updates of older versions.
+    const dim=document.createElement("div");
+    dim.setAttribute("aria-hidden","true");
+    dim.style.cssText="position:fixed;inset:0;z-index:10033;pointer-events:none;"+
+      "background:#000;opacity:0;transition:opacity .16s ease";
+    document.body.appendChild(dim);
+    let dimEntry=requestAnimationFrame(()=>{
+      if(dim.isConnected)dim.style.opacity="0.27";
+    });
     const board=document.getElementById("board");
     const box=board?.getBoundingClientRect();
     const bx=box?box.left+box.width/2:W*.5;
@@ -3605,11 +3615,11 @@ body.igor-mode #chessPlaybackControls{display:none!important}
     const colors=["#ffdf48","#ffffff","#ff743a","#56e1ff","#ac8aff","#6aff9b","#ff69c1"];
     // 5 deliberately vivid bursts with capped total particle count.
     const bursts=[
-      {x:W*.22,y:H*.30,at:0},
-      {x:W*.76,y:H*.28,at:340},
-      {x:bx,y:Math.max(65,by-65),at:640},
-      {x:W*.34,y:H*.48,at:980},
-      {x:W*.68,y:H*.40,at:1310}
+      {x:W*.22,y:H*.30,at:180},
+      {x:W*.76,y:H*.28,at:520},
+      {x:bx,y:Math.max(65,by-65),at:820},
+      {x:W*.34,y:H*.48,at:1160},
+      {x:W*.68,y:H*.40,at:1490}
     ];
     const particles=[];
     for(const b of bursts){
@@ -3625,7 +3635,13 @@ body.igor-mode #chessPlaybackControls{display:none!important}
       if(disposed)return;
       disposed=true;
       cancelAnimationFrame(frame);
+      cancelAnimationFrame(dimEntry);
       canvas.remove();glow.remove();
+      dim.style.opacity="0";
+      // A detached scene should clean up immediately; the normal completion
+      // gives a brief fade-out without obstructing mouse or touch events.
+      if(!igorActive)dim.remove();
+      else setTimeout(()=>dim.remove(),180);
       if(igorFireworksCleanup===cleanup)igorFireworksCleanup=null;
     }
     igorFireworksCleanup=cleanup;
@@ -3669,7 +3685,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
         ctx.beginPath();ctx.arc(x,y,p.size*.65,0,Math.PI*2);ctx.fill();
       }
       ctx.globalAlpha=1;
-      if(time<2350&&igorActive)frame=requestAnimationFrame(draw);
+      if(time<2530&&igorActive)frame=requestAnimationFrame(draw);
       else cleanup();
     }
     frame=requestAnimationFrame(draw);
@@ -3922,5 +3938,5 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 })();
 </script>
 <script src="/projeler/shared-ui.js?v=20261018-home"></script>
-<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.9.7 · Igor zafer müziği sesi dengelendi</div></body>
+<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.9.8 · Havai fişek öncesi yumuşak ekran karartması</div></body>
 </html>
