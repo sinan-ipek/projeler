@@ -151,6 +151,14 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
 #appVersion{position:fixed;left:12px;bottom:8px;z-index:800;color:#555;font:500 11px/1.3 system-ui,Arial,sans-serif;pointer-events:none}
 .si-home-btn.si-home-fixed{display:flex!important;align-items:center!important;justify-content:center!important;position:fixed!important;top:12px!important;left:14px!important;padding:0!important}
 .si-home-btn.si-home-fixed svg{position:absolute!important;left:50%!important;top:50%!important;transform:translate(-50%,-50%)!important;margin:0!important;flex:none!important}
+ 
+#fillMode,#dotControls input{accent-color:#c5a03a}
+#dotControls{display:none;align-items:center;gap:10px;flex-wrap:wrap}
+#dotControls label{display:flex;align-items:center;gap:5px;font-size:12px}
+#dotControls input{width:85px}
+#dotCounter{width:135px;min-width:135px;font-variant-numeric:tabular-nums}
+.dot{fill:#e5cf86;pointer-events:none}
+.dot.counted{fill:#a67b13}
 </style>
 </head>
 <body>
@@ -169,7 +177,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
 </div>
 
 <div id="app">
- <div id="appVersion" title="Canlı alan göstergesi, sabit kutu ve Home hizalaması">v2.1 · Canlı alan</div>
+ <div id="appVersion" title="Kare ve nokta kaplaması, canlı nokta sayımı">v2.2 · Kareler ve noktalar</div>
  <div class="bar">
   <div class="title">Alan</div>
   <select id="shapeSelect">
@@ -184,7 +192,9 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
    <option value="free">Serbest</option><option value="image">🖼️ Resim</option>
   </select>
   <input id="imageInput" type="file" accept="image/png,image/jpeg,image/webp,image/gif" hidden>
+  <select id="fillMode" aria-label="Kaplama"><option value="square">Kareler</option><option value="dot">Noktalar</option></select>
   <button class="btn" id="areaBtn">Say</button>
+  <div id="dotControls"><label>Nokta büyüklüğü <input id="dotSize" type="range" min="1" max="5" step=".5" value="2"></label><label>Nokta yoğunluğu <input id="dotDensity" type="range" min="1" max="10" value="5"></label><button class="btn" id="dotCounter" title="Noktaları say">—</button></div>
   <button class="btn" id="showAreaBtn" aria-pressed="false">Göster</button>
   <div id="liveArea" aria-live="off" style="display:none;white-space:nowrap;font-weight:700;padding:7px 12px;border:1px solid #c5b990;border-radius:9px;background:#fff8df">Alan: 0 br²</div>
   <div class="counterRack">
@@ -216,8 +226,61 @@ const svg=document.getElementById("svg"),stage=document.getElementById("stage"),
 let tileAlpha=1;
 const showAreaBtn=document.getElementById("showAreaBtn"),liveArea=document.getElementById("liveArea");
 let showArea=false;
+const fillMode=document.getElementById("fillMode"),dotControls=document.getElementById("dotControls"),dotSize=document.getElementById("dotSize"),dotDensity=document.getElementById("dotDensity"),dotCounter=document.getElementById("dotCounter"),squareRack=document.querySelector(".counterRack");
+let dots=[];
+const dotMode=()=>fillMode.value==="dot";
+function cancelDotCount(){activeCountVersion++;animating=false;dotCounter.textContent="—";}
+function syncFillUI(){
+ const d=dotMode();
+ dotControls.style.display=d?"flex":"none";
+ squareRack.style.display=d?"none":"";
+ areaBtn.style.display=d?"none":"";
+ liveArea.style.display=!d&&showArea?"block":"none";
+ dotCounter.disabled=showArea;
+}
+function calculateDots(){
+ if(!shape||(shape.type==="free"&&!freeClosed)||(shape.type==="polygon"&&!polygonClosed)||penDrawing)return [];
+ const P=shapePolygon();if(P.length<3)return [];
+ let x0=Infinity,y0=Infinity,x1=-Infinity,y1=-Infinity;
+ for(const p of P){x0=Math.min(x0,p.x);y0=Math.min(y0,p.y);x1=Math.max(x1,p.x);y1=Math.max(y1,p.y)}
+ const step=36-3*Number(dotDensity.value),out=[];
+ const c=rotationCenter(),a=shape.rotation||0;
+ for(let y=Math.floor(y0/step)*step+step/2;y<y1;y+=step){
+ for(let x=Math.floor(x0/step)*step+step/2;x<x1;x+=step){
+ const p={x,y};
+ if(pointInPolygon(p,P)&&(shape.type!=="image"||imagePixelInside(...Object.values(rotatePoint(p,c,-a)))))out.push(p);
+ }}
+ return out;
+}
+function drawDots(){
+ const g=S("g",{"pointer-events":"none"});
+ for(const p of dots)g.appendChild(S("circle",{cx:p.x,cy:p.y,r:Number(dotSize.value)/2,class:"dot"+(showArea?" counted":""),opacity:tileAlpha}));
+ svg.appendChild(g);
+}
+async function countDots(){
+ if(showArea||animating||!dots.length)return;
+ const run=++activeCountVersion;animating=true;
+ const nodes=[...svg.querySelectorAll(".dot")];nodes.forEach(n=>n.classList.remove("counted"));
+ dotCounter.textContent="0";
+ let i=0;const start=performance.now();
+ await new Promise(resolve=>{
+ function frame(now){
+ if(run!==activeCountVersion){resolve();return}
+ const target=Math.min(nodes.length,Math.max(i+1,Math.floor((now-start)*Math.max(0.035,nodes.length/6500))));
+ while(i<target){nodes[i++].classList.add("counted");}
+ dotCounter.textContent=String(i);
+ if(i<nodes.length)requestAnimationFrame(frame);else{animating=false;resolve();}
+ }
+ requestAnimationFrame(frame);
+ });
+}
+fillMode.onchange=()=>{cancelDotCount();resetCounters();syncFillUI();refreshTiles();render();};
+dotDensity.oninput=()=>{cancelDotCount();refreshTiles();render();};
+dotSize.oninput=()=>{svg.querySelectorAll(".dot").forEach(n=>n.setAttribute("r",Number(dotSize.value)/2));};
+dotCounter.onclick=countDots;
 function updateLiveArea(){
  if(!showArea)return;
+ if(dotMode()){dotCounter.textContent=String(dots.length);return;}
  const total=tiles.reduce((sum,t)=>sum+(t.v||0),0);
  liveArea.textContent="Alan: "+fmt(total,4)+" br²";
 }
@@ -225,14 +288,15 @@ showAreaBtn.onclick=()=>{
  showArea=!showArea;
  showAreaBtn.textContent=showArea?"Gizle":"Göster";
  showAreaBtn.setAttribute("aria-pressed",String(showArea));
- liveArea.style.display=showArea?"block":"none";
+ syncFillUI();
+ if(dotMode()){cancelDotCount();updateLiveArea();render();return;}
  areaBtn.disabled=showArea;
  if(showArea){if(animating){activeCountVersion++;animating=false;}resetCounters();updateLiveArea();}
 };
 function applyTileOpacity(){
  tileAlpha=Math.max(0,Math.min(1,(+tileOpacity.value||0)/100));
  document.documentElement.style.setProperty("--tile-alpha",tileAlpha);
- document.querySelectorAll(".tile,.flyTile").forEach(el=>el.style.opacity=tileAlpha);
+ document.querySelectorAll(".tile,.flyTile,.dot").forEach(el=>el.style.opacity=tileAlpha);
 }
 tileOpacity.addEventListener("input",applyTileOpacity);
 applyTileOpacity();
@@ -266,6 +330,7 @@ function clearSVG(){while(svg.firstChild)svg.removeChild(svg.firstChild)}
 let activeCountVersion=0;
 function reset(){
  activeCountVersion++;
+ dots=[];dotCounter.textContent=showArea?"0":"—";
  if(showArea){liveArea.textContent="Alan: 0 br²";}
  keepEmptyAfterCount=false;if(imageObjectURL){URL.revokeObjectURL(imageObjectURL);imageObjectURL=null}imageMask=null;shape=null;freePoints=[];freeClosed=false;penDrawing=false;penPoints=[];polygonPoints=[];polygonClosed=false;dragging=null;tiles=[];animating=false;resetCounters();clearSVG();hint.style.opacity="1";hint.textContent="Çalışma alanına tıklayın.";document.querySelectorAll(".flyTile,.mergeBox").forEach(x=>x.remove())}
 clearBtn.onclick=reset;select.onchange=()=>{reset();if(select.value==="image")imageInput.click()};
@@ -584,6 +649,7 @@ function calculateTiles(){
 }
 function refreshTiles(){
  keepEmptyAfterCount=false;
+ if(dotMode()){cancelDotCount();dots=calculateDots();tiles=[];updateLiveArea();return;}
  if(shape&&(shape.type!=="free"||freeClosed))tiles=calculateTiles();
  else tiles=[];
  updateLiveArea();
@@ -631,7 +697,7 @@ function render(){
  el.dataset.role="shape";el.onpointerdown=shapeDown;svg.appendChild(el);
  drawTiles();drawHandles()
 }
-function drawTiles(){for(const t of tiles){const r=S("rect",{x:t.x,y:t.y,width:t.w,height:t.h,class:"tile tile-"+t.level+(t.full?"":" partial"),"data-tile-id":t.id,opacity:tileAlpha});svg.appendChild(r)}}
+function drawTiles(){if(dotMode()){drawDots();return;}for(const t of tiles){const r=S("rect",{x:t.x,y:t.y,width:t.w,height:t.h,class:"tile tile-"+t.level+(t.full?"":" partial"),"data-tile-id":t.id,opacity:tileAlpha});svg.appendChild(r)}}
 function drawHandles(){
  if(!shape)return;let hs=[];
  if(shape.type==="square"||shape.type==="rect"||shape.type==="image"){const x=shape.cx-shape.w/2,y=shape.cy-shape.h/2,w=shape.w,h=shape.h;hs=[{x,y,id:"nw"},{x:x+w,y,id:"ne"},{x:x+w,y:y+h,id:"se"},{x,y:y+h,id:"sw"}]}
@@ -809,6 +875,7 @@ function setCounterHTML(el,v){
  el.innerHTML='<span class="counterNumber">'+fmt(v,3)+'</span><span class="counterUnitText">br²</span>';
 }
 function resetCounters(){
+ if(dotMode()&&!showArea)dotCounter.textContent="—";
  counterState={big:0,mid:0,small:0,counted:false,midDone:false,smallDone:false,converting:false,midStage:0,smallStage:0};
  counterBig.textContent=counterMid.textContent=counterSmall.textContent="—";
  midUnit.classList.remove("ready");smallUnit.classList.remove("ready");
@@ -885,6 +952,7 @@ async function convertCounter(level){
 }
 midUnit.onclick=()=>convertCounter("mid");smallUnit.onclick=()=>convertCounter("small");
 async function animateSum(){
+ if(dotMode()){countDots();return;}
  if(showArea)return;
  if(!shape||!tiles.length||animating)return;
  animating=true;const currentVersion=++activeCountVersion;resetCounters();
@@ -959,7 +1027,7 @@ stage.addEventListener("pointercancel",endPan,true);
 stage.classList.add("panReady");
 applyView();
 
-reset();
+reset();syncFillUI();
 })();
 
 document.getElementById("helpBtn").onclick=()=>document.getElementById("helpModal").classList.add("open");
