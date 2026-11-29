@@ -665,7 +665,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 #igorShowSolution:focus-visible{outline:2px solid #b48b00;outline-offset:2px}
 #igorSolution{margin:9px 0 0;font-size:14px;line-height:1.45;color:#333;overflow-wrap:anywhere}
 </style>
-<style id="kidsPieceThemesV2">#pieceThemeBtn{white-space:nowrap}</style>
+<style id="igorSoundToggleV399">\n#igorPanel .igor-sound-toggle{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin:5px 2px 0;color:#555;font:400 12px system-ui,sans-serif;cursor:pointer;user-select:none}\n#igorPanel .igor-sound-toggle input{width:13px;height:13px;accent-color:#b58e00;margin:0;cursor:pointer}\n</style>\n<style id="kidsPieceThemesV2">#pieceThemeBtn{white-space:nowrap}</style>
 </head>
 
 <body>
@@ -3565,8 +3565,9 @@ body.igor-mode #chessPlaybackControls{display:none!important}
   const igorVictoryMusic=new Audio("sounds/igor-8bit-victory.mp3");
   igorVictoryMusic.preload="auto";
   igorVictoryMusic.volume=0.5;
+  let igorVictorySoundOn=localStorage.getItem("chess_igor_victory_sound")!=="off";
   function igorPlayVictory(){
-    if(!soundEnabled)return;
+    if(!soundEnabled||!igorVictorySoundOn)return;
     try{
       igorVictoryMusic.pause();
       igorVictoryMusic.currentTime=0;
@@ -3613,14 +3614,14 @@ body.igor-mode #chessPlaybackControls{display:none!important}
     let frame=0,disposed=false;
     const started=performance.now();
     const colors=["#ffdf48","#ffffff","#ff743a","#56e1ff","#ac8aff","#6aff9b","#ff69c1"];
-    // 5 deliberately vivid bursts with capped total particle count.
-    const bursts=[
-      {x:W*.22,y:H*.30,at:180},
-      {x:W*.76,y:H*.28,at:520},
-      {x:bx,y:Math.max(65,by-65),at:820},
-      {x:W*.34,y:H*.48,at:1160},
-      {x:W*.68,y:H*.40,at:1490}
-    ];
+    // Random positions on each celebration, with a fifth burst close to the board.
+    // Keep the same five bursts / 140 particles to avoid performance regression.
+    const random=(min,max)=>min+Math.random()*(max-min);
+    const bursts=[180,520,820,1160,1490].map((at,i)=>({
+      x:i===2?Math.max(W*.15,Math.min(W*.85,bx+random(-W*.12,W*.12))):random(W*.15,W*.85),
+      y:i===2?Math.max(H*.16,Math.min(H*.65,by+random(-H*.17,H*.03))):random(H*.17,H*.61),
+      at
+    }));
     const particles=[];
     for(const b of bursts){
       for(let i=0;i<28;i++){
@@ -3861,7 +3862,8 @@ body.igor-mode #chessPlaybackControls{display:none!important}
     panel.id="igorPanel";panel.hidden=true;panel.className="igor-panel";
     const select=igorBooks.map((title,i)=>'<option value="'+(i+1)+'">'+('Kitap '+(i+1))+'</option>').join("");
     panel.innerHTML=
-      '<select id="igorBook" aria-label="Kitap seç">'+select+'</select>'+
+      '<select id="igorBook" aria-label="Kitap seç">'+select+'</select>'+ 
+      '<label class="igor-sound-toggle"><input id="igorVictorySound" type="checkbox"> Ses</label>'+
       '<p id="igorTask"></p>'+
       '<div id="igorChoices" aria-label="Cevap seçenekleri"></div>'+
       '<p id="igorFeedback" aria-live="polite"></p>'+
@@ -3874,6 +3876,13 @@ body.igor-mode #chessPlaybackControls{display:none!important}
       '</form>'+
       '<button id="igorFlip" type="button">↻ Tahtayı Çevir</button>';
     document.querySelector(".sideInfo").prepend(panel);
+    const victorySoundCheckbox=document.getElementById("igorVictorySound");
+    victorySoundCheckbox.checked=igorVictorySoundOn;
+    victorySoundCheckbox.addEventListener("change",()=>{
+      igorVictorySoundOn=victorySoundCheckbox.checked;
+      localStorage.setItem("chess_igor_victory_sound",igorVictorySoundOn?"on":"off");
+      if(!igorVictorySoundOn)igorVictoryMusic.pause();
+    });
     window.IgorReading?.mount(panel,{
       jump:(book,no)=>igorLoad(book,no),
       getProblem:()=>igorCurrent
@@ -3938,5 +3947,5 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 })();
 </script>
 <script src="/projeler/shared-ui.js?v=20261018-home"></script>
-<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.9.8 · Havai fişek öncesi yumuşak ekran karartması</div></body>
+<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.9.9 · Igor ses seçimi ve rastgele havai fişekler</div></body>
 </html>
