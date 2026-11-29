@@ -177,7 +177,7 @@ svg{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visi
 </div>
 
 <div id="app">
- <div id="appVersion" title="Shift ile yatay veya dikey köşe hareketi">v2.2.2 · Shift eksen kilidi</div>
+ <div id="appVersion" title="Shift ile yatay veya dikey köşe hareketi">v2.2.3 · Ctrl tam kat kilidi</div>
  <div class="bar">
   <div class="title">Alan</div>
   <select id="shapeSelect">
@@ -744,7 +744,9 @@ stage.onpointermove=e=>{
  if(!dragging)return;let raw=pt(e);
  if(dragging.kind==="handle"){
    const previous=dragging.lastRaw||dragging.start;
-   if(e.shiftKey){
+   if(e.ctrlKey&&!dragging.ctrlBase){dragging.ctrlBase=JSON.parse(JSON.stringify(shape));dragging.ctrlFree=freePoints.map(q=>({...q}));}
+   if(!e.ctrlKey)dragging.ctrlBase=null;
+   if(e.shiftKey||e.ctrlKey){
      if(!dragging.axisOrigin)dragging.axisOrigin={...previous};
      const o=dragging.axisOrigin,dx=raw.x-o.x,dy=raw.y-o.y;
      if(!dragging.axisLock&&Math.hypot(dx,dy)*view.scale>=3)dragging.axisLock=Math.abs(dx)>=Math.abs(dy)?"x":"y";
@@ -755,7 +757,34 @@ stage.onpointermove=e=>{
    dragging.lastRaw={...raw};
  }
  const a=dragging.original.rotation||0,c=dragging.rotationCenter||rotationCenter();
- const p=dragging.kind==="rotate"?raw:rotatePoint(raw,c,-a),start=dragging.kind==="rotate"?dragging.start:rotatePoint(dragging.start,c,-a);
+ let p=dragging.kind==="rotate"?raw:rotatePoint(raw,c,-a);const start=dragging.kind==="rotate"?dragging.start:rotatePoint(dragging.start,c,-a);
+ if(e.ctrlKey&&dragging.kind==="handle"&&dragging.ctrlBase){
+   const b=dragging.ctrlBase,id=dragging.id,axis=dragging.axisLock;
+   const snap=(v,unit)=>unit>1e-7?Math.max(1,Math.round(v/unit))*unit:v;
+   if(b.type==="circle"||b.type==="ellipse"){
+     const k=b.type==="circle"||id==="rx"?"rx":"ry",u=b[k],center={x:b.cx,y:b.cy};
+     if(b.type==="circle"){const len=Math.hypot(p.x-center.x,p.y-center.y)||1,r=snap(len,u);p={x:center.x+(p.x-center.x)*r/len,y:center.y+(p.y-center.y)*r/len};}
+     else if(k==="rx")p.x=center.x+Math.sign(p.x-center.x||1)*snap(Math.abs(p.x-center.x),u);
+     else p.y=center.y+Math.sign(p.y-center.y||-1)*snap(Math.abs(p.y-center.y),u);
+   }else if(["square","rect","image"].includes(b.type)&&axis){
+     const o=dragging.original,sx=id.includes("e")?1:-1,sy=id.includes("s")?1:-1;
+     const localAxis=Math.abs(Math.cos(a))>=Math.abs(Math.sin(a))?axis:(axis==="x"?"y":"x");
+     if(localAxis==="x")p.x=start.x+sx*(snap(o.w+sx*(p.x-start.x),b.w)-o.w);
+     else p.y=start.y+sy*(snap(o.h+sy*(p.y-start.y),b.h)-o.h);
+   }else if(axis&&["tri","rightTri","parallelogram","trapezoid","polygon"].includes(b.type)){
+     const i=+id,P=b.pts,n=P.length,q=P[i];
+     if(q){
+       const candidates=[P[(i+n-1)%n],P[(i+1)%n]];
+       const world=v=>rotatePoint(v,c,a),wq=world(q);
+       const other=candidates.sort((u,v)=>{const score=z=>{const w=world(z);return Math.abs(axis==="x"?w.y-wq.y:w.x-wq.x)/(Math.hypot(w.x-wq.x,w.y-wq.y)||1)};return score(u)-score(v)})[0];
+       const len=Math.hypot(q.x-other.x,q.y-other.y),now=Math.hypot(p.x-other.x,p.y-other.y);
+       const wp=world(p),wo=world(other),perp=axis==="x"?wp.y-wo.y:wp.x-wo.x;
+       const target=snap(now,len),along=Math.sqrt(Math.max(0,target*target-perp*perp));
+       if(axis==="x")wp.x=wo.x+Math.sign(wp.x-wo.x||wq.x-wo.x||1)*along;else wp.y=wo.y+Math.sign(wp.y-wo.y||wq.y-wo.y||1)*along;
+       p=rotatePoint(wp,c,-a);
+     }
+   }
+ }
  const dx=p.x-start.x,dy=p.y-start.y;
  if(dragging.kind==="rotate"){
    const c=dragging.rotationCenter;
@@ -773,7 +802,7 @@ stage.onpointermove=e=>{
  }else if(shape.type==="square"||shape.type==="rect"||shape.type==="image"){
    const o=dragging.original,sx=dragging.id.includes("e")?1:-1,sy=dragging.id.includes("s")?1:-1;
    let w=Math.max(32,o.w+sx*dx),h=Math.max(32,o.h+sy*dy);
-   if(shape.type==="square"){const z=Math.max(w,h);w=h=z}if(shape.type==="image"&&imageMask){const ar=imageMask.aspect||1;if(w/h>ar)h=w/ar;else w=h*ar}
+   if(shape.type==="square"){const z=e.ctrlKey&&dragging.axisLock?(Math.abs(dx)>=Math.abs(dy)?w:h):Math.max(w,h);w=h=z}if(shape.type==="image"&&imageMask){const ar=imageMask.aspect||1;if(w/h>ar)h=w/ar;else w=h*ar}
    const fx=o.cx-sx*o.w/2,fy=o.cy-sy*o.h/2;shape.w=w;shape.h=h;shape.cx=fx+sx*w/2;shape.cy=fy+sy*h/2
  }else if(shape.type==="circle")shape.rx=shape.ry=Math.max(16,Math.hypot(p.x-shape.cx,p.y-shape.cy));
  else if(shape.type==="ellipse"){if(dragging.id==="rx")shape.rx=Math.max(16,Math.abs(p.x-shape.cx));else shape.ry=Math.max(16,Math.abs(p.y-shape.cy))}
