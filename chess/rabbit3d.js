@@ -1,4 +1,4 @@
-/* Igor 3D Rabbit v3.11.1 — small articulated Three.js character.
+/* Igor 3D Rabbit v3.11.2 — randomized location, wardrobe and hand props.
    Shared Chess3D loader starts only when a feature requests 3D.
    3D work runs only during success; SVG remains the fallback. */
 (()=>{
@@ -42,24 +42,45 @@
   const api={dance(fallback){startedAt=performance.now();return dance(fallback)},stop,preload};
   window.Igor3DRabbit=api;
   function create(T){
+    const cfg={
+      blue:Math.random()<.25,
+      hat:Math.random()<.36,
+      scarf:Math.random()<.36,
+      glasses:Math.random()<.32,
+      item:["lettuce","carrot","balloon","confetti","none"][Math.floor(Math.random()*5)],
+      dance:Math.floor(Math.random()*3)
+    };
+    const W=102,H=136;
+    const viewportW=window.innerWidth,viewportH=window.innerHeight;
+    const board=document.getElementById("board")?.getBoundingClientRect();
+    const rand=(lo,hi)=>lo+Math.random()*Math.max(0,hi-lo);
+    const overlaps=(x,y)=>board &&
+      x<W+board.right+12&&x+W>board.left-12 &&
+      y<H+board.bottom+12&&y+H>board.top-12;
+    let px=Math.max(8,viewportW-W-14),py=Math.max(8,viewportH-H-20);
+    const leftMax=Math.max(8,viewportW-W-8),topMax=Math.max(8,viewportH-H-8);
+    for(let attempt=0;attempt<30;attempt++){
+      const x=rand(8,leftMax),y=rand(8,topMax);
+      if(!overlaps(x,y)){px=x;py=y;break;}
+    }
     const wrap=document.createElement("div");
     wrap.className="igor-3d-rabbit";
     wrap.setAttribute("aria-hidden","true");
     Object.assign(wrap.style,{
-      position:"fixed",right:"clamp(7px,4vw,72px)",bottom:"clamp(10px,4vh,55px)",
-      width:"114px",height:"152px",pointerEvents:"none",zIndex:"10036",
+      position:"fixed",left:Math.round(px)+"px",top:Math.round(py)+"px",
+      width:W+"px",height:H+"px",pointerEvents:"none",zIndex:"10036",
       opacity:"0",transition:"opacity .16s ease"
     });
     document.body.appendChild(wrap);
     const renderer=new T.WebGLRenderer({alpha:true,antialias:false,powerPreference:"low-power"});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
-    renderer.setSize(114,152,false);
+    renderer.setSize(W,H,false);
     renderer.outputColorSpace=T.SRGBColorSpace;
     renderer.setClearColor(0x000000,0);
     renderer.domElement.style.cssText="width:100%;height:100%;display:block";
     wrap.appendChild(renderer.domElement);
     const scene=new T.Scene();
-    const camera=new T.PerspectiveCamera(32,114/152,.1,40);
+    const camera=new T.PerspectiveCamera(32,W/H,.1,40);
     camera.position.set(0,1.65,7.8);
     camera.lookAt(0,1.34,0);
     scene.add(new T.HemisphereLight(0xffffff,0xa89a9a,2.2));
@@ -67,10 +88,29 @@
     key.position.set(-2,5,5);scene.add(key);
     const fill=new T.DirectionalLight(0xa9d6ff,.8);
     fill.position.set(3,2,2);scene.add(fill);
-    const mat=(color,roughness=.75)=>new T.MeshStandardMaterial({color,roughness,metalness:0});
-    const white=mat(0xf5f1ed),belly=mat(0xfffbf6),pink=mat(0xf3a2b7),pinkDark=mat(0xda668b),ink=mat(0x25202a,.35),shine=mat(0xffffff,.25);
+    const materials=[];
+    const mat=(color,roughness=.75)=>{
+      const material=new T.MeshStandardMaterial({color,roughness,metalness:0});
+      materials.push(material);return material;
+    };
+    const white=mat(cfg.blue?0xbadfff:0xf5f1ed),
+      belly=mat(cfg.blue?0xf0f9ff:0xfffbf6),
+      pink=mat(0xf3a2b7),pinkDark=mat(0xda668b),
+      ink=mat(0x25202a,.35),shine=mat(0xffffff,.25);
     const bow=mat(0xf04c80),gold=mat(0xffd34e,.4),blue=mat(0x5ac7f5);
-    const sphere=new T.SphereGeometry(1,12,9);
+    const green=mat(0x79c95a),greenDark=mat(0x379b48),orange=mat(0xfa8e39),
+      red=mat(0xff6c99),purple=mat(0x9d89ec),glass=mat(0x575963);
+    const scarfMat=mat(cfg.blue?0xf4b262:0x70bff4),
+      hatMat=mat(cfg.blue?0x555caf:0x615967);
+    const geometries=[];
+    const sphere=new T.SphereGeometry(1,12,9);geometries.push(sphere);
+    function geom(shape){geometries.push(shape);return shape;}
+    function mesh(parent,geometry,material,x,y,z,sx,sy,sz){
+      const obj=new T.Mesh(geometry,material);
+      obj.position.set(x,y,z);
+      obj.scale.set(sx,sy,sz);
+      parent.add(obj);return obj;
+    }
     const root=new T.Group();scene.add(root);
     function ell(parent,m,x,y,z,sx,sy,sz){
       const mesh=new T.Mesh(sphere,m);
@@ -103,11 +143,30 @@
     ell(root,mouthMat,-.095,1.85,.435,.09,.025,.014);
     ell(root,mouthMat,.095,1.85,.435,.09,.025,.014);
     // Bowtie: separate 3-D mesh lobes and a gold button.
-    const leftBow=ell(root,bow,-.17,1.60,.41,.21,.12,.075);
-    leftBow.rotation.z=-.25;
-    const rightBow=ell(root,bow,.17,1.60,.41,.21,.12,.075);
-    rightBow.rotation.z=.25;
-    ell(root,gold,0,1.60,.485,.075,.075,.045);
+    if(cfg.scarf){
+      ell(root,scarfMat,0,1.60,.33,.45,.115,.22);
+      const strip=ell(root,scarfMat,.15,1.40,.40,.11,.27,.07);
+      strip.rotation.z=-.14;
+    }else{
+      const leftBow=ell(root,bow,-.17,1.60,.41,.21,.12,.075);
+      leftBow.rotation.z=-.25;
+      const rightBow=ell(root,bow,.17,1.60,.41,.21,.12,.075);
+      rightBow.rotation.z=.25;
+      ell(root,gold,0,1.60,.485,.075,.075,.045);
+    }
+    if(cfg.hat){
+      const hat=new T.Group();hat.position.set(0,2.64,0);root.add(hat);
+      mesh(hat,geom(new T.CylinderGeometry(.49,.49,.065,12)),hatMat,0,0,0,1,1,1);
+      mesh(hat,geom(new T.CylinderGeometry(.28,.30,.36,12)),hatMat,0,.20,0,1,1,1);
+      mesh(hat,geom(new T.CylinderGeometry(.305,.305,.055,12)),gold,0,.095,0,1,1,1);
+    }
+    if(cfg.glasses){
+      const circle=geom(new T.TorusGeometry(.16,.035,6,16));
+      for(const x of [-.23,.23]){
+        mesh(root,circle,glass,x,2.14,.49,1,1,1);
+      }
+      mesh(root,geom(new T.CylinderGeometry(.027,.027,.18,6)),glass,0,2.14,.50,1,1,1).rotation.z=Math.PI/2;
+    }
     const leftArm=new T.Group(),rightArm=new T.Group();
     leftArm.position.set(-.5,1.52,0);
     rightArm.position.set(.5,1.52,0);
@@ -125,19 +184,39 @@
     const tail=new T.Group();root.add(tail);
     tail.position.set(.45,.97,-.31);
     ell(tail,white,.06,0,0,.26,.23,.25);
-    const wand=new T.Group();
-    wand.position.set(.27,-.42,.12);
-    rightArm.add(wand);
-    const stick=new T.Mesh(new T.CylinderGeometry(.035,.035,.55,6),gold);
-    stick.position.y=.3;stick.rotation.z=-.4;wand.add(stick);
-    ell(wand,blue,-.1,.61,0,.10,.10,.1);
+    // Small low-poly accessories are made only for the current celebration.
+    const handProp=new T.Group();
+    handProp.position.set(.27,-.42,.12);rightArm.add(handProp);
     const confetti=[];
-    for(let i=0;i<7;i++){
-      const m=mat([0xffd052,0xff8ab2,0x81e3ff,0x9af2be,0xb4a2fc][i%5]);
-      const p=ell(wand,m,Math.sin(i*2.4)*.25,.65+(i%3)*.15,Math.cos(i)*.1,.045,.06,.04);
-      confetti.push(p);
+    if(cfg.item==="carrot"){
+      const carrot=mesh(handProp,geom(new T.ConeGeometry(.11,.57,9)),orange,0,.34,0,1,1,1);
+      carrot.rotation.z=Math.PI-.32;
+      for(let i=0;i<3;i++){
+        const leaf=ell(handProp,i%2?greenDark:green,(i-1)*.075,.65,0,.055,.22,.04);
+        leaf.rotation.z=(i-1)*.36;
+      }
+    }else if(cfg.item==="lettuce"){
+      for(let i=0;i<7;i++){
+        const angle=2*Math.PI*i/7;
+        const leaf=ell(handProp,i%2?green:greenDark,Math.cos(angle)*.12,.28+Math.sin(angle)*.11,Math.sin(angle)*.08,.15,.19,.09);
+        leaf.rotation.z=Math.cos(angle)*.7;
+      }
+      ell(handProp,green,0,.28,0,.16,.16,.14);
+    }else if(cfg.item==="balloon"){
+      mesh(handProp,geom(new T.CylinderGeometry(.012,.012,1.05,6)),glass,.10,.59,0,1,1,1).rotation.z=-.10;
+      ell(handProp,[blue,red,purple][Math.floor(Math.random()*3)],.16,1.16,0,.28,.38,.26);
+      ell(handProp,gold,.16,.77,0,.06,.06,.05);
+    }else if(cfg.item==="confetti"){
+      const stick=mesh(handProp,geom(new T.CylinderGeometry(.035,.035,.55,6)),gold,0,.3,0,1,1,1);
+      stick.rotation.z=-.4;
+      ell(handProp,blue,-.10,.61,0,.10,.10,.10);
+      for(let i=0;i<7;i++){
+        const p=ell(handProp,mat([0xffd052,0xff8ab2,0x81e3ff,0x9af2be,0xb4a2fc][i%5]),
+          Math.sin(i*2.4)*.25,.65+(i%3)*.15,Math.cos(i)*.1,.045,.06,.04);
+        confetti.push(p);
+      }
     }
-    const mode=Math.floor(Math.random()*3);
+    const mode=cfg.dance;
     const beginning=performance.now();
     let raf=0,stopped=false,lastRender=0;
     function stop(){
@@ -146,10 +225,8 @@
       cancelAnimationFrame(raf);
       wrap.remove();
       renderer.dispose();
-      sphere.dispose();
-      const mats=[white,belly,pink,pinkDark,ink,shine,bow,gold,blue,mouthMat];
-      confetti.forEach(p=>{if(!mats.includes(p.material))p.material.dispose();});
-      mats.forEach(m=>m.dispose());
+      geometries.forEach(g=>g.dispose());
+      materials.forEach(m=>m.dispose());
       if(session?.stop===stop)session=null;
     }
     function frame(now){
@@ -183,6 +260,7 @@
       rightFoot.rotation.x=Math.sin(wave+Math.PI)*.5;
       tail.rotation.y=Math.sin(wave*1.2)*.3;
       confetti.forEach((p,i)=>p.position.y=.64+(i%3)*.13+Math.sin(wave+i)*.075);
+      handProp.rotation.z=Math.sin(wave*.6)*.13;
       renderer.render(scene,camera);
       raf=requestAnimationFrame(frame);
     }
