@@ -1,4 +1,4 @@
-/* Igor 3D Rabbit v3.11.2 — randomized location, wardrobe and hand props.
+/* Igor 3D Rabbit v3.11.4 — randomized location, wardrobe and hand props.
    Shared Chess3D loader starts only when a feature requests 3D.
    3D work runs only during success; SVG remains the fallback. */
 (()=>{
@@ -47,7 +47,7 @@
       hat:Math.random()<.36,
       scarf:Math.random()<.36,
       glasses:Math.random()<.32,
-      item:["lettuce","carrot","balloon","confetti","none"][Math.floor(Math.random()*5)],
+      item:["lettuce","carrot","balloon","flag","confetti","none"][Math.floor(Math.random()*6)],
       dance:Math.floor(Math.random()*3)
     };
     const W=102,H=136;
@@ -188,6 +188,7 @@
     const handProp=new T.Group();
     handProp.position.set(.27,-.42,.12);rightArm.add(handProp);
     const confetti=[];
+    let flagCloth=null;
     if(cfg.item==="carrot"){
       const carrot=mesh(handProp,geom(new T.ConeGeometry(.11,.57,9)),orange,0,.34,0,1,1,1);
       carrot.rotation.z=Math.PI-.32;
@@ -206,6 +207,21 @@
       mesh(handProp,geom(new T.CylinderGeometry(.012,.012,1.05,6)),glass,.10,.59,0,1,1,1).rotation.z=-.10;
       ell(handProp,[blue,red,purple][Math.floor(Math.random()*3)],.16,1.16,0,.28,.38,.26);
       ell(handProp,gold,.16,.77,0,.06,.06,.05);
+    }else if(cfg.item==="flag"){
+      // A lightweight double-sided, red-and-gold chess celebration flag.
+      // The flag rotates gently on its pole while the rabbit dances.
+      mesh(handProp,geom(new T.CylinderGeometry(.018,.018,1.02,6)),glass,0,.50,0,1,1,1);
+      ell(handProp,gold,0,1.02,0,.045,.045,.045);
+      flagCloth=new T.Group();
+      flagCloth.position.set(0,.94,.035);
+      handProp.add(flagCloth);
+      const patchGeometry=geom(new T.PlaneGeometry(.165,.16));
+      for(let row=0;row<2;row++)for(let col=0;col<3;col++){
+        const patch=new T.Mesh(patchGeometry,(row+col)%2===0?red:gold);
+        patch.position.set(.09+col*.16,-.095-row*.16,0);
+        patch.material.side=T.DoubleSide;
+        flagCloth.add(patch);
+      }
     }else if(cfg.item==="confetti"){
       const stick=mesh(handProp,geom(new T.CylinderGeometry(.035,.035,.55,6)),gold,0,.3,0,1,1,1);
       stick.rotation.z=-.4;
@@ -261,6 +277,7 @@
       tail.rotation.y=Math.sin(wave*1.2)*.3;
       confetti.forEach((p,i)=>p.position.y=.64+(i%3)*.13+Math.sin(wave+i)*.075);
       handProp.rotation.z=Math.sin(wave*.6)*.13;
+      if(flagCloth)flagCloth.rotation.y=Math.sin(wave*.55)*.26;
       renderer.render(scene,camera);
       raf=requestAnimationFrame(frame);
     }
