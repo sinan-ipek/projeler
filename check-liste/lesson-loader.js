@@ -1,4 +1,4 @@
-/* Check Liste v1.40.3 — Tek ortak ders yükleyicisi.
+/* Check Liste v1.40.4 — Tek ortak ders yükleyicisi.
    Yalnızca ders veri kaynağı değişir: aynı HTML, çizim motoru ve PDF oluşturucu. */
 (function(){
  'use strict';
@@ -10,6 +10,7 @@
   'aras-2':{data:'./sets/aras-2/data.js',pack:'aras-2-symmetrie-pages74-75-2026',name:'Aras 2'},
   'munzur':{data:'./sets/munzur-2026/data.js',pack:'munzur-2026',name:'Munzur'},
   'munzur-1':{data:'./sets/munzur-1/data.js',pack:'munzur-1-trainingsblatt-s33-34-2026',name:'Munzur 1'},
+  'ceyda-1':{data:'./sets/ceyda-1/data.js',pack:'ceyda-1-proportional-2026',name:'Ceyda 1'},
   'lambacher-7':{data:'./sets/lambacher-schweizer-7/data.js',pack:'lambacher-schweizer-7-nrw',name:'7. sınıf'},
   'mirac-1':{data:'./sets/mirac-denklemler-2026/data.js',pack:'mirac-denklemler-2026',name:'Miraç 1'},
   'tuana-2':{data:'./sets/tuana-2/data.js',pack:'tuana-2-vorabitur-2026',name:'Tuana 2'},
@@ -106,7 +107,7 @@
     if(!available)return;
     filterLambacherMenuPages(window.CHECKLIST_PACK);
    }else{
-    await load(selected.data+'?v=1.40.3');
+    await load(selected.data+'?v=1.40.4');
     if(!window.CHECKLIST_PACK||
        window.CHECKLIST_PACK.id!==selected.pack||
        !Array.isArray(window.CHECKLIST_PACK.questions))
