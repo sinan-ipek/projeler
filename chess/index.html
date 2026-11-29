@@ -3558,35 +3558,35 @@ body.igor-mode #chessPlaybackControls{display:none!important}
   try{const p=JSON.parse(localStorage.getItem(igorKey)||"null");if(p&&typeof p==="object")igorSave={...igorSave,...p};}catch(e){}
   function igorPersist(){try{localStorage.setItem(igorKey,JSON.stringify(igorSave));}catch(e){}}
   function igorList(){return igorProblems[igorSave.book]||[];}
-  // Igor success feedback v3.9.4: festive fireworks and real board-area light pulses.
-  // Visual-only effect: never changes moves, scores or problem progress.
+  // Igor celebration v3.9.5: low-cost, time-based rendering.
+  // No per-particle shadow blur, no per-frame DOM style changes.
   let igorFireworksCleanup=null;
   let igorApplauseLast=-Infinity;
   let igorCelebrateLast=-Infinity;
   function igorPlayApplause(){
     if(!soundEnabled)return;
-    const ctx=ensureAudio();
-    if(!ctx)return;
-    const now=ctx.currentTime;
-    if(now-igorApplauseLast<0.65)return;
+    const audio=ensureAudio();
+    if(!audio)return;
+    const now=audio.currentTime;
+    if(now-igorApplauseLast<0.7)return;
     igorApplauseLast=now;
-    const buffer=ctx.createBuffer(1,Math.floor(ctx.sampleRate*0.115),ctx.sampleRate);
-    const data=buffer.getChannelData(0);
-    for(let i=0;i<data.length;i++)data[i]=(Math.random()*2-1)*(1-0.45*i/data.length);
-    for(let i=0;i<22;i++){
-      const time=now+0.025+i*0.071+Math.random()*0.027;
-      const source=ctx.createBufferSource();
-      const filter=ctx.createBiquadFilter();
-      const gain=ctx.createGain();
+    const buffer=audio.createBuffer(1,Math.floor(audio.sampleRate*0.085),audio.sampleRate);
+    const samples=buffer.getChannelData(0);
+    for(let i=0;i<samples.length;i++)samples[i]=(Math.random()*2-1)*(1-i/samples.length*.5);
+    for(let i=0;i<15;i++){
+      const t=now+i*.087+Math.random()*.025;
+      const source=audio.createBufferSource();
+      const filter=audio.createBiquadFilter();
+      const gain=audio.createGain();
       source.buffer=buffer;
       filter.type="bandpass";
-      filter.frequency.value=1100+Math.random()*1500;
-      filter.Q.value=0.7;
-      gain.gain.setValueAtTime(0.0001,time);
-      gain.gain.exponentialRampToValueAtTime(0.022+Math.random()*0.023,time+0.006);
-      gain.gain.exponentialRampToValueAtTime(0.0001,time+0.102);
-      source.connect(filter).connect(gain).connect(ctx.destination);
-      source.start(time);source.stop(time+0.11);
+      filter.frequency.value=1100+Math.random()*1300;
+      filter.Q.value=.6;
+      gain.gain.setValueAtTime(.0001,t);
+      gain.gain.exponentialRampToValueAtTime(.025+Math.random()*.012,t+.005);
+      gain.gain.exponentialRampToValueAtTime(.0001,t+.075);
+      source.connect(filter).connect(gain).connect(audio.destination);
+      source.start(t);source.stop(t+.084);
     }
   }
   function igorFireworks(){
@@ -3594,147 +3594,93 @@ body.igor-mode #chessPlaybackControls{display:none!important}
     if(window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches)return;
     const canvas=document.createElement("canvas");
     canvas.setAttribute("aria-hidden","true");
-    canvas.style.cssText="position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:10035";
+    canvas.style.cssText="position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:10035";
+    const context=canvas.getContext("2d",{alpha:true});
+    if(!context)return;
+    // Cap actual render resolution and total particle count for phones/tablets.
+    const w=window.innerWidth,h=window.innerHeight;
+    const scale=Math.min(window.devicePixelRatio||1,1.25,1300/Math.max(w,h));
+    canvas.width=Math.max(1,Math.round(w*scale));
+    canvas.height=Math.max(1,Math.round(h*scale));
+    context.setTransform(scale,0,0,scale,0,0);
     document.body.appendChild(canvas);
-    const ctx=canvas.getContext("2d");
-    if(!ctx){canvas.remove();return;}
-    const dpr=Math.min(window.devicePixelRatio||1,2);
-    const width=window.innerWidth,height=window.innerHeight;
-    canvas.width=Math.round(width*dpr);canvas.height=Math.round(height*dpr);
-    ctx.setTransform(dpr,0,0,dpr,0,0);
     const board=document.querySelector(".boardWrap")||document.getElementById("board");
     const bounds=board?.getBoundingClientRect();
-    const boardX=bounds?bounds.left+bounds.width/2:width*0.35;
-    const boardY=bounds?bounds.top+bounds.height/2:height*0.55;
-    // Preserve existing inline presentation and restore it when the effect ends.
-    const old=board?{filter:board.style.filter,shadow:board.style.boxShadow,transition:board.style.transition}:null;
-    if(board)board.style.transition="filter 110ms linear,box-shadow 110ms linear";
-    const palettes=[
-      ["#ffd94f","#fff6b4","#ff852d"],["#75deff","#d4f8ff","#3d9aff"],
-      ["#ff7ab6","#ffe0ed","#ef456f"],["#9eff89","#e5ffad","#4bd99c"],
-      ["#b597ff","#f1dfff","#8154f5"],["#ffae6c","#fff1c1","#ff6658"]
+    const bx=bounds?bounds.left+bounds.width/2:w*.5;
+    const by=bounds?bounds.top+bounds.height/2:h*.52;
+    // CSS animations are browser-managed and never written every frame.
+    const ambient=document.createElement("div");
+    ambient.setAttribute("aria-hidden","true");
+    ambient.style.cssText="position:fixed;inset:0;z-index:10034;pointer-events:none;opacity:0;"+
+      "background:radial-gradient(circle at "+bx+"px "+by+"px,rgba(255,232,138,.26),rgba(255,192,90,.10) 23%,transparent 58%);"+
+      "transition:opacity .25s ease";
+    document.body.appendChild(ambient);
+    requestAnimationFrame(()=>{if(ambient.isConnected)ambient.style.opacity="1";});
+    const colors=["#ffcc45","#fff6c1","#ff734d","#69dafe","#a887fb","#78edaa","#ff7bb5"];
+    const bursts=[
+      {x:w*.23,y:h*.34,delay:0},
+      {x:w*.74,y:h*.28,delay:360},
+      {x:bx,y:Math.max(75,by-75),delay:720},
+      {x:w*.54,y:h*.40,delay:1110}
     ];
-    const pick=a=>a[Math.floor(Math.random()*a.length)];
-    const rand=(a,b)=>a+Math.random()*(b-a);
-    const particles=[],flashes=[],rockets=[];
-    let nextBurst=0,frame=0,disposed=false,lastTime=0;
-    const start=performance.now(),duration=3100;
-    const spots=[
-      [width*.19,height*.34,80],[width*.51,height*.25,310],
-      [width*.80,height*.36,590],[boardX,Math.max(75,boardY-65),850],
-      [width*.29,height*.52,1240],[width*.70,height*.49,1500],
-      [boardX,Math.max(80,boardY-135),1900]
-    ];
-    for(const [x,y,delay] of spots){
-      rockets.push({x,y,delay,palette:pick(palettes),burst:false});
-    }
-    function glow(x,y,r,color,alpha){
-      const g=ctx.createRadialGradient(x,y,0,x,y,r);
-      // Opaque light centre fades smoothly over the board and background.
-      g.addColorStop(0,"rgba(255,255,245,"+(alpha*.85)+")");
-      g.addColorStop(.16,"rgba(255,238,175,"+(alpha*.43)+")");
-      g.addColorStop(1,"rgba(255,210,140,0)");
-      ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
-    }
-    function burst(x,y,palette,scale=1,secondary=false){
-      const count=secondary?33:80;
-      const angleOffset=rand(0,Math.PI*2);
-      for(let i=0;i<count;i++){
-        const angle=angleOffset+i*2*Math.PI/count+rand(-.10,.10);
-        const speed=rand(75,225)*scale;
-        particles.push({x,y,vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
-          born:performance.now(),life:rand(.85,1.55),
-          color:pick(palette),size:rand(1.6,3.9),trail:[]});
-      }
-      flashes.push({x,y,born:performance.now(),life:.38,r:130*scale});
-      if(!secondary){
-        for(let j=0;j<3;j++){
-          const dx=rand(-55,55),dy=rand(-45,45),wait=rand(150,430);
-          nextBurst++;
-          const id=setTimeout(()=>{
-            nextBurst--;
-            if(!disposed&&igorActive)burst(x+dx,y+dy,palette,.42,true);
-          },wait);
-          timers.push(id);
-        }
+    const particles=[];
+    for(const burst of bursts){
+      for(let n=0;n<34;n++){
+        const angle=n*2*Math.PI/34+(Math.random()-.5)*.16;
+        const speed=75+Math.random()*145;
+        particles.push({
+          x:burst.x,y:burst.y,delay:burst.delay,
+          vx:Math.cos(angle)*speed,vy:Math.sin(angle)*speed,
+          size:1.8+Math.random()*1.9,
+          color:colors[Math.floor(Math.random()*colors.length)],
+          life:900+Math.random()*560
+        });
       }
     }
-    const timers=[];
-    const cleanup=()=>{
+    let frame=0,disposed=false;
+    const start=performance.now();
+    function cleanup(){
       if(disposed)return;
       disposed=true;
       cancelAnimationFrame(frame);
-      timers.forEach(clearTimeout);
-      if(board&&old){
-        board.style.filter=old.filter;
-        board.style.boxShadow=old.shadow;
-        board.style.transition=old.transition;
-      }
-      canvas.remove();
+      canvas.remove();ambient.remove();
       if(igorFireworksCleanup===cleanup)igorFireworksCleanup=null;
-    };
+    }
     igorFireworksCleanup=cleanup;
     function draw(now){
       if(disposed)return;
       const elapsed=now-start;
-      const dt=Math.min((now-(lastTime||now))/1000,.04);lastTime=now;
-      ctx.clearRect(0,0,width,height);
-      let boardLight=0;
-      ctx.globalCompositeOperation="screen";
-      for(const rocket of rockets){
-        const t=elapsed-rocket.delay;
-        if(t<0||rocket.burst)continue;
-        const rise=Math.min(t/410,1);
-        const rx=rocket.x-24+24*rise;
-        const ry=height+20+(rocket.y-height-20)*rise;
-        if(rise<1){
-          const streak=ctx.createLinearGradient(rx,ry,rx,ry+52);
-          streak.addColorStop(0,"rgba(255,255,245,.98)");
-          streak.addColorStop(1,"rgba(255,190,80,0)");
-          ctx.strokeStyle=streak;ctx.lineWidth=3;
-          ctx.beginPath();ctx.moveTo(rx,ry);ctx.lineTo(rx,ry+52);ctx.stroke();
-          glow(rx,ry,16,"",.65);
-        }else{
-          rocket.burst=true;burst(rocket.x,rocket.y,rocket.palette,rand(.88,1.18));
-        }
+      context.clearRect(0,0,w,h);
+      // Four gradients per frame instead of one expensive shadow per particle.
+      for(const burst of bursts){
+        const age=elapsed-burst.delay;
+        if(age<0||age>420)continue;
+        const opacity=(1-age/420)*.65;
+        const radius=60+age*.28;
+        const gradient=context.createRadialGradient(burst.x,burst.y,0,burst.x,burst.y,radius);
+        gradient.addColorStop(0,"rgba(255,255,235,"+opacity+")");
+        gradient.addColorStop(.18,"rgba(255,230,130,"+(opacity*.43)+")");
+        gradient.addColorStop(1,"rgba(255,140,70,0)");
+        context.fillStyle=gradient;
+        context.fillRect(burst.x-radius,burst.y-radius,radius*2,radius*2);
       }
-      for(let i=flashes.length-1;i>=0;i--){
-        const f=flashes[i],age=(now-f.born)/1000;
-        if(age>=f.life){flashes.splice(i,1);continue;}
-        const strength=Math.pow(1-age/f.life,2);
-        glow(f.x,f.y,f.r*(.6+age), "",strength*.75);
-        const distance=Math.hypot(f.x-boardX,f.y-boardY);
-        boardLight+=strength*Math.max(0,1-distance/Math.max(width*.9,600));
+      // Fixed positions from elapsed time: smooth even on low-FPS machines.
+      for(const p of particles){
+        const age=elapsed-p.delay;
+        if(age<0||age>p.life)continue;
+        const seconds=age/1000;
+        const fade=Math.pow(1-age/p.life,1.3);
+        const px=p.x+p.vx*seconds,py=p.y+p.vy*seconds+75*seconds*seconds;
+        context.globalAlpha=fade;
+        context.strokeStyle=p.color;
+        context.lineWidth=p.size;
+        context.beginPath();
+        context.moveTo(px-p.vx*.035,py-p.vy*.035);
+        context.lineTo(px,py);
+        context.stroke();
       }
-      for(let i=particles.length-1;i>=0;i--){
-        const p=particles[i],age=(now-p.born)/1000;
-        if(age>=p.life){particles.splice(i,1);continue;}
-        p.trail.push({x:p.x,y:p.y});
-        if(p.trail.length>5)p.trail.shift();
-        p.vy+=105*dt;p.vx*=Math.pow(.985,dt*60);p.vy*=Math.pow(.993,dt*60);
-        p.x+=p.vx*dt;p.y+=p.vy*dt;
-        const fade=Math.pow(1-age/p.life,1.15);
-        ctx.globalAlpha=fade;
-        ctx.strokeStyle=p.color;ctx.lineWidth=p.size*.85;
-        if(p.trail.length>1){
-          ctx.beginPath();ctx.moveTo(p.trail[0].x,p.trail[0].y);
-          for(let j=1;j<p.trail.length;j++)ctx.lineTo(p.trail[j].x,p.trail[j].y);
-          ctx.stroke();
-        }
-        ctx.fillStyle=p.color;ctx.shadowColor=p.color;ctx.shadowBlur=18;
-        ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();
-        ctx.fillStyle="#fffdf1";ctx.shadowBlur=6;
-        ctx.beginPath();ctx.arc(p.x,p.y,p.size*.43,0,Math.PI*2);ctx.fill();
-        ctx.shadowBlur=0;ctx.globalAlpha=1;
-      }
-      // Board and surrounding ground visibly illuminate during the brightest bursts.
-      boardLight=Math.min(1,boardLight);
-      if(board){
-        board.style.filter="brightness("+(1+boardLight*.26).toFixed(3)+") saturate("+(1+boardLight*.24).toFixed(3)+")";
-        board.style.boxShadow="0 0 "+(18+boardLight*58)+"px rgba(255,190,72,"+(.12+boardLight*.52)+"),0 0 "+(35+boardLight*85)+"px rgba(120,170,255,"+(boardLight*.32)+")";
-      }
-      if(boardLight>0.02)glow(boardX,boardY,Math.max(bounds?.width||360,350)*1.05,"",boardLight*.36);
-      if(elapsed<duration&&igorActive)frame=requestAnimationFrame(draw);
+      context.globalAlpha=1;
+      if(elapsed<2250&&igorActive)frame=requestAnimationFrame(draw);
       else cleanup();
     }
     frame=requestAnimationFrame(draw);
@@ -3746,7 +3692,6 @@ body.igor-mode #chessPlaybackControls{display:none!important}
     igorPlayApplause();
     igorFireworks();
   }
-  // Unlock browser audio on the player's gesture before delayed move feedback.
   document.addEventListener("pointerdown",()=>{
     if(igorActive&&soundEnabled)ensureAudio();
   },{passive:true});
@@ -3984,5 +3929,5 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 })();
 </script>
 <script src="/projeler/shared-ui.js?v=20261018-home"></script>
-<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.9.4 · Igor ışıklı havai fişek kutlaması</div></body>
+<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.9.5 · Akıcı, hafif Igor kutlama animasyonu</div></body>
 </html>
