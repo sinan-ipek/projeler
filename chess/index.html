@@ -4,6 +4,7 @@
   <meta charset="utf-8"/>
   <meta name="viewport" content="width=device-width,initial-scale=1"/>
   <title>Satranç – Koç Sürümü (Offline)</title>
+  <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js"}}</script>
   <style>
     /* v0.9.0 */
     :root{
@@ -3762,12 +3763,20 @@ body.igor-mode #chessPlaybackControls{display:none!important}
   }
   function igorDanceRabbit(){
     if(!igorRabbitOn)return;
-    if(window.Igor3DRabbit){
-      window.Igor3DRabbit.dance(()=>{
-        igorDanceRabbitSvg();
-        return igorRabbitCleanup;
-      });
-    }else igorDanceRabbitSvg();
+    const legacy=()=>{
+      if(window.Igor3DRabbit){
+        window.Igor3DRabbit.dance(()=>{
+          igorDanceRabbitSvg();
+          return igorRabbitCleanup;
+        });
+      }else igorDanceRabbitSvg();
+      return ()=>{
+        window.Igor3DRabbit?.stop();
+        if(igorRabbitCleanup)igorRabbitCleanup();
+      };
+    };
+    if(window.IgorRiggedRabbit)window.IgorRiggedRabbit.dance(legacy);
+    else legacy();
   }
   function igorCelebrate(){
     const now=performance.now();
@@ -3867,14 +3876,15 @@ body.igor-mode #chessPlaybackControls{display:none!important}
   }
   function igorStart(){
     igorActive=true;
-    // Load Three.js on demand when Igor opens; future 3D modes reuse Chess3D.
-    window.Chess3D?.load();
+    // Preload the shared 3D engine and GLB only when Igor is entered.
+    if(igorRabbitOn)window.IgorRiggedRabbit?.load();
     document.getElementById("simpleIgor").classList.add("selected");
     document.body.classList.add("igor-mode");
     igorLoad(igorSave.book,igorSave.last[igorSave.book]||igorSave.pos||1);
   }
   function igorExit(){
     if(igorFireworksCleanup)igorFireworksCleanup();
+    window.IgorRiggedRabbit?.stop();
     window.Igor3DRabbit?.stop();
     if(igorRabbitCleanup)igorRabbitCleanup();
     igorVictoryMusic.pause();
@@ -3975,6 +3985,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
       igorRabbitOn=rabbitCheckbox.checked;
       localStorage.setItem("chess_igor_rabbit",igorRabbitOn?"on":"off");
       if(!igorRabbitOn){
+        window.IgorRiggedRabbit?.stop();
         window.Igor3DRabbit?.stop();
         if(igorRabbitCleanup)igorRabbitCleanup();
       }
@@ -4044,6 +4055,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 </script>
 <script defer src="three-loader.js?v=3.11.1"></script>
 <script defer src="rabbit3d.js?v=3.11.2"></script>
+<script defer src="rigged-rabbit.js?v=3.12.0"></script>
 <script src="/projeler/shared-ui.js?v=20261018-home"></script>
-<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.11.3 · Igor tavşanı için aç/kapat seçeneği</div></body>
+<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.12.0 · Animasyonlu GLB iskeletli tavşan ve rastgele aksesuarlar</div></body>
 </html>
