@@ -4,6 +4,7 @@ const palettes=[
  {name:{tr:"Klasik",de:"Klassisch",en:"Classic"},light:"#f0d9b5",dark:"#b58863"},
  {name:{tr:"Yeşil",de:"Grün",en:"Green"},light:"#eeeed2",dark:"#769656"},
  {name:{tr:"Mavi",de:"Blau",en:"Blue"},light:"#e9eef5",dark:"#809bb8"},
+ {name:{tr:"Mor",de:"Lila",en:"Purple"},light:"#e1e2e4",dark:"#8172bd"},
  {name:{tr:"Ceviz",de:"Walnuss",en:"Walnut"},light:"#f4e4c9",dark:"#987654"}
 ];
 const btn=document.getElementById("boardColorBtn");if(!btn)return;
