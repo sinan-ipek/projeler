@@ -50,11 +50,11 @@ function instrument(source){
  html=html.replace('      drawShape3DSnapCue();','      if(!window.__WBVR_ACTIVE__)drawShape3DSnapCue();');
  // Synthetic VR pointers do not own the browser's physical pointer stream.
  html=html.replaceAll('canvas.setPointerCapture(e.pointerId);','try{canvas.setPointerCapture(e.pointerId);}catch(_){}');
- const base='<base href="'+new URL('../beyaz-tahta/',location.href).href+'">';
+ const base='<base href="'+new URL('/projeler/beyaz-tahta/',location.href).href+'">';
  return html.replace('<head>','<head>'+base);
 }
 async function boot(){
- const response=await fetch('../beyaz-tahta/index.html',{cache:'no-store'});
+ const response=await fetch('/projeler/beyaz-tahta/index.html',{cache:'no-store'});
  if(!response.ok)throw Error('Beyaz Tahta yüklenemedi ('+response.status+')');
  const doc=instrument(await response.text());
  await new Promise((resolve,reject)=>{
@@ -157,7 +157,7 @@ function invoke(action){
   select.value=action.slice(6);select.dispatchEvent(new W.frame.Event('change',{bubbles:true}));add.click();return;
  }
  if(action==='language'){W.lang=W.lang==='tr'?'de':W.lang==='de'?'en':'tr';rebuildMenu();return;}
- if(action==='home'){W.session?.end();location.href='../';return;}
+ if(action==='home'){W.session?.end();location.href='/projeler/';return;}
  if(action==='camera'){alignCamera();return;}
  if(action==='help'){showVRHelp();return;}
  if(action==='exit')W.session?.end();
