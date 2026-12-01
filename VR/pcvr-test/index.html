@@ -1,0 +1,33 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PCVR bağlantı tanısı</title><style>body{background:#121c2d;color:white;font:16px system-ui;margin:20px}button{padding:12px;margin:6px}pre{white-space:pre-wrap}canvas{width:320px;height:200px}</style><h1>PCVR bağlantı tanısı</h1><p>Her testi ayrı ayrı çalıştırın. Gözlükten çıkınca diğer teste geçin.</p><button id="native" disabled>A — Saf WebXR</button><button id="three" disabled>B — Three.js r160</button><button id="modern" disabled>C — Three.js r180</button><button id="end">Oturumu kapat</button><pre id="log"></pre><script type="module">
+const el=document.querySelector('#log');let session=null,busy=false;
+function log(m){el.textContent+=new Date().toLocaleTimeString()+' '+m+'\n';console.log(m)}
+window.addEventListener('error',e=>log('HATA: '+e.message));window.addEventListener('unhandledrejection',e=>log('HATA: '+e.reason));
+const versions={three:'0.160.0',modern:'0.180.0'};
+const modules={};
+async function start(kind){
+ if(busy||session)return;busy=true;let renderer,canvas,stage='requestSession';
+ try{
+ log(kind+' 1: requestSession');
+ session=await navigator.xr.requestSession('immersive-vr');
+ const active=session;
+ log(kind+' 2: oturum alındı');
+ active.addEventListener('end',()=>{log(kind+' oturum kapandı');if(renderer){renderer.setAnimationLoop(null);renderer.dispose();renderer.domElement.remove()}canvas?.remove();session=null;busy=false},{once:true});
+ if(kind==='native'){
+ stage='WebGL context';canvas=document.createElement('canvas');document.body.append(canvas);
+ const gl=canvas.getContext('webgl',{xrCompatible:true});if(!gl)throw Error('WebGL yok');
+ stage='makeXRCompatible';await gl.makeXRCompatible();log('3: WebGL uyumlu');
+ stage='XRWebGLLayer';const layer=new XRWebGLLayer(active,gl);active.updateRenderState({baseLayer:layer});
+ stage='referenceSpace';const space=await active.requestReferenceSpace('local');log('4: referans hazır');
+ let count=0;function frame(t,f){active.requestAnimationFrame(frame);const pose=f.getViewerPose(space);if(!pose)return;gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);gl.clearColor(.12,.48,.32,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);if(++count===1)log('5: ilk VR karesi');}active.requestAnimationFrame(frame);
+ }else{
+ stage='Three.js renderer';const T=modules[kind];renderer=new T.WebGLRenderer({antialias:false,powerPreference:'high-performance'});renderer.setSize(320,200);document.body.append(renderer.domElement);renderer.xr.enabled=true;renderer.xr.setReferenceSpaceType('local');
+ const scene=new T.Scene();scene.background=new T.Color(0x163248);const camera=new T.PerspectiveCamera(70,1.6,.01,100);const cube=new T.Mesh(new T.BoxGeometry(.4,.4,.4),new T.MeshBasicMaterial({color:0x66ffaa}));cube.position.set(0,0,-2);scene.add(cube);
+ stage='renderer.xr.setSession';log('3: setSession çağrılıyor');await renderer.xr.setSession(active);log('4: setSession tamamlandı');
+ let count=0;renderer.setAnimationLoop(()=>{cube.rotation.y+=.01;renderer.render(scene,camera);if(++count===1)log('5: ilk VR karesi')});
+ }
+ }catch(e){log('HATA ['+stage+']: '+e.name+' '+e.message);if(session)try{await session.end()}catch(_){};session=null;busy=false}
+}
+document.querySelector('#end').onclick=()=>session?.end();
+for(const k of ['native','three','modern'])document.querySelector('#'+k).onclick=()=>start(k);
+if(!navigator.xr){log('WebXR bulunamadı')}else{const ok=await navigator.xr.isSessionSupported('immersive-vr');log('immersive-vr: '+ok);document.querySelector('#native').disabled=!ok;for(const k of Object.keys(versions)){try{modules[k]=await import('https://cdn.jsdelivr.net/npm/three@'+versions[k]+'/build/three.module.js');document.querySelector('#'+k).disabled=!ok;log(k+' hazır')}catch(e){log(k+' yüklenemedi: '+e.message)}}}
+</script></html>
