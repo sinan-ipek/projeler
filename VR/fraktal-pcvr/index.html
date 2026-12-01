@@ -328,7 +328,11 @@ for(let i=0;i<2;i++){const c=renderer.xr.getController(i);
   c.addEventListener('squeezestart',()=>vrBack=true);c.addEventListener('squeezeend',()=>vrBack=false);dolly.add(c);}
 const vrBtn=document.getElementById('vr');
 const notice=document.getElementById('notice');
-let savedDesktop=null,headAnchor=null;
+let savedDesktop=null,headAnchor=null,startingXR=false,xrWarmFrames=0,xrStage='';
+const bootScene=new THREE.Scene();bootScene.background=new THREE.Color(0x162338);
+const bootCube=new THREE.Mesh(new THREE.BoxGeometry(.25,.25,.25),new THREE.MeshBasicMaterial({color:0x65e5b3}));bootScene.add(bootCube);
+function stage(s){xrStage=s;notice.textContent=s;console.info('[WebXR]',s);try{sessionStorage.setItem('xrLastStage',s)}catch(_){}}
+
 if(!window.isSecureContext){vrBtn.textContent='VR için HTTPS gerekli';notice.textContent='GitHub Pages üzerinden açın.';}
 else if(!navigator.xr){vrBtn.textContent='WebXR yok';notice.textContent='PC Chrome / Edge + Quest Link gerekli.';}
 else navigator.xr.isSessionSupported('immersive-vr').then(ok=>{
@@ -337,21 +341,24 @@ else navigator.xr.isSessionSupported('immersive-vr').then(ok=>{
   vrBtn.onclick=async()=>{
     let session;
     try{
-      vrBtn.disabled=true;
-      session=await navigator.xr.requestSession('immersive-vr');
+      vrBtn.disabled=true;startingXR=true;stage('1/4 · VR oturumu isteniyor');
+      session=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']});
+      stage('2/4 · Oturum alındı, grafik bağlantısı kuruluyor');
       savedDesktop={eps:S.eps,res:S.res,auto:S.auto,hidden:panel.classList.contains('hide')};
       headAnchor=null;S.auto=0;S.eps=Math.max(S.eps,.00015);boost=1;
       dolly.rotation.set(0,yaw,0);
       renderer.xr.setFramebufferScaleFactor(.55);renderer.xr.setFoveation(.65);
-      await renderer.xr.setSession(session);
       session.addEventListener('end',()=>{
+        startingXR=false;xrWarmFrames=0;stage('VR oturumu kapandı · '+xrStage);
         vrFwd=vrBack=false;menuOpen=false;menu.visible=false;dolly.rotation.set(0,0,0);
         Object.assign(S,{eps:savedDesktop.eps,res:savedDesktop.res,auto:savedDesktop.auto});
         panel.classList.toggle('hide',savedDesktop.hidden);renderer.setPixelRatio(S.res);renderer.setSize(innerWidth,innerHeight);
         vrBtn.disabled=false;syncUI();
       },{once:true});
-      panel.classList.add('hide');syncUI();notice.textContent='';
-    }catch(e){notice.textContent='VR açılamadı: '+e.message;vrBtn.disabled=false;if(session)session.end().catch(()=>{});}
+      await renderer.xr.setSession(session);
+      startingXR=false;xrWarmFrames=90;stage('3/4 · VR bağlı, basit başlangıç sahnesi');
+      panel.classList.add('hide');syncUI();
+    }catch(e){startingXR=false;stage('VR hatası ('+xrStage+'): '+e.name+' · '+e.message);vrBtn.disabled=false;if(session)session.end().catch(()=>{});}
   };
 }).catch(e=>{vrBtn.textContent='VR kontrolü başarısız';notice.textContent=e.message;});
 
@@ -492,6 +499,9 @@ setForm(0);S.iter=9;syncUI();
 const clock=new THREE.Clock(),dir=new THREE.Vector3(),right=new THREE.Vector3(),mv=new THREE.Vector3();
 let t=0,frame=0,lastRes=S.res;
 renderer.setAnimationLoop((now,xrFrame)=>{
+  if(startingXR&&!renderer.xr.isPresenting)return;
+  if(renderer.xr.isPresenting&&xrWarmFrames>0){clock.getDelta();const pose=xrFrame?.getViewerPose(renderer.xr.getReferenceSpace());if(pose){const h=pose.transform.position;bootCube.position.set(h.x,h.y,h.z-2).applyMatrix4(dolly.matrixWorld);xrWarmFrames--; }renderer.render(bootScene,camera);if(xrWarmFrames===0){qualityBias=S.quality;avg=1/72;stage('4/4 · Fraktal sahnesi başlıyor');}return;}
+
   const realDt=clock.getDelta(),dt=Math.min(realDt,.1);t+=dt;frame++;
   const m=S.morph?Math.sin(t*S.morphSpeed*6.283):0;
   sanitize();E.power=clamp(S.power+S.morphAmp*m,2,18);E.scale=S.scale+S.morphAmp*.3*m;if(Math.abs(E.scale)<1.15)E.scale=E.scale<0?-1.15:1.15;
