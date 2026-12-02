@@ -395,6 +395,7 @@ function open(i){
   displayPrivateImage(q.privateImageFile,serial);
  }else{$('pictures').hidden=true;$('figure').removeAttribute('src')}
  history.replaceState(null,'','#'+q.id);drawMenu();if(window.loadBoard)window.loadBoard();
+ if(window.CheckListePdfAttachment&&q.pdfFilePage)window.CheckListePdfAttachment.show(q);
 }
 $('done').onchange=e=>{const q=qs[current];if(!completionUnlocked(q)){e.target.checked=false;return}done[q.id]=e.target.checked;if($('quizDone'))$('quizDone').checked=e.target.checked;saveDone();drawMenu()};
 $('prev').onclick=()=>open(current-1);$('next').onclick=()=>open(current+1);
