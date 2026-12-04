@@ -13,6 +13,15 @@ function stop(){
   clearTimeout(pending);clearTimeout(timer);clearTimeout(clickTimer);
   active?.remove();active=null;
 }
+function armAudio(){
+  if(!enabled)return;
+  try{
+    const C=window.AudioContext||window.webkitAudioContext;
+    if(!C)return;
+    const c=audioContext??(audioContext=new C());
+    if(c.state==="suspended")c.resume().catch(()=>{});
+  }catch(e){console.warn("Chess threat audio initialization",e);}
+}
 function click(){
   if(!lastSound)return;
   try{
@@ -123,9 +132,11 @@ function init(){
   const cb=document.getElementById("threatGunToggle");
   if(!cb)return;
   cb.checked=enabled;
+  document.getElementById("board")?.addEventListener("pointerdown",armAudio,{passive:true});
   cb.addEventListener("change",()=>{
     enabled=cb.checked;
     localStorage.setItem(KEY,enabled?"on":"off");
+    if(enabled)armAudio();
     stop();
     if(enabled&&lastGame?.history.length){
       const pair=findThreat(lastGame);
