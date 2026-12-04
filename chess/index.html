@@ -711,14 +711,20 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 @media(prefers-reduced-motion:reduce){.igor-dance-rabbit,.igor-dance-rabbit *{animation:none!important}}
 </style>
 <style id="kidsPieceThemesV2">#pieceThemeBtn{white-space:nowrap}</style>
-<style id="chessThreatVisualV3120">
+<style id="chessThreatVisualV3123">
 .sideInfo .chess-threat-toolbar{display:flex!important;align-items:center;justify-content:flex-start;min-height:26px;margin:0 0 3px;padding:0 3px;visibility:visible!important}
 .threat-control{display:inline-flex!important;align-items:center;gap:6px;cursor:pointer;font:500 13px system-ui,sans-serif;white-space:nowrap;user-select:none;color:#343434;visibility:visible!important}
 .threat-control input{width:15px;height:15px;accent-color:#c49b1d;cursor:pointer}
-.chess-threat-gun svg{width:100%;height:auto;overflow:visible;display:block}
-.chess-threat-gun .threat-trigger{transform-box:view-box;transform-origin:242px 84px;animation:threatTriggerPull 2s ease-out both}
-@keyframes threatTriggerPull{0%,15%{transform:rotate(0)}21%,29%{transform:rotate(22deg)}36%,100%{transform:rotate(0)}}
-@media(prefers-reduced-motion:reduce){.chess-threat-gun .threat-trigger{animation:none}}
+/* Board squares are below the overlay; pieces and foreground marks are above it. */
+#board{position:relative;isolation:isolate}
+#board .sq{position:relative;z-index:auto}
+#board .sq>.piece{position:relative;z-index:4}
+#board .sq>.piece img,#board .sq>.piece svg{position:relative;z-index:4}
+#board .sq.sel::after,#board .sq.mv::after,#board .sq.cap::after{z-index:3}
+#board .chess-threat-arrow-layer{position:absolute;inset:0;pointer-events:none;z-index:2;animation:threatArrowFade 2s linear both}
+#board .chess-threat-arrow-layer svg{display:block;width:100%;height:100%;overflow:visible}
+@keyframes threatArrowFade{0%{opacity:0}10%,85%{opacity:.93}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){#board .chess-threat-arrow-layer{animation:none;opacity:.93}}
 </style>
 </head>
 
@@ -757,7 +763,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 
         <div class="sideInfo">
           <div class="chess-threat-toolbar" aria-label="Tahta tehdit efekti">
-            <label class="threat-control" title="Tehdit eden taşın hedefe tabanca doğrultmasını aç/kapat"><input id="threatGunToggle" type="checkbox"> Tehdit</label>
+            <label class="threat-control" title="Tehdit eden taştan hedef taşa kırmızı ok göstermeyi aç/kapat"><input id="threatGunToggle" type="checkbox"> Tehdit</label>
           </div>
       <div class="status" id="statusBox">
         Hazır.
@@ -4059,5 +4065,5 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 <script defer src="three-loader.js?v=3.11.1"></script>
 <script defer src="rabbit3d.js?v=3.11.4"></script>
 <script src="/projeler/shared-ui.js?v=20261018-home"></script>
-<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.4"></script><script defer src="threat-fx.js?v=3.12.0"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.12.2 · Tehdit kutusu tahtanın sağındaki panele taşındı</div></body>
+<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.4"></script><script defer src="threat-fx.js?v=3.12.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.12.3 · Tehditlerde taşların altında kırmızı ok; tabanca ve ses kaldırıldı</div></body>
 </html>
