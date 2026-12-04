@@ -438,7 +438,7 @@
 .simpleNav .home{background:#ffdc37;color:#111;font-size:21px}
 .simpleExtra{display:none;margin:8px auto;padding:12px;max-width:1000px;border:1px solid #aaa;border-radius:9px}
 .simpleExtra.open{display:block}
-.versionNote{position:fixed;bottom:5px;right:8px;color:#999;font-size:10px;pointer-events:none}
+.versionNote{position:fixed;bottom:5px;left:8px;right:auto;color:#999;font-size:10px;pointer-events:none}
 </style><style id="chessLightTheme">
 /* v1.0.1 — white background, neutral high-contrast interface */
 :root{color-scheme:light;--bg:#fff;--panel:#fff;--text:#171717;--muted:#626262;--accent:#366c9b;--danger:#ad3342;--sq-light:#eee;--sq-dark:#a7a7a7;--atk-one:rgba(56,111,168,.16);--hl-select:rgba(255,199,41,.48);--hl-move:rgba(42,123,175,.19);--hl-capture:rgba(194,56,56,.26);--shadow:0 3px 14px rgba(0,0,0,.10);--good:rgba(47,140,82,.12);--warn:rgba(200,141,20,.13);--bad:rgba(190,52,64,.12)}
@@ -711,6 +711,14 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 @media(prefers-reduced-motion:reduce){.igor-dance-rabbit,.igor-dance-rabbit *{animation:none!important}}
 </style>
 <style id="kidsPieceThemesV2">#pieceThemeBtn{white-space:nowrap}</style>
+<style id="chessThreatVisualV3120">
+.threat-control{display:inline-flex;align-items:center;gap:6px;cursor:pointer;font:500 13px system-ui,sans-serif;white-space:nowrap;user-select:none;color:#343434}
+.threat-control input{width:15px;height:15px;accent-color:#c49b1d;cursor:pointer}
+.chess-threat-gun svg{width:100%;height:auto;overflow:visible;display:block}
+.chess-threat-gun .threat-trigger{transform-box:view-box;transform-origin:242px 84px;animation:threatTriggerPull 2s ease-out both}
+@keyframes threatTriggerPull{0%,15%{transform:rotate(0)}21%,29%{transform:rotate(22deg)}36%,100%{transform:rotate(0)}}
+@media(prefers-reduced-motion:reduce){.chess-threat-gun .threat-trigger{animation:none}}
+</style>
 </head>
 
 <body>
@@ -741,6 +749,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 
         <button id="btnShowCtrlW" class="btn toggle" title="Beyaz'ın kontrol ettiği kareleri göster">Beyaz Kontrol</button>
         <button id="btnShowCtrlB" class="btn toggle" title="Siyah'ın kontrol ettiği kareleri göster">Siyah Kontrol</button>
+        <label class="threat-control" title="Tehdit eden taşın hedefe tabanca doğrultmasını aç/kapat"><input id="threatGunToggle" type="checkbox"> Tehdit</label>
       </div>
 
         </div>
@@ -2283,6 +2292,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
     applyControlOverlays();
     renderCoachFeed();
     animateLastMove();
+    window.ChessThreatFX?.onRender({game,orientation,soundEnabled});
   }
 
   // ===================== ENGINE MOVE =====================
@@ -4045,5 +4055,5 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 <script defer src="three-loader.js?v=3.11.1"></script>
 <script defer src="rabbit3d.js?v=3.11.4"></script>
 <script src="/projeler/shared-ui.js?v=20261018-home"></script>
-<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.4"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.11.5 · Tahta renklerine mor tema eklendi</div></body>
+<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.4"></script><script defer src="threat-fx.js?v=3.12.0"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.12.0 · Tehdit kutusu, 2 sn tabanca/tetik ve klik efekti</div></body>
 </html>
