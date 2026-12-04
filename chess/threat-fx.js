@@ -104,7 +104,7 @@ function show(pair){
   el.style.cssText="position:absolute;z-index:110;pointer-events:none;left:"+x+"px;top:"+y+"px;width:"+Math.max(58,Math.min(112,ar.width*1.45))+"px;aspect-ratio:310/176;transform-origin:72% 33%;transform:translate(-72%,-33%) rotate("+angle+"rad) "+(right?"scaleX(-1)":"")+";filter:drop-shadow(0 1px 2px #0007)";
   board.appendChild(el);
   active=el;
-  clickTimer=setTimeout(()=>{if(active===el)click();},360);
+  clickTimer=setTimeout(()=>{if(active===el)click();},455);
   timer=setTimeout(()=>{if(active===el){el.remove();active=null;}},2000);
 }
 function onRender(data){
