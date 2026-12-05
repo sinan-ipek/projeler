@@ -1071,7 +1071,13 @@ for(const [button,symbol,label] of [[zoomOut,'−','Uzaklaştır'],[zoomIn,'+','
  button.setAttribute('aria-label',label);
  button.style.cssText='border:1px solid #cfddd1;border-radius:6px;background:#fff;color:#355741;padding:2px 7px;cursor:pointer;font:700 14px system-ui;';
 }
-zoomHud.append(zoomOut,zoomValue,zoomIn,zoomReset);area.appendChild(zoomHud);
+const zoomFit=document.createElement('button');
+zoomFit.type='button';
+zoomFit.textContent='Tümünü göster';
+zoomFit.title='Bütün çizim ve resimleri ekrana sığdır';
+zoomFit.setAttribute('aria-label','Tüm çizimleri ve resimleri göster');
+zoomFit.style.cssText='border:1px solid #cfddd1;border-radius:6px;background:#fff;color:#355741;padding:3px 8px;cursor:pointer;font:600 12px system-ui;white-space:nowrap;';
+zoomHud.append(zoomOut,zoomValue,zoomIn,zoomReset,zoomFit);area.appendChild(zoomHud);
 function updateZoomUI(){zoomValue.textContent=Math.round(zoom*100)+'%'}
 function applyZoom(nextZoom,screenPoint){
  const next=Math.max(.25,Math.min(4,Math.round(nextZoom*10000)/10000));
@@ -1099,6 +1105,27 @@ const viewCenter=()=>({x:area.clientWidth/2,y:area.clientHeight/2});
 zoomOut.addEventListener('click',()=>applyZoom(zoom/1.2,viewCenter()));
 zoomIn.addEventListener('click',()=>applyZoom(zoom*1.2,viewCenter()));
 zoomReset.addEventListener('click',()=>applyZoom(1,viewCenter()));
+zoomFit.addEventListener('click',()=>{
+ // Include the entire geometric extent of every saved stroke, shape and image.
+ const points=objects.flatMap(o=>Array.isArray(o.pts)?o.pts:[])
+  .filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y));
+ if(!points.length){
+  // Empty board: show the origin at natural scale.
+  zoom=1;pan={x:0,y:0};updateZoomUI();saveBoard();repaint();
+  return;
+ }
+ const minX=Math.min(...points.map(p=>p.x)),maxX=Math.max(...points.map(p=>p.x));
+ const minY=Math.min(...points.map(p=>p.y)),maxY=Math.max(...points.map(p=>p.y));
+ const margin=42;
+ const availableW=Math.max(1,area.clientWidth-2*margin);
+ const availableH=Math.max(1,area.clientHeight-2*margin);
+ // No hard minimum here: even a very large drawing must fit completely.
+ zoom=Math.min(4,availableW/Math.max(1,maxX-minX),availableH/Math.max(1,maxY-minY));
+ const centerX=(minX+maxX)/2,centerY=(minY+maxY)/2;
+ pan.x=area.clientWidth/2-centerX*zoom;
+ pan.y=area.clientHeight/2-centerY*zoom;
+ updateZoomUI();saveBoard();repaint();
+});
 updateZoomUI();
 
 area.addEventListener('contextmenu',e=>e.preventDefault());
