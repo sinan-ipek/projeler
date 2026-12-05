@@ -1,4 +1,4 @@
-/* Check Liste v1.44.9 — Draggable / minimizable bilingual question windows. */
+/* Check Liste v1.44.14 — Floating question/translation/image start in one column. */
 (function(){
 'use strict';
 const app=document.querySelector('.app'),main=document.querySelector('.main');
@@ -25,7 +25,7 @@ const css=[
 'body.floating-questions-mode .floating-question-bar:focus-visible{outline:2px solid #5c9972;outline-offset:-2px}',
 'body.floating-questions-mode .floating-question-label{font:700 11px/1.3 system-ui,sans-serif;color:#54715c;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
 'body.floating-questions-mode .floating-question-toggle{display:grid;place-items:center;flex:0 0 26px;width:26px;height:24px;padding:0;border:1px solid #cfddd1;border-radius:7px;background:#fff;color:#355741;font:700 17px/1 system-ui;cursor:pointer}',
-'body.floating-questions-mode .floating-question-body{overflow:auto;overscroll-behavior:contain;max-height:53dvh;min-height:0}',
+'body.floating-questions-mode .floating-question-body{overflow:auto;overscroll-behavior:contain;max-height:22dvh;min-height:0}',
 'body.floating-questions-mode .floating-question.minimized .floating-question-body{display:none!important}',
 'body.floating-questions-mode .floating-question.minimized .floating-question-bar{border-bottom:0}',
 'body.floating-questions-mode .floating-question .question-language-card{border:0!important;box-shadow:none!important;border-radius:0!important;padding:9px 11px!important;font-size:11.5px!important;line-height:1.48!important;max-height:none!important;margin:0!important;white-space:pre-wrap;overflow-wrap:anywhere}',
@@ -129,11 +129,13 @@ function layout(){
  geometry();if(!desktop())return;
  const german=panels.german,turkish=panels.turkish,picture=panels.picture;
  if(!german||!turkish)return;
- const side=main.clientWidth>=(german.wrap.offsetWidth+turkish.wrap.offsetWidth+45);
+ // Default arrangement: a single floating column, in pedagogical reading order.
+ // Previously dragged panels still honor their user-saved coordinates.
+ const gap=12,top=53,left=14;
  const defaults={
-  german:{x:14,y:53},
-  turkish:{x:side?german.wrap.offsetWidth+28:14,y:side?53:65+german.wrap.offsetHeight},
-  picture:{x:14,y:side?65+Math.max(german.wrap.offsetHeight,turkish.wrap.offsetHeight):77+german.wrap.offsetHeight+turkish.wrap.offsetHeight}
+  german:{x:left,y:top},
+  turkish:{x:left,y:top+german.wrap.offsetHeight+gap},
+  picture:{x:left,y:top+german.wrap.offsetHeight+gap+turkish.wrap.offsetHeight+gap}
  };
  for(const [key,p]of Object.entries(panels)){
   const pref=p.moved?stateFor(key):defaults[key];
