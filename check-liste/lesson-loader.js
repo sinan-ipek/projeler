@@ -1,4 +1,4 @@
-/* Check Liste v1.44.10 — Tek ortak ders yükleyicisi.
+/* Check Liste v1.44.11 — Tek ortak ders yükleyicisi.
    Yalnızca ders veri kaynağı değişir: aynı HTML, çizim motoru ve PDF oluşturucu. */
 (function(){
  'use strict';
@@ -118,7 +118,7 @@
        !Array.isArray(window.CHECKLIST_PACK.questions))
      throw new Error('Ders verileri doğrulanamadı.');
    }
-   await load('./app.js?v=1.44.10');
+   await load('./app.js?v=1.44.11');
    
    await load('./pdf-export.js?v=1.40.1');
   }catch(err){
