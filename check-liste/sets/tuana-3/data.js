@@ -30,7 +30,7 @@ for(const q of questions)if(q.page===61&&q.exercise==='7')q.figureImage=plot61;
 const arrowDefs='<defs><marker id="tuanaArrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#287d90"/></marker></defs>';
 const arrow=(from,to,label,color='#287d90')=>'<path d="M'+from.join(' ')+'L'+to.join(' ')+'" stroke="'+color+'" stroke-width="2.8" fill="none" marker-end="url(#tuanaArrow)"/>'+tx([(from[0]+to[0])/2+7,(from[1]+to[1])/2-7],label);
 const par=(h=3)=>{
- const pr=(x,y,z)=>[300-35*x+45*y,300+20*x-55*z];
+ const pr=(x,y,z)=>[300-35*x+45*y,280+20*x-55*z];
  const V={D:pr(0,0,0),A:pr(6,0,0),B:pr(6,4,0),C:pr(0,4,0),H:pr(0,0,h),E:pr(6,0,h),F:pr(6,4,h),G:pr(0,4,h)};
  let out='';
  for(const [u,v] of [['D','A'],['A','B'],['B','C'],['C','D'],['H','E'],['E','F'],['F','G'],['G','H'],['A','E'],['B','F'],['C','G'],['D','H']])
