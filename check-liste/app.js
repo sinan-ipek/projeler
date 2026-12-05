@@ -1048,7 +1048,7 @@ function finish(e,cancel=false){
  }
  area.classList.remove('pan');repaint();
 }
-/* v1.44.10 — Fare tekeri: imleç merkezli çözüm tahtası yakınlaştırma.
+/* v1.44.11 — Fare tekeri: imleç merkezli çözüm tahtası yakınlaştırma.
  * Zoom operates on the canvas coordinate transform, not on saved strokes.
  * The same transform is inverted by point() for drawing/select/erase.
  */
@@ -1064,7 +1064,14 @@ zoomReset.textContent='↺';
 zoomReset.title='Ölçeği %100 yap';
 zoomReset.setAttribute('aria-label','Çözüm alanını yüzde yüze döndür');
 zoomReset.style.cssText='border:1px solid #cfddd1;border-radius:6px;background:#fff;color:#355741;padding:2px 6px;cursor:pointer;font:700 13px system-ui;';
-zoomHud.append(zoomValue,zoomReset);area.appendChild(zoomHud);
+const zoomOut=document.createElement('button');
+const zoomIn=document.createElement('button');
+for(const [button,symbol,label] of [[zoomOut,'−','Uzaklaştır'],[zoomIn,'+','Yakınlaştır']]){
+ button.type='button';button.textContent=symbol;button.title=label;
+ button.setAttribute('aria-label',label);
+ button.style.cssText='border:1px solid #cfddd1;border-radius:6px;background:#fff;color:#355741;padding:2px 7px;cursor:pointer;font:700 14px system-ui;';
+}
+zoomHud.append(zoomOut,zoomValue,zoomIn,zoomReset);area.appendChild(zoomHud);
 function updateZoomUI(){zoomValue.textContent=Math.round(zoom*100)+'%'}
 function applyZoom(nextZoom,screenPoint){
  const next=Math.max(.25,Math.min(4,Math.round(nextZoom*10000)/10000));
@@ -1075,20 +1082,23 @@ function applyZoom(nextZoom,screenPoint){
  zoom=next;
  updateZoomUI();saveBoard();repaint();
 }
+// Capture the wheel on the board, including canvas descendants. The question
+// windows are separate floating overlays and retain their own normal scrolling.
 area.addEventListener('wheel',event=>{
  if(event.target.closest('.check-zoom-hud'))return;
- // Zoom only over the drawing surface; let question windows scroll normally.
- if(event.target!==canvas&&event.target!==area)return;
  if(drag||holding)return;
  event.preventDefault();
  const local=eventScreen(event);
- // Account for wheel deltaMode: pixels, lines or pages.
- const pixels=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?area.clientHeight:1);
- applyZoom(zoom*Math.exp(-pixels*.0015),local);
-},{passive:false});
-zoomReset.addEventListener('click',()=>{
- applyZoom(1,{x:area.clientWidth/2,y:area.clientHeight/2});
-});
+ const pixels=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?Math.max(1,area.clientHeight):1);
+ // Some trackpads send fractional movement: use a minimum visible step.
+ const change=Math.exp(-pixels*.0018);
+ const next=zoom*change;
+ applyZoom(next,{x:local.x,y:local.y});
+},{passive:false,capture:true});
+const viewCenter=()=>({x:area.clientWidth/2,y:area.clientHeight/2});
+zoomOut.addEventListener('click',()=>applyZoom(zoom/1.2,viewCenter()));
+zoomIn.addEventListener('click',()=>applyZoom(zoom*1.2,viewCenter()));
+zoomReset.addEventListener('click',()=>applyZoom(1,viewCenter()));
 updateZoomUI();
 
 area.addEventListener('contextmenu',e=>e.preventDefault());
