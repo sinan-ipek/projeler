@@ -1,4 +1,4 @@
-/* Check Liste v1.44.5 — Tek ortak ders yükleyicisi.
+/* Check Liste v1.44.6 — Tek ortak ders yükleyicisi.
    Yalnızca ders veri kaynağı değişir: aynı HTML, çizim motoru ve PDF oluşturucu. */
 (function(){
  'use strict';
@@ -6,6 +6,7 @@
  const id=params.get('set')||'cetin-1';
  const sources=Object.freeze({
   'cetin-1':{data:'./sets/matematik-5-2026/data.js',pack:'matematik-5-2026',name:'Çetin 1'},
+  'cetin-2':{data:'./sets/cetin-2/data.js',pack:'cetin-2-zahlen-groessen-2026',name:'Çetin 2'},
   'aras-1':{data:'../aras/data.js',pack:'aras-zaman-2026',name:'Aras 1'},
   'aras-2':{data:'./sets/aras-2/data.js',pack:'aras-2-symmetrie-pages74-75-2026',name:'Aras 2'},
   'munzur':{data:'./sets/munzur-2026/data.js',pack:'munzur-2026',name:'Munzur'},
@@ -111,7 +112,7 @@
     if(!available)return;
     filterLambacherMenuPages(window.CHECKLIST_PACK);
    }else{
-    await load(selected.data+'?v=1.44.5');
+    await load(selected.data+'?v=1.44.6');
     if(!window.CHECKLIST_PACK||
        window.CHECKLIST_PACK.id!==selected.pack||
        !Array.isArray(window.CHECKLIST_PACK.questions))
