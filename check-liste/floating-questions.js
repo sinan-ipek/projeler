@@ -1,4 +1,4 @@
-/* Check Liste v1.44.15 — DE, TR and optional image begin minimized in a horizontal row. */
+/* Check Liste v1.44.16 — Question number, DE, TR and optional image share one top row. */
 (function(){
 'use strict';
 const app=document.querySelector('.app'),main=document.querySelector('.main');
@@ -7,7 +7,8 @@ if(!app||!main||!card||!area||!left||document.body.classList.contains('floating-
 const desktop=()=>matchMedia('(min-width:901px)').matches;
 const lessonId=new URLSearchParams(location.search).get('set')||window.CHECKLIST_PACK?.id||'default';
 // New layout generation: retire stale saved vertical positions from v1.
-const store='check-liste-floating-v2:'+lessonId;
+// New arrangement generation: old saved offsets must not force a second row.
+const store='check-liste-floating-v3:'+lessonId;
 let saved={};try{saved=JSON.parse(localStorage.getItem(store)||'{}')||{}}catch(_){}
 const css=[
 'body.floating-questions-mode{background:#fff}',
@@ -18,8 +19,8 @@ const css=[
 'body.floating-questions-mode .board-area{flex:1 1 0!important;min-height:0!important}',
 'body.floating-questions-mode .main{position:absolute!important;z-index:15!important;left:var(--fl-left,120px)!important;top:var(--fl-top,85px)!important;width:var(--fl-width,calc(100% - 120px))!important;height:var(--fl-height,calc(100% - 85px))!important;min-width:0!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important;pointer-events:none!important;background:transparent!important}',
 'body.floating-questions-mode .main>.card{display:block!important;position:static!important;margin:0!important;padding:0!important;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;pointer-events:none!important}',
-'body.floating-questions-mode .question-id{position:absolute!important;top:9px!important;left:14px!important;z-index:20!important;margin:0!important;max-width:calc(100% - 28px)!important;pointer-events:auto!important;font-size:12px!important}',
-'body.floating-questions-mode .floating-question{position:absolute;z-index:21;width:min(340px,calc(100% - 24px));min-width:170px;max-width:calc(100% - 16px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #dfe7df;border-radius:13px;background:#fff;box-shadow:0 10px 24px #172e2329;pointer-events:auto!important}',
+'body.floating-questions-mode .question-id{position:absolute!important;top:9px!important;left:14px!important;z-index:20!important;margin:0!important;max-width:min(23%,190px)!important;min-width:100px!important;overflow-wrap:anywhere;pointer-events:auto!important;font-size:12px!important}',
+'body.floating-questions-mode .floating-question{position:absolute;z-index:21;width:min(340px,calc(100% - 24px));min-width:145px;max-width:calc(100% - 16px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #dfe7df;border-radius:13px;background:#fff;box-shadow:0 10px 24px #172e2329;pointer-events:auto!important}',
 'body.floating-questions-mode .floating-question[hidden]{display:none!important}',
 'body.floating-questions-mode .floating-question-bar{display:flex;align-items:center;justify-content:space-between;min-height:33px;padding:4px 6px 4px 12px;gap:8px;background:#f6faf6;border-bottom:1px solid #edf1ed;cursor:grab;user-select:none;touch-action:none}',
 'body.floating-questions-mode .floating-question.dragging .floating-question-bar{cursor:grabbing}',
@@ -130,15 +131,17 @@ function layout(){
  geometry();if(!desktop())return;
  const german=panels.german,turkish=panels.turkish,picture=panels.picture;
  if(!german||!turkish)return;
- // Default initial layout: minimized cards in one row, left to right:
- // question → Turkish translation → picture/chart (only when present).
- // Responsive widths keep each header fully visible without overlap.
- const gap=12,top=53,left=14;
+ // Single TOP row: question number -> German -> Turkish -> optional figure.
+ // Position cards after the ACTUAL width of the changing question-number badge.
+ const gap=12,top=9,left=14;
+ const qid=document.getElementById('qid');
+ const idWidth=qid?Math.ceil(qid.getBoundingClientRect().width):140;
  const visible=['german','turkish','picture'].filter(key=>panels[key]&&!panels[key].wrap.hidden);
- const usable=Math.max(1,main.clientWidth-left*2-gap*(visible.length-1));
- const width=Math.min(580,Math.max(170,usable/Math.max(1,visible.length)));
+ const firstX=left+idWidth+gap;
+ const usable=Math.max(1,main.clientWidth-firstX-left-gap*Math.max(0,visible.length-1));
+ const width=Math.min(580,Math.max(145,Math.floor(usable/Math.max(1,visible.length))));
  for(const key of visible)panels[key].wrap.style.width=width+'px';
- let cursorX=left;
+ let cursorX=firstX;
  const defaults={};
  for(const key of visible){
   defaults[key]={x:cursorX,y:top};
@@ -160,8 +163,12 @@ function queue(){
 document.body.classList.add('floating-questions-mode');
 const textObserver=new MutationObserver(queue);
 for(const key of ['german','turkish'])if(panels[key])textObserver.observe(panels[key].body,{childList:true,subtree:true,characterData:true});
+// Page/question labels change when navigating; their width affects the row.
+const questionLabel=document.getElementById('qid');
+if(questionLabel)textObserver.observe(questionLabel,{childList:true,subtree:true,characterData:true});
 if(typeof ResizeObserver==='function'){
  const ro=new ResizeObserver(queue);ro.observe(area);ro.observe(left);
+ if(questionLabel)ro.observe(questionLabel);
  for(const p of Object.values(panels))ro.observe(p.wrap);
 }
 window.addEventListener('resize',queue);queue();
