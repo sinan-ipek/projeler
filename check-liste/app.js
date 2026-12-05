@@ -402,7 +402,7 @@ $('prev').onclick=()=>open(current-1);$('next').onclick=()=>open(current+1);
 $('pageSelect').onchange=()=>{const p=$('pageSelect').value;if(p!=='all'){let i=qs.findIndex(q=>String(q.page)===p);if(i>=0)open(i)}else drawMenu()};
 $('search').oninput=drawMenu; // Büyütme ortak çerçevedeki ışık kutusu ile yönetilir.
 const area=$('boardArea'),canvas=$('board'),ctx=canvas.getContext('2d');
-let objects=[],selected=[],tool='pen',drag=null,holding=null,preview=null,holdTimer=null,pan={x:0,y:0},activePointers=new Map(),raf=0,inkWidth=2.25;
+let objects=[],selected=[],tool='pen',drag=null,holding=null,preview=null,holdTimer=null,pan={x:0,y:0},zoom=1,activePointers=new Map(),raf=0,inkWidth=2.25;
 const INK_COLORS=['#111111','#d62d35','#2364c9','#228044','#8a9297'];
 let activeInkColor=INK_COLORS[0],activeInkStyle='solid';
 try{
@@ -440,7 +440,7 @@ let rightForceTimer=null,latestInkIndex=-1;
 function cancelRightForce(){if(rightForceTimer!==null){clearTimeout(rightForceTimer);rightForceTimer=null}}
 function boardKey(){return key('board:'+qs[current].id)}
 function saveBoard(){
- try{localStorage.setItem(boardKey(),JSON.stringify({objects,pan}));return true}
+ try{localStorage.setItem(boardKey(),JSON.stringify({objects,pan,zoom}));return true}
  catch(error){
   const status=$('exportStatus');
   if(status)status.textContent='Çizim kaydedilemedi. Resim çok büyük olabilir; daha küçük bir resim deneyin.';
@@ -448,7 +448,7 @@ function saveBoard(){
   return false;
  }
 }
-window.loadBoard=function(){cancelRightForce();latestInkIndex=-1;holding=null;preview=null;shapeLock=null;drag=null;selected=[];clearTimeout(holdTimer);try{let v=JSON.parse(localStorage.getItem(boardKey())||'{}');objects=Array.isArray(v.objects)?v.objects:[];pan=v.pan||{x:0,y:0}}catch{objects=[];pan={x:0,y:0}}repaint()};
+window.loadBoard=function(){cancelRightForce();latestInkIndex=-1;holding=null;preview=null;shapeLock=null;drag=null;selected=[];clearTimeout(holdTimer);try{let v=JSON.parse(localStorage.getItem(boardKey())||'{}');objects=Array.isArray(v.objects)?v.objects:[];pan=v.pan||{x:0,y:0};zoom=Number.isFinite(v.zoom)?Math.max(.25,Math.min(4,v.zoom)):1}catch{objects=[];pan={x:0,y:0};zoom=1}updateZoomUI();repaint()};
 /* v1.40.1 — Pano görseli: tek bir seçilebilir / taşınabilir / ölçeklenebilir nesne. */
 const boardImageCache=new Map();
 function imageForBoard(src){
@@ -512,9 +512,11 @@ async function pasteBoardImage(file){
   const roomH=Math.max(120,area.clientHeight-42);
   const fit=Math.min(1,roomW/width,roomH/height);
   const w=Math.max(40,Math.round(width*fit)),h=Math.max(40,Math.round(height*fit));
-  const x=(area.clientWidth-w)/2-pan.x,y=(area.clientHeight-h)/2-pan.y;
+  const worldW=w/zoom,worldH=h/zoom;
+  const x=(area.clientWidth/2-pan.x)/zoom-worldW/2;
+  const y=(area.clientHeight/2-pan.y)/zoom-worldH/2;
   const obj={kind:'image',src,pts:[
-   {x,y},{x:x+w,y},{x:x+w,y:y+h},{x,y:y+h}
+   {x,y},{x:x+worldW,y},{x:x+worldW,y:y+worldH},{x,y:y+worldH}
   ]};
   const oldObjects=objects.slice(),oldSelected=selected.slice();
   objects.push(obj);selected=[objects.length-1];
@@ -543,7 +545,7 @@ document.addEventListener('paste',event=>{
  void pasteBoardImage(file);
 });
 
-function point(e){const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left-pan.x,y:e.clientY-r.top-pan.y}}
+function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left-pan.x)/zoom,y:(e.clientY-r.top-pan.y)/zoom}}
 function eventScreen(e){const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
 function length(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function segdist(p,a,b){let dx=b.x-a.x,dy=b.y-a.y,v=dx*dx+dy*dy,t=v?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/v)):0;return length(p,{x:a.x+dx*t,y:a.y+dy*t})}
@@ -789,7 +791,7 @@ function lineObj(o,highlight=false){
 }
 function bboxAll(){if(!selected.length)return null;let p=selected.flatMap(i=>objects[i]?.pts||[]);return bounds({pts:p})}
 function handles(r){let x=r.x,y=r.y,w=r.w,h=r.h;return[{kind:'tl',x,y},{kind:'tr',x:x+w,y},{kind:'br',x:x+w,y:y+h},{kind:'bl',x,y:y+h},{kind:'rot',x:x+w/2,y:y-33}]}
-function repaint(){if(!canvas.width||!canvas.height)return;const d=canvas.width/Math.max(1,canvas.clientWidth);ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,canvas.clientWidth,canvas.clientHeight);ctx.save();ctx.translate(pan.x,pan.y);
+function repaint(){if(!canvas.width||!canvas.height)return;const d=canvas.width/Math.max(1,canvas.clientWidth);ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,canvas.clientWidth,canvas.clientHeight);ctx.save();ctx.translate(pan.x,pan.y);ctx.scale(zoom,zoom);
  objects.forEach((o,i)=>{if(drag?.kind==='forced'&&i===drag.target)return;lineObj(o,selected.includes(i))});if(holding)lineObj(preview||{pts:holding.pts,color:holding.color,strokeStyle:holding.strokeStyle},!!preview);if(drag?.kind==='forced')lineObj(drag.preview,true);
  const b=drag?.kind==='marquee'?null:bboxAll();if(b){ctx.strokeStyle='#2988d7';ctx.lineWidth=1.2;ctx.setLineDash([6,4]);ctx.strokeRect(b.x-7,b.y-7,b.w+14,b.h+14);ctx.setLineDash([]);handles(b).forEach(h=>{ctx.beginPath();ctx.arc(h.x,h.y,7,0,2*Math.PI);ctx.fillStyle=h.kind==='rot'?'#fff':'#3095d4';ctx.fill();ctx.strokeStyle='#1684c5';ctx.stroke()})}
  if(drag?.kind==='marquee'&&drag.moved){
@@ -1046,6 +1048,49 @@ function finish(e,cancel=false){
  }
  area.classList.remove('pan');repaint();
 }
+/* v1.44.10 — Fare tekeri: imleç merkezli çözüm tahtası yakınlaştırma.
+ * Zoom operates on the canvas coordinate transform, not on saved strokes.
+ * The same transform is inverted by point() for drawing/select/erase.
+ */
+const zoomHud=document.createElement('div');
+zoomHud.className='check-zoom-hud';
+zoomHud.setAttribute('aria-label','Çözüm alanı ölçeği');
+zoomHud.style.cssText='position:absolute;right:13px;bottom:13px;z-index:5;display:flex;align-items:center;gap:6px;padding:4px 6px;background:#ffffffed;border:1px solid #dfe8df;border-radius:10px;box-shadow:0 3px 12px #172b1818;font:600 12px system-ui;user-select:none;pointer-events:auto;';
+const zoomValue=document.createElement('span');
+zoomValue.style.cssText='min-width:42px;text-align:right;color:#385341;font-variant-numeric:tabular-nums';
+const zoomReset=document.createElement('button');
+zoomReset.type='button';
+zoomReset.textContent='↺';
+zoomReset.title='Ölçeği %100 yap';
+zoomReset.setAttribute('aria-label','Çözüm alanını yüzde yüze döndür');
+zoomReset.style.cssText='border:1px solid #cfddd1;border-radius:6px;background:#fff;color:#355741;padding:2px 6px;cursor:pointer;font:700 13px system-ui;';
+zoomHud.append(zoomValue,zoomReset);area.appendChild(zoomHud);
+function updateZoomUI(){zoomValue.textContent=Math.round(zoom*100)+'%'}
+function applyZoom(nextZoom,screenPoint){
+ const next=Math.max(.25,Math.min(4,Math.round(nextZoom*10000)/10000));
+ if(Math.abs(next-zoom)<.00001)return;
+ const worldX=(screenPoint.x-pan.x)/zoom,worldY=(screenPoint.y-pan.y)/zoom;
+ pan.x=screenPoint.x-worldX*next;
+ pan.y=screenPoint.y-worldY*next;
+ zoom=next;
+ updateZoomUI();saveBoard();repaint();
+}
+area.addEventListener('wheel',event=>{
+ if(event.target.closest('.check-zoom-hud'))return;
+ // Zoom only over the drawing surface; let question windows scroll normally.
+ if(event.target!==canvas&&event.target!==area)return;
+ if(drag||holding)return;
+ event.preventDefault();
+ const local=eventScreen(event);
+ // Account for wheel deltaMode: pixels, lines or pages.
+ const pixels=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?area.clientHeight:1);
+ applyZoom(zoom*Math.exp(-pixels*.0015),local);
+},{passive:false});
+zoomReset.addEventListener('click',()=>{
+ applyZoom(1,{x:area.clientWidth/2,y:area.clientHeight/2});
+});
+updateZoomUI();
+
 area.addEventListener('contextmenu',e=>e.preventDefault());
 area.addEventListener('pointerdown',e=>{
  if(e.button!==0&&e.button!==2)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);
@@ -1137,7 +1182,7 @@ function setTool(v){
  area.classList.toggle('select',v==='select');
  repaint();
 }
-$('clear').onclick=()=>{clearPending();cancelRightForce();latestInkIndex=-1;objects=[];selected=[];holding=null;preview=null;shapeLock=null;drag=null;pan={x:0,y:0};saveBoard();repaint()};
+$('clear').onclick=()=>{clearPending();cancelRightForce();latestInkIndex=-1;objects=[];selected=[];holding=null;preview=null;shapeLock=null;drag=null;pan={x:0,y:0};zoom=1;updateZoomUI();saveBoard();repaint()};
 // Shift affects a held resize immediately, even without a pointer movement.
 document.addEventListener('keydown',e=>{
  if(e.key==='Shift'&&drag?.kind==='handle'&&drag.handle.kind!=='rot'){
