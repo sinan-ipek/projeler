@@ -448,7 +448,7 @@ function saveBoard(){
   return false;
  }
 }
-window.loadBoard=function(){cancelRightForce();latestInkIndex=-1;holding=null;preview=null;shapeLock=null;drag=null;selected=[];clearTimeout(holdTimer);try{let v=JSON.parse(localStorage.getItem(boardKey())||'{}');objects=Array.isArray(v.objects)?v.objects:[];pan=v.pan||{x:0,y:0};zoom=Number.isFinite(v.zoom)?Math.max(.25,Math.min(4,v.zoom)):1}catch{objects=[];pan={x:0,y:0};zoom=1}updateZoomUI();repaint()};
+window.loadBoard=function(){cancelRightForce();latestInkIndex=-1;holding=null;preview=null;shapeLock=null;drag=null;selected=[];clearTimeout(holdTimer);try{let v=JSON.parse(localStorage.getItem(boardKey())||'{}');objects=Array.isArray(v.objects)?v.objects:[];pan=v.pan||{x:0,y:0};zoom=Number.isFinite(v.zoom)?Math.max(.001,Math.min(4,v.zoom)):1}catch{objects=[];pan={x:0,y:0};zoom=1}updateZoomUI();repaint()};
 /* v1.40.1 — Pano görseli: tek bir seçilebilir / taşınabilir / ölçeklenebilir nesne. */
 const boardImageCache=new Map();
 function imageForBoard(src){
@@ -1080,7 +1080,7 @@ zoomFit.style.cssText='border:1px solid #cfddd1;border-radius:6px;background:#ff
 zoomHud.append(zoomOut,zoomValue,zoomIn,zoomReset,zoomFit);area.appendChild(zoomHud);
 function updateZoomUI(){zoomValue.textContent=Math.round(zoom*100)+'%'}
 function applyZoom(nextZoom,screenPoint){
- const next=Math.max(.25,Math.min(4,Math.round(nextZoom*10000)/10000));
+ const next=Math.max(.001,Math.min(4,Math.round(nextZoom*10000)/10000));
  if(Math.abs(next-zoom)<.00001)return;
  const worldX=(screenPoint.x-pan.x)/zoom,worldY=(screenPoint.y-pan.y)/zoom;
  pan.x=screenPoint.x-worldX*next;
@@ -1107,15 +1107,17 @@ zoomIn.addEventListener('click',()=>applyZoom(zoom*1.2,viewCenter()));
 zoomReset.addEventListener('click',()=>applyZoom(1,viewCenter()));
 zoomFit.addEventListener('click',()=>{
  // Include the entire geometric extent of every saved stroke, shape and image.
- const points=objects.flatMap(o=>Array.isArray(o.pts)?o.pts:[])
-  .filter(p=>p&&Number.isFinite(p.x)&&Number.isFinite(p.y));
- if(!points.length){
-  // Empty board: show the origin at natural scale.
-  zoom=1;pan={x:0,y:0};updateZoomUI();saveBoard();repaint();
-  return;
+ let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+ for(const object of objects){
+  for(const p of object.pts||[]){
+   if(!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;
+   minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);
+   minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);
+  }
  }
- const minX=Math.min(...points.map(p=>p.x)),maxX=Math.max(...points.map(p=>p.x));
- const minY=Math.min(...points.map(p=>p.y)),maxY=Math.max(...points.map(p=>p.y));
+ if(!Number.isFinite(minX)){
+  zoom=1;pan={x:0,y:0};updateZoomUI();saveBoard();repaint();return;
+ }
  const margin=42;
  const availableW=Math.max(1,area.clientWidth-2*margin);
  const availableH=Math.max(1,area.clientHeight-2*margin);
