@@ -1,4 +1,4 @@
-/* Check Liste v1.44.3 — Tek ortak ders yükleyicisi.
+/* Check Liste v1.44.4 — Tek ortak ders yükleyicisi.
    Yalnızca ders veri kaynağı değişir: aynı HTML, çizim motoru ve PDF oluşturucu. */
 (function(){
  'use strict';
@@ -21,6 +21,7 @@
   'ecrin-1':{data:'./sets/ecrin-1/data.js',pack:'ecrin-1-zuordnungen-2026',name:'Ecrin 1'},
   'cinar-1':{data:'./sets/cinar-1/data.js',pack:'cinar-1-page30-2026',name:'Çınar 1'},
   'miray-1':{data:'./sets/miray-1/data.js',pack:'miray-1-daten-2026',name:'Miray 1'},
+  'miray-2':{data:'./sets/miray-2/data.js',pack:'miray-2-boxplots-2026',name:'Miray 2'},
   'uebungsblatt-5':{data:'./sets/uebungsblatt-5/data.js',pack:'tu-dortmund-mafi1-uebungsblatt-05-2026',name:'Übungsblatt 5'},
   'uebungsblatt-6':{data:'./sets/uebungsblatt-6/data.js',pack:'tu-dortmund-mafi1-uebungsblatt-06-2026',name:'Übungsblatt 6'},
   'uebungsblatt-7':{data:'./sets/uebungsblatt-7/data.js',pack:'tu-dortmund-mafi1-uebungsblatt-07-2026',name:'Übungsblatt 7'}
@@ -110,7 +111,7 @@
     if(!available)return;
     filterLambacherMenuPages(window.CHECKLIST_PACK);
    }else{
-    await load(selected.data+'?v=1.44.3');
+    await load(selected.data+'?v=1.44.4');
     if(!window.CHECKLIST_PACK||
        window.CHECKLIST_PACK.id!==selected.pack||
        !Array.isArray(window.CHECKLIST_PACK.questions))
