@@ -1,4 +1,4 @@
-/* Check Liste v1.44.14 — Floating question/translation/image start in one column. */
+/* Check Liste v1.44.15 — DE, TR and optional image begin minimized in a horizontal row. */
 (function(){
 'use strict';
 const app=document.querySelector('.app'),main=document.querySelector('.main');
@@ -6,7 +6,8 @@ const card=main?.querySelector('.card'),area=document.getElementById('boardArea'
 if(!app||!main||!card||!area||!left||document.body.classList.contains('floating-questions-mode'))return;
 const desktop=()=>matchMedia('(min-width:901px)').matches;
 const lessonId=new URLSearchParams(location.search).get('set')||window.CHECKLIST_PACK?.id||'default';
-const store='check-liste-floating-v1:'+lessonId;
+// New layout generation: retire stale saved vertical positions from v1.
+const store='check-liste-floating-v2:'+lessonId;
 let saved={};try{saved=JSON.parse(localStorage.getItem(store)||'{}')||{}}catch(_){}
 const css=[
 'body.floating-questions-mode{background:#fff}',
@@ -67,7 +68,7 @@ function panelFor(id,label,key){
  const body=document.createElement('div');body.className='floating-question-body';
  content.parentNode.insertBefore(wrap,content);body.append(content);bar.append(name,button);wrap.append(bar,body);
  const pref=stateFor(key),panel={wrap,bar,body,button,key,moved:Number.isFinite(pref.x)&&Number.isFinite(pref.y)};
- wrap.classList.toggle('minimized',!!pref.minimized);
+ wrap.classList.toggle('minimized',pref.minimized!==false);
  function refresh(){
   const minimized=wrap.classList.contains('minimized');
   button.textContent=minimized?'▢':'−';button.title=minimized?'Aç':'Küçült';
@@ -129,18 +130,27 @@ function layout(){
  geometry();if(!desktop())return;
  const german=panels.german,turkish=panels.turkish,picture=panels.picture;
  if(!german||!turkish)return;
- // Default arrangement: a single floating column, in pedagogical reading order.
- // Previously dragged panels still honor their user-saved coordinates.
+ // Default initial layout: minimized cards in one row, left to right:
+ // question → Turkish translation → picture/chart (only when present).
+ // Responsive widths keep each header fully visible without overlap.
  const gap=12,top=53,left=14;
- const defaults={
-  german:{x:left,y:top},
-  turkish:{x:left,y:top+german.wrap.offsetHeight+gap},
-  picture:{x:left,y:top+german.wrap.offsetHeight+gap+turkish.wrap.offsetHeight+gap}
- };
+ const visible=['german','turkish','picture'].filter(key=>panels[key]&&!panels[key].wrap.hidden);
+ const usable=Math.max(1,main.clientWidth-left*2-gap*(visible.length-1));
+ const width=Math.min(580,Math.max(170,usable/Math.max(1,visible.length)));
+ for(const key of visible)panels[key].wrap.style.width=width+'px';
+ let cursorX=left;
+ const defaults={};
+ for(const key of visible){
+  defaults[key]={x:cursorX,y:top};
+  cursorX+=panels[key].wrap.offsetWidth+gap;
+ }
  for(const [key,p]of Object.entries(panels)){
+  if(p.wrap.hidden)continue;
   const pref=p.moved?stateFor(key):defaults[key];
-  p.wrap.style.left=clamp(Number(pref.x)||14,8,Math.max(8,main.clientWidth-p.wrap.offsetWidth-8))+'px';
-  p.wrap.style.top=clamp(Number(pref.y)||53,8,Math.max(8,main.clientHeight-p.wrap.offsetHeight-8))+'px';
+  const px=Number.isFinite(Number(pref.x))?Number(pref.x):left;
+  const py=Number.isFinite(Number(pref.y))?Number(pref.y):top;
+  p.wrap.style.left=clamp(px,8,Math.max(8,main.clientWidth-p.wrap.offsetWidth-8))+'px';
+  p.wrap.style.top=clamp(py,8,Math.max(8,main.clientHeight-p.wrap.offsetHeight-8))+'px';
  }
 }
 function queue(){
