@@ -790,18 +790,51 @@ function lineObj(o,highlight=false){
  ctx.stroke();ctx.setLineDash([]);
 }
 function bboxAll(){if(!selected.length)return null;let p=selected.flatMap(i=>objects[i]?.pts||[]);return bounds({pts:p})}
-function handles(r){let x=r.x,y=r.y,w=r.w,h=r.h;return[{kind:'tl',x,y},{kind:'tr',x:x+w,y},{kind:'br',x:x+w,y:y+h},{kind:'bl',x,y:y+h},{kind:'rot',x:x+w/2,y:y-33}]}
-function repaint(){if(!canvas.width||!canvas.height)return;const d=canvas.width/Math.max(1,canvas.clientWidth);ctx.setTransform(d,0,0,d,0,0);ctx.clearRect(0,0,canvas.clientWidth,canvas.clientHeight);ctx.save();ctx.translate(pan.x,pan.y);ctx.scale(zoom,zoom);
- objects.forEach((o,i)=>{if(drag?.kind==='forced'&&i===drag.target)return;lineObj(o,selected.includes(i))});if(holding)lineObj(preview||{pts:holding.pts,color:holding.color,strokeStyle:holding.strokeStyle},!!preview);if(drag?.kind==='forced')lineObj(drag.preview,true);
- const b=drag?.kind==='marquee'?null:bboxAll();if(b){ctx.strokeStyle='#2988d7';ctx.lineWidth=1.2;ctx.setLineDash([6,4]);ctx.strokeRect(b.x-7,b.y-7,b.w+14,b.h+14);ctx.setLineDash([]);handles(b).forEach(h=>{ctx.beginPath();ctx.arc(h.x,h.y,7,0,2*Math.PI);ctx.fillStyle=h.kind==='rot'?'#fff':'#3095d4';ctx.fill();ctx.strokeStyle='#1684c5';ctx.stroke()})}
- if(drag?.kind==='marquee'&&drag.moved){
-  const r=marqueeRect(drag.start,drag.current);
-  ctx.fillStyle='rgba(41,136,215,.10)';
-  ctx.fillRect(r.x,r.y,r.w,r.h);
-  ctx.lineWidth=1.5;ctx.strokeStyle='#2988d7';
-  ctx.setLineDash([6,4]);ctx.strokeRect(r.x,r.y,r.w,r.h);ctx.setLineDash([]);
+function handles(r){let x=r.x,y=r.y,w=r.w,h=r.h;return[{kind:'tl',x,y},{kind:'tr',x:x+w,y},{kind:'br',x:x+w,y:y+h},{kind:'bl',x,y:y+h},{kind:'rot',x:x+w/2,y:y-33/Math.max(zoom,.001)}]}
+function repaint(){
+ if(!canvas.width||!canvas.height)return;
+ const d=canvas.width/Math.max(1,canvas.clientWidth);
+ ctx.setTransform(d,0,0,d,0,0);
+ ctx.clearRect(0,0,canvas.clientWidth,canvas.clientHeight);
+ // Drawing objects live in world units. The viewport alone is transformed.
+ ctx.save();ctx.translate(pan.x,pan.y);ctx.scale(zoom,zoom);
+ objects.forEach((o,i)=>{
+  if(drag?.kind==='forced'&&i===drag.target)return;
+  lineObj(o,selected.includes(i));
+ });
+ if(holding)lineObj(preview||{pts:holding.pts,color:holding.color,strokeStyle:holding.strokeStyle},!!preview);
+ if(drag?.kind==='forced')lineObj(drag.preview,true);
+ ctx.restore();
+ // Bounding boxes, selection handles and marquee use SCREEN pixels.
+ // Thus their line thickness, corner grab radius, dashes and rotation handle
+ // size never change with the drawing zoom.
+ const screen=p=>({x:pan.x+p.x*zoom,y:pan.y+p.y*zoom});
+ ctx.save();
+ ctx.setTransform(d,0,0,d,0,0);
+ const b=drag?.kind==='marquee'?null:bboxAll();
+ if(b){
+  const origin=screen(b),bw=b.w*zoom,bh=b.h*zoom;
+  ctx.strokeStyle='#2988d7';ctx.lineWidth=1.2;
+  ctx.setLineDash([6,4]);
+  ctx.strokeRect(origin.x-7,origin.y-7,bw+14,bh+14);
+  ctx.setLineDash([]);
+  for(const handle of handles(b)){
+   const h=screen(handle);
+   ctx.beginPath();ctx.arc(h.x,h.y,7,0,Math.PI*2);
+   ctx.fillStyle=handle.kind==='rot'?'#fff':'#3095d4';
+   ctx.fill();ctx.strokeStyle='#1684c5';ctx.lineWidth=1.2;ctx.stroke();
+  }
  }
- ctx.restore()}
+ if(drag?.kind==='marquee'&&drag.moved){
+  const a=screen(drag.start),b=screen(drag.current);
+  const x=Math.min(a.x,b.x),y=Math.min(a.y,b.y),w=Math.abs(b.x-a.x),h=Math.abs(b.y-a.y);
+  ctx.fillStyle='rgba(41,136,215,.10)';
+  ctx.fillRect(x,y,w,h);
+  ctx.lineWidth=1.5;ctx.strokeStyle='#2988d7';
+  ctx.setLineDash([6,4]);ctx.strokeRect(x,y,w,h);ctx.setLineDash([]);
+ }
+ ctx.restore();
+}
 // A mark is selected only if its actual stroke touches the rectangle.
 function marqueeRect(a,b){return{x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(a.x-b.x),h:Math.abs(a.y-b.y)}}
 function segmentTouchesRect(a,b,r){
@@ -836,7 +869,7 @@ function hit(p){
  }
  return -1;
 }
-function hitHandle(p){const b=bboxAll();if(!b)return null;return handles(b).find(h=>length(h,p)<13)||null}
+function hitHandle(p){const b=bboxAll();if(!b)return null;return handles(b).find(h=>length(h,p)<13/Math.max(zoom,.001))||null}
 function duplicateSelected(){const arr=selected.map(i=>structuredClone(objects[i]));let start=objects.length;objects.push(...arr);selected=arr.map((_,i)=>start+i)}
 function applyMove(ix,dy){selected.forEach(i=>objects[i].pts.forEach(p=>{p.x+=ix;p.y+=dy}))}
 function rotateSelected(angle){const b=bboxAll(),c={x:b.x+b.w/2,y:b.y+b.h/2};let cos=Math.cos(angle),sin=Math.sin(angle);selected.forEach(i=>objects[i].pts.forEach(p=>{let x=p.x-c.x,y=p.y-c.y;p.x=c.x+x*cos-y*sin;p.y=c.y+x*sin+y*cos}))}
@@ -1048,14 +1081,14 @@ function finish(e,cancel=false){
  }
  area.classList.remove('pan');repaint();
 }
-/* v1.44.11 — Fare tekeri: imleç merkezli çözüm tahtası yakınlaştırma.
+/* v1.44.13 — Fare tekeri: imleç merkezli çözüm tahtası yakınlaştırma.
  * Zoom operates on the canvas coordinate transform, not on saved strokes.
  * The same transform is inverted by point() for drawing/select/erase.
  */
 const zoomHud=document.createElement('div');
 zoomHud.className='check-zoom-hud';
 zoomHud.setAttribute('aria-label','Çözüm alanı ölçeği');
-zoomHud.style.cssText='position:absolute;right:13px;bottom:13px;z-index:5;display:flex;align-items:center;gap:6px;padding:4px 6px;background:#ffffffed;border:1px solid #dfe8df;border-radius:10px;box-shadow:0 3px 12px #172b1818;font:600 12px system-ui;user-select:none;pointer-events:auto;';
+zoomHud.style.cssText='display:flex;align-items:center;gap:5px;padding:3px 5px;margin-left:auto;background:#fff;border:1px solid #dfe8df;border-radius:9px;white-space:nowrap;font:600 12px system-ui;user-select:none;flex:0 0 auto;';
 const zoomValue=document.createElement('span');
 zoomValue.style.cssText='min-width:42px;text-align:right;color:#385341;font-variant-numeric:tabular-nums';
 const zoomReset=document.createElement('button');
@@ -1077,7 +1110,10 @@ zoomFit.textContent='Tümünü göster';
 zoomFit.title='Bütün çizim ve resimleri ekrana sığdır';
 zoomFit.setAttribute('aria-label','Tüm çizimleri ve resimleri göster');
 zoomFit.style.cssText='border:1px solid #cfddd1;border-radius:6px;background:#fff;color:#355741;padding:3px 8px;cursor:pointer;font:600 12px system-ui;white-space:nowrap;';
-zoomHud.append(zoomOut,zoomValue,zoomIn,zoomReset,zoomFit);area.appendChild(zoomHud);
+zoomHud.append(zoomOut,zoomValue,zoomIn,zoomReset,zoomFit);
+const boardToolbar=document.querySelector('.boardpanel .boardbar');
+if(boardToolbar)boardToolbar.appendChild(zoomHud);
+else area.parentNode.insertBefore(zoomHud,area);
 function updateZoomUI(){zoomValue.textContent=Math.round(zoom*100)+'%'}
 function applyZoom(nextZoom,screenPoint){
  const next=Math.max(.001,Math.min(4,Math.round(nextZoom*10000)/10000));
