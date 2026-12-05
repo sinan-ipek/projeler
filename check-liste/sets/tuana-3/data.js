@@ -1,4 +1,4 @@
-/* Tuana 3 · v1.44.2 — Echte Arbeitsheft-Aufgaben als Text, keine PDF-Pflicht.
+/* Tuana 3 · v1.44.3 — Echte Arbeitsheft-Aufgaben als Text, keine PDF-Pflicht.
  * Bisher abgedeckte Buchseiten: 1, 26, 27, 28, 29, 30, 31, 32, 38, 39, 40, 41, 42, 43, 44, 45, 48, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59, 60, 61, 63, 64, 67, 68.
  * Quelle: Nutzer-PDF, Aufgaben transkribiert und ins Türkische übersetzt.
  */
@@ -24,6 +24,62 @@ cube+='<polygon points="'+hex.map(p=>p.join(',')).join(' ')+'" fill="#c0dce8" fi
 for(let k=0;k<6;k++)cube+=disc(hex[k])+tx(hex[k],'P'+(k+1));
 const plot61=svg(cube+tx([25,30],'Kantenmittelpunkte P₁…P₆ · Würfel mit Kantenlänge 4'));
 for(const q of questions)if(q.page===61&&q.exercise==='7')q.figureImage=plot61;
+
+
+/* Kitap sayfalarındaki diyagramların basit vektörel yeniden çizimleri. */
+const arrowDefs='<defs><marker id="tuanaArrow" markerWidth="8" markerHeight="8" refX="7" refY="3" orient="auto"><path d="M0,0 L7,3 L0,6 Z" fill="#287d90"/></marker></defs>';
+const arrow=(from,to,label,color='#287d90')=>'<path d="M'+from.join(' ')+'L'+to.join(' ')+'" stroke="'+color+'" stroke-width="2.8" fill="none" marker-end="url(#tuanaArrow)"/>'+tx([(from[0]+to[0])/2+7,(from[1]+to[1])/2-7],label);
+const par=(h=3)=>{
+ const pr=(x,y,z)=>[300-35*x+45*y,300+20*x-55*z];
+ const V={D:pr(0,0,0),A:pr(6,0,0),B:pr(6,4,0),C:pr(0,4,0),H:pr(0,0,h),E:pr(6,0,h),F:pr(6,4,h),G:pr(0,4,h)};
+ let out='';
+ for(const [u,v] of [['D','A'],['A','B'],['B','C'],['C','D'],['H','E'],['E','F'],['F','G'],['G','H'],['A','E'],['B','F'],['C','G'],['D','H']])
+  out+=ln(V[u],V[v],'#8c9b90',2);
+ for(const [k,p] of Object.entries(V))out+=disc(p)+tx(p,k);
+ return {V,body:out};
+};
+{
+ const P=par();
+ const m=[(P.V.A[0]+P.V.D[0])/2,(P.V.A[1]+P.V.D[1])/2];
+ const body=P.body+disc(m)+tx(m,'M')+
+  '<path d="M'+P.V.B.join(' ')+'L'+P.V.G.join(' ')+'" stroke="#2d83a0" stroke-width="3"/>';
+ const figure=svg(body+tx([30,34],'Quader A…H · M ist Mittelpunkt von AD'));
+ for(const q of questions)if(q.page===54&&(q.exercise==='1'||q.exercise==='2'))q.figureImage=figure;
+}
+{
+ const f=(x,y,z)=>[300-35*x+45*y,300+20*x-55*z];
+ const V={D:f(0,0,0),A:f(4,0,0),B:f(4,6,0),C:f(0,6,0),E:f(0,0,3),F:f(0,6,3)};
+ let body='';
+ for(const [u,v]of [['D','A'],['A','B'],['B','C'],['C','D'],['D','E'],['E','F'],['F','C']])body+=ln(V[u],V[v],'#8c9b90',2);
+ const M=[(V.F[0]+V.C[0])/2,(V.F[1]+V.C[1])/2],N=[(V.B[0]+V.C[0])/2,(V.B[1]+V.C[1])/2];
+ for(const [k,p]of Object.entries(V))body+=disc(p)+tx(p,k);
+ body+=disc(M)+tx(M,'M')+disc(N)+tx(N,'N');
+ body+=ln(V.A,M,'#2682a2',3)+ln(V.E,N,'#2682a2',3);
+ const figure=svg(body+tx([30,32],'M: Mittelpunkt von FC · N: Mittelpunkt von BC'));
+ for(const q of questions)if(q.page===59&&q.exercise==='2')q.figureImage=figure;
+}
+{
+ const P=par();
+ const figure=svg(P.body+arrow([650,55],[590,140],'v = (2; 3; −1,5)')+tx([30,30],'Quader und Richtung des Sonnenlichts'));
+ for(const q of questions)if(q.page===64&&q.exercise==='1')q.figureImage=figure;
+}
+{
+ const A=[170,315],B=[170,125],C=[390,95],D=[620,125],E=[620,315];
+ let body=arrowDefs;
+ for(const [u,v,name] of [[A,B,'a'],[B,C,'b'],[C,D,'c'],[D,E,'d'],[E,A,'e'],[D,A,'f'],[B,D,'g'],[B,E,'h']])
+  body+=arrow(u,v,name);
+ const figure=svg(body+tx([25,34],'Vektorpfeile a, b, c, d, e, f, g, h'));
+ for(const q of questions)if(q.page===50&&q.exercise==='2')q.figureImage=figure;
+}
+{
+ const P=par(2);
+ const M=(u,v)=>[(P.V[u][0]+P.V[v][0])/2,(P.V[u][1]+P.V[v][1])/2];
+ const points=[M('H','E'),M('A','B'),M('C','G')];
+ let body=P.body+'<polygon points="'+points.map(p=>p.join(',')).join(' ')+'" fill="#b9dae8" fill-opacity=".72" stroke="#286b79" stroke-width="3"/>';
+ for(let k=0;k<3;k++)body+=disc(points[k])+tx(points[k],'P'+(k+1));
+ const figure=svg(body+tx([30,28],'Würfel: Kantenmittelpunkte P₁, P₂, P₃ (schematisch)'));
+ for(const q of questions)if(q.page===61&&q.exercise==='6')q.figureImage=figure;
+}
 
 if(new Set(questions.map(q=>q.id)).size!==questions.length)throw Error('Tuana 3 duplicate question');
 window.CHECKLIST_PACK={id:'tuana-3-vorklausur-2026',title:'Tuana 3 · 2. Vorklausur 2026 · 14.12.2026',hideSolutions:true,questions,info:{source:'Themen 2 Vorklausur ve EdM Arbeitsheft, kullanıcı PDF dosyaları',note:'Sorular doğrudan kartlarda metindir. PDF yükleme gerekmez.'}};
