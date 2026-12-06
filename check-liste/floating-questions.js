@@ -1,4 +1,4 @@
-/* Check Liste v1.44.21 — Content-fitting near-square windows; German/Turkish panels stay together. */
+/* Check Liste v1.44.22 — Floating yellow solution panel aligned with DE/TR/figure; no fullscreen overlay. */
 (function(){
 'use strict';
 const app=document.querySelector('.app'),main=document.querySelector('.main');
@@ -9,7 +9,7 @@ const lessonId=new URLSearchParams(location.search).get('set')||window.CHECKLIST
 // New layout generation: retire stale saved vertical positions from v1.
 // New arrangement generation: old saved offsets must not force a second row.
 // v4 deliberately retires independent positions: German and Turkish form one attached pair.
-const store='check-liste-floating-v4:'+lessonId;
+const store='check-liste-floating-v5:'+lessonId;
 let saved={};try{saved=JSON.parse(localStorage.getItem(store)||'{}')||{}}catch(_){}
 const css=[
 'body.floating-questions-mode{background:#fff}',
@@ -33,6 +33,9 @@ const css=[
 'body.floating-questions-mode .floating-question.minimized .floating-question-bar{border-bottom:0}',
 'body.floating-questions-mode .floating-question .question-language-card{border:0!important;box-shadow:none!important;border-radius:0!important;background:#fffde9!important;padding:9px 11px!important;font-size:var(--question-font,17px)!important;line-height:1.48!important;max-height:none!important;margin:0!important;white-space:pre-wrap;overflow-wrap:anywhere}',
 'body.floating-questions-mode .floating-question .question-language-card .katex{font-size:1em}',
+'body.floating-questions-mode .floating-solution-content{padding:10px 12px!important;background:#fffde9!important;font-size:var(--question-font,16px)!important;line-height:1.55;white-space:normal;overflow:visible!important}',
+'body.floating-questions-mode .floating-solution-content .solution-piece{font-size:inherit!important;line-height:inherit!important;color:#4d452b!important;margin:0 0 8px;white-space:pre-wrap;overflow-wrap:anywhere}',
+'body.floating-questions-mode .floating-solution-content .solution-piece.solution-conclusion{font-weight:750;color:#5e612e!important}',
 'body.floating-questions-mode .floating-question .question-image-card{padding:8px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fffde9!important}',
 'body.floating-questions-mode .floating-question:not(.minimized) .floating-question-body{height:auto!important;max-height:none!important}',
 'body.floating-questions-mode .floating-question #figure.source{max-height:36vh!important}',
@@ -52,6 +55,7 @@ const css=[
 'body.floating-questions-mode .floating-question-toggle{padding:4px 10px;background:#fff;border:1px solid #d2e0d4;border-radius:7px}',
 'body.floating-questions-mode .floating-question.minimized .floating-question-body{display:none!important}',
 'body.floating-questions-mode .floating-question .question-language-card{border:0!important;box-shadow:none!important;background:#fffde9!important;font-size:var(--question-font,17px)!important;line-height:1.5!important;padding:12px!important}',
+'body.floating-questions-mode .floating-solution-content{padding:10px 12px!important;background:#fffde9!important;font-size:var(--question-font,16px)!important;overflow:visible!important}',
 'body.floating-questions-mode .floating-question .question-image-card{border:0!important;box-shadow:none!important}',
 'body.floating-questions-mode .main .actions{margin-top:5px!important}',
 'body.floating-questions-mode .boardpanel{height:75vh;min-height:440px}',
@@ -80,6 +84,9 @@ function panelFor(id,label,key){
   wrap.title=minimized?'Açmak için tıkla':'Küçültmek için tıkla';
  };
  const toggle=()=>{
+  if(key==='solution'&&wrap.classList.contains('minimized')){
+   if(typeof window.openChecklistSolution==='function')window.openChecklistSolution();
+  }
   wrap.classList.toggle('minimized');
   wrap.style.removeProperty('--question-font');
   saved[key]={...stateFor(key),minimized:wrap.classList.contains('minimized')};
@@ -158,6 +165,50 @@ function panelFor(id,label,key){
 panelFor('german','DE · Almanca soru','german');
 panelFor('turkish','TR · Türkçe çeviri','turkish');
 const image=panelFor('pictures','Görsel','picture');
+// The floating solution has its own element. We deliberately leave the old
+// modal intact as a fallback when this script cannot initialize.
+const solutionBody=document.createElement('div');
+solutionBody.id='floatingSolutionContent';
+solutionBody.className='floating-solution-content';
+card.appendChild(solutionBody);
+const solutionPanel=panelFor('floatingSolutionContent','Çözüm','solution');
+if(solutionPanel){
+ solutionPanel.wrap.hidden=false;
+ solutionPanel.wrap.classList.add('minimized');
+ solutionPanel.wrap.dataset.solutionStatus='ready';
+}
+window.CheckListeFloatingSolution={
+ open(){
+  if(!solutionPanel)return;
+  solutionPanel.wrap.hidden=false;
+  solutionPanel.wrap.classList.remove('minimized');
+  solutionPanel.wrap.style.removeProperty('--question-font');
+  saved.solution={...stateFor('solution'),minimized:false};
+  persist();queue();
+ },
+ render(items){
+  solutionBody.replaceChildren();
+  for(const item of items){
+   const el=document.createElement('div');
+   el.className='solution-piece'+(item.conclusion?' solution-conclusion':'');
+   if(window.CheckMath)window.CheckMath.render(el,item.text);
+   else el.textContent=item.text;
+   solutionBody.appendChild(el);
+  }
+  queue();
+ },
+ isOpen(){return !!solutionPanel&&!solutionPanel.wrap.classList.contains('minimized')},
+ onQuestionChange(q){
+  if(!solutionPanel)return;
+  const available=!window.CHECKLIST_PACK?.hideSolutions&&
+   !(window.CHECKLIST_PACK?.onlySolvedAnswers&&!q.solution);
+  solutionPanel.wrap.hidden=!available;
+  solutionPanel.wrap.classList.add('minimized');
+  solutionBody.replaceChildren();
+  saved.solution={...stateFor('solution'),minimized:true};
+  persist();queue();
+ }
+};
 if(image){
  const pictures=document.getElementById('pictures');
  const visible=()=>{image.wrap.hidden=pictures.hidden;queue()};
@@ -186,12 +237,13 @@ function fitPanel(panel,budget,maxHeight){
   return;
  }
  const isImage=panel.key==='picture';
- const minWidth=Math.min(budget,isImage?170:160);
- const maxWidth=Math.max(minWidth,Math.min(budget,isImage?500:610));
+ const isSolution=panel.key==='solution';
+ const minWidth=Math.min(budget,isImage?170:isSolution?210:160);
+ const maxWidth=Math.max(minWidth,Math.min(budget,isImage?500:isSolution?720:610));
  const steps=12;
  el.style.minHeight='0';
  let chosen=null,overflowFallback=null;
- for(const font of (isImage?[17]:[17,16,15,14,13,12,11,10,9,8])){
+ for(const font of (isImage?[17]:isSolution?[16,15,14,13,12,11,10,9,8]:[17,16,15,14,13,12,11,10,9,8])){
   let bestFit=null;
   for(let step=0;step<=steps;step++){
    const width=Math.round(minWidth+(maxWidth-minWidth)*step/steps);
@@ -222,27 +274,26 @@ function fitPanel(panel,budget,maxHeight){
 function layout(){
  geometry();
  if(!desktop())return;
- const german=panels.german,turkish=panels.turkish,picture=panels.picture;
+ const german=panels.german,turkish=panels.turkish,picture=panels.picture,solution=panels.solution;
  if(!german||!turkish)return;
  const qid=document.getElementById('qid');
  const left=14,top=9,gap=3;
  const firstX=left+(qid?Math.ceil(qid.getBoundingClientRect().width):140)+9;
  const available=Math.max(300,main.clientWidth-firstX-left);
  const figureVisible=picture&&!picture.wrap.hidden;
- const pictureCollapsed=figureVisible&&picture.wrap.classList.contains('minimized');
- const figureReserve=figureVisible?(pictureCollapsed?160:Math.min(350,available*.32))+9:0;
- const pairWidth=Math.max(280,available-figureReserve);
+ const solutionVisible=solution&&!solution.wrap.hidden;
+ const figureReserve=figureVisible?(picture.wrap.classList.contains('minimized')?148:Math.min(350,available*.25))+8:0;
+ const solutionReserve=solutionVisible?(solution.wrap.classList.contains('minimized')?150:Math.min(590,available*.35))+8:0;
+ const pairWidth=Math.max(265,available-figureReserve-solutionReserve);
  const deOpen=!german.wrap.classList.contains('minimized');
  const trOpen=!turkish.wrap.classList.contains('minimized');
- const deBudget=deOpen?Math.max(175,pairWidth-(trOpen?pairWidth*.43:160)-gap):175;
- const trBudget=trOpen?Math.max(175,pairWidth-(deOpen?pairWidth*.43:160)-gap):175;
  const heightBudget=Math.max(170,main.clientHeight-top-15);
+ const deBudget=deOpen?Math.max(165,pairWidth-(trOpen?pairWidth*.43:140)-gap):170;
+ const trBudget=trOpen?Math.max(165,pairWidth-(deOpen?pairWidth*.43:140)-gap):170;
  fitPanel(german,Math.min(610,deBudget),heightBudget);
  fitPanel(turkish,Math.min(610,trBudget),heightBudget);
- // If both are expanded, keep the total width bounded while preserving both.
- const actualPairWidth=german.wrap.offsetWidth+turkish.wrap.offsetWidth+gap;
- if(actualPairWidth>pairWidth){
-  const factor=(pairWidth-gap)/Math.max(1,actualPairWidth-gap);
+ if(german.wrap.offsetWidth+turkish.wrap.offsetWidth+gap>pairWidth){
+  const factor=(pairWidth-gap)/Math.max(1,german.wrap.offsetWidth+turkish.wrap.offsetWidth);
   fitPanel(german,Math.max(145,german.wrap.offsetWidth*factor),heightBudget);
   fitPanel(turkish,Math.max(145,turkish.wrap.offsetWidth*factor),heightBudget);
  }
@@ -257,14 +308,28 @@ function layout(){
  turkish.wrap.style.left=(anchorX+german.wrap.offsetWidth+gap)+'px';
  german.wrap.style.top=anchorY+'px';
  turkish.wrap.style.top=anchorY+'px';
+ let cursorX=anchorX+fullPair+8;
  if(figureVisible){
-  const pictureWidth=Math.max(150,Math.min(360,main.clientWidth-(anchorX+fullPair)-13));
-  fitPanel(picture,pictureWidth,heightBudget);
-  const requested=saved.picture;
-  const imageX=requested&&Number.isFinite(requested.x)?requested.x:anchorX+fullPair+9;
-  const imageY=requested&&Number.isFinite(requested.y)?requested.y:top;
+  const figureBudget=Math.max(145,Math.min(360,main.clientWidth-cursorX-solutionReserve-12));
+  fitPanel(picture,figureBudget,heightBudget);
+  const old=saved.picture;
+  const imageX=old&&Number.isFinite(old.x)?old.x:cursorX;
+  const imageY=old&&Number.isFinite(old.y)?old.y:top;
   picture.wrap.style.left=clamp(imageX,8,Math.max(8,main.clientWidth-picture.wrap.offsetWidth-8))+'px';
   picture.wrap.style.top=clamp(imageY,8,Math.max(8,main.clientHeight-picture.wrap.offsetHeight-8))+'px';
+  cursorX=parseFloat(picture.wrap.style.left)+picture.wrap.offsetWidth+8;
+ }
+ if(solutionVisible){
+  const remaining=Math.max(195,main.clientWidth-cursorX-12);
+  const solutionBudget=Math.min(680,remaining);
+  fitPanel(solution,solutionBudget,heightBudget);
+  const old=saved.solution;
+  const defaultX=cursorX;
+  const defaultY=top;
+  const posX=old&&Number.isFinite(old.x)?old.x:defaultX;
+  const posY=old&&Number.isFinite(old.y)?old.y:defaultY;
+  solution.wrap.style.left=clamp(posX,8,Math.max(8,main.clientWidth-solution.wrap.offsetWidth-8))+'px';
+  solution.wrap.style.top=clamp(posY,8,Math.max(8,main.clientHeight-solution.wrap.offsetHeight-8))+'px';
  }
 }
 function queue(){
