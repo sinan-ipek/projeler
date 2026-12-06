@@ -180,41 +180,46 @@ function geometry(){
 function fitPanel(panel,budget,maxHeight){
  const el=panel.wrap;
  const collapsed=el.classList.contains('minimized');
- if(collapsed){el.style.width=Math.max(128,Math.min(190,budget))+'px';return}
+ if(collapsed){
+  el.style.minHeight='0';
+  el.style.removeProperty('--question-font');
+  el.style.width=Math.max(128,Math.min(190,budget))+'px';
+  return;
+ }
  const isImage=panel.key==='picture';
- const minWidth=Math.min(budget,isImage?190:175);
+ const minWidth=Math.min(budget,isImage?170:160);
  const maxWidth=Math.max(minWidth,Math.min(budget,isImage?500:610));
- const steps=10;
- let best={score:Infinity,width:maxWidth,size:17};
- function testWidth(width,size){
-  el.style.width=width+'px';
-  el.style.setProperty('--question-font',size+'px');
-  // Height is measured after layout so math, lists, and figures are included.
-  const realHeight=Math.ceil(el.getBoundingClientRect().height);
-  const penalty=realHeight>maxHeight?(realHeight-maxHeight)*7:0;
-  const ratio=Math.abs(Math.log(Math.max(1,realHeight)/Math.max(1,width)));
-  const score=ratio*150+penalty+Math.max(0,realHeight-width)*.12;
-  if(score<best.score)best={score,width,size};
-  return realHeight;
- }
- for(let step=0;step<=steps;step++){
-  const width=Math.round(minWidth+(maxWidth-minWidth)*step/steps);
-  testWidth(width,17);
- }
- el.style.width=best.width+'px';
- el.style.setProperty('--question-font',best.size+'px');
- if(el.getBoundingClientRect().height>maxHeight&&!isImage){
-  // Readability takes priority; use only as much reduction as necessary.
-  for(const size of [16,15,14,13,12,11,10,9]){
-   for(let step=0;step<=steps;step++){
-    const width=Math.round(minWidth+(maxWidth-minWidth)*step/steps);
-    testWidth(width,size);
+ const steps=12;
+ let chosen=null;
+ for(const font of (isImage?[17]:[17,16,15,14,13,12,11,10,9,8])){
+  let bestAtFont=null;
+  for(let step=0;step<=steps;step++){
+   const width=Math.round(minWidth+(maxWidth-minWidth)*step/steps);
+   el.style.width=width+'px';
+   el.style.setProperty('--question-font',font+'px');
+   const height=Math.ceil(el.getBoundingClientRect().height);
+   // Try to keep the visual footprint square without clipping any content.
+   const fits=height<=maxHeight;
+   const aspectCost=Math.abs(Math.log(Math.max(1,height)/Math.max(1,width)));
+   const score=aspectCost*160+(height>maxHeight?(height-maxHeight)*15:0);
+   if(!bestAtFont||score<bestAtFont.score){
+    bestAtFont={width,font,height,score,fits};
    }
-   if(best.score<150&&el.getBoundingClientRect().height<=maxHeight)break;
+   if(fits&&(!chosen||font>chosen.font||
+     (font===chosen.font&&score<chosen.score))){
+    chosen={width,font,height,score};
+   }
   }
+  // Prefer 17px if possible. Reduce font size only when it cannot fit.
+  if(chosen)break;
+  if(!chosen||bestAtFont.score<(chosen?.score??Infinity))chosen=bestAtFont;
  }
- el.style.width=best.width+'px';
- el.style.setProperty('--question-font',best.size+'px');
+ el.style.width=chosen.width+'px';
+ el.style.setProperty('--question-font',chosen.font+'px');
+ // Keep short expanded cards visually close to square, without hiding content.
+ const naturalHeight=Math.ceil(el.getBoundingClientRect().height);
+ const squareMinimum=Math.min(chosen.width*.74,maxHeight);
+ el.style.minHeight=Math.ceil(Math.max(naturalHeight,squareMinimum))+'px';
 }
 function layout(){
  geometry();
