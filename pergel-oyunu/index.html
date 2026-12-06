@@ -52,7 +52,7 @@ button:active{transform:translateY(1px)}
   <div id="step" aria-live="polite">Önce sivri ucu sürükleyerek kırmızı noktaya götür.</div>
   <div id="celebrate" aria-live="polite">Bravo! Başardın Çınar! 🎉</div>
   <div class="bottom"><button id="fitAll">Tümünü göster</button><button id="clearCircle">Çizimi sil</button><button id="resetCompass" class="primary">Yeni soru</button></div>
-  <div id="version">v0.6 · Her soruda 1 cm başlangıç ve başarı mesajında fade-out.</div>
+  <div id="version">v0.7 · Sağ tıkla taşı, tekerle yakınlaştır, tümünü göster.</div>
   <div id="helpBackdrop"><div id="helpPanel"><button id="closeHelp">Tamam</button><h2 id="helpTitle">Nasıl oynanır?</h2><p id="helpText">1. Sivri ucu kırmızı noktaya taşı. 2. Kalemli bacağı verilen yarıçapa ayarla. 3. Üstteki düğmeden çemberi çiz.</p></div></div>
 </div>
 <script>
@@ -68,6 +68,32 @@ const lang=$('language'),caption=$('step'),measurement=$('measurement'),celebrat
 const PX_PER_CM=44, MIN_RADIUS=PX_PER_CM, MAX_RADIUS=PX_PER_CM*6;
 const SNAP_CENTER=14, SNAP_RADIUS=PX_PER_CM*.08;
 let w=0,h=0,dpr=1;
+const camera={zoom:1,x:0,y:0};
+const MIN_ZOOM=.28,MAX_ZOOM=4.5;
+const toWorld=p=>point((p.x-camera.x)/camera.zoom,(p.y-camera.y)/camera.zoom);
+function zoomAt(screen,factor){
+ const world=toWorld(screen);
+ camera.zoom=clamp(camera.zoom*factor,MIN_ZOOM,MAX_ZOOM);
+ camera.x=screen.x-world.x*camera.zoom;
+ camera.y=screen.y-world.y*camera.zoom;
+ render();
+}
+function showEverything(){
+ if(!w||!h)return;
+ const b=bounds(),pts=[center,goal,tipB(),joint()];
+ const extra=35;
+ let minX=Math.min(...pts.map(p=>p.x))-extra,maxX=Math.max(...pts.map(p=>p.x))+extra;
+ let minY=Math.min(...pts.map(p=>p.y))-extra,maxY=Math.max(...pts.map(p=>p.y))+extra;
+ const r=Math.max(radius,goalCm*PX_PER_CM);
+ minX=Math.min(minX,center.x-r-14);maxX=Math.max(maxX,center.x+r+14);
+ minY=Math.min(minY,center.y-r-14,joint().y-90);maxY=Math.max(maxY,center.y+r+14);
+ const left=b.left+12,right=b.right-12,top=b.top+12,bottom=b.bottom-12;
+ camera.zoom=clamp(Math.min(Math.max(80,right-left)/Math.max(1,maxX-minX),Math.max(80,bottom-top)/Math.max(1,maxY-minY)),MIN_ZOOM,MAX_ZOOM);
+ camera.x=(left+right)/2-(minX+maxX)/2*camera.zoom;
+ camera.y=(top+bottom)/2-(minY+maxY)/2*camera.zoom;
+ render();
+}
+
 let center={x:330,y:350}, radius=PX_PER_CM*3, theta=-.55;
 let phase='place',gesture=null,done=false;
 let goal={x:390,y:330},goalCm=3,lastToneAt=0,questionCount=0;
@@ -82,9 +108,9 @@ function tone(freq=720,duration=.06,volume=.04){try{audio??=new (window.AudioCon
 function successTone(){tone(840,.11,.08);setTimeout(()=>tone(1090,.12,.07),120);setTimeout(()=>tone(1410,.16,.07),260)}
 function guidanceTone(strength,base=460){const now=performance.now(),interval=840-740*Math.max(0,Math.min(1,strength));if(strength>.04&&now-lastToneAt>interval){tone(base+750*strength,.035,.025+strength*.025);lastToneAt=now;}}
 const translations={
- tr:{title:'Pergel',sub:'Kırmızı noktaya yerleş, verilen yarıçapı ayarla ve çemberi çiz.',place:'1. Sivri ucu kırmızı noktanın üstüne getir.',radius:'2. Kalemli bacağı aç. r = {cm} cm olsun.',ready:'Harika! r doğru oldu. Şimdi üstteki O noktasından döndür.',draw:'3. O noktasından döndür ve çemberi çiz.',done:'Çember tamam! Yeni soruyu deneyebilirsin.',question:'Yarıçapı r = {cm} cm olan bir çember çizebilir misin?',measure:'Yarıçap',fresh:'Yeni soru',clear:'Çizimi sil',fit:'Tümünü göster',help:'Nasıl oynanır?',helpText:'1. Sivri ucu kırmızı noktaya taşı. 2. Kalemli bacağı verilen yarıçapa ayarla. 3. O noktasından döndürerek çemberi çiz.',close:'Tamam',success:'Bravo! Başardın Çınar! 🎉',radiusOk:'Harika! r doğru oldu!'},
- de:{title:'Zirkel',sub:'Setze die Spitze auf den roten Punkt, stelle den Radius ein und zeichne den Kreis.',place:'1. Setze die Metallspitze auf den roten Punkt.',radius:'2. Stelle den Radius auf r = {cm} cm ein.',ready:'Super! Der Radius stimmt. Jetzt am O-Punkt drehen.',draw:'3. Drehe am O-Punkt und zeichne den Kreis.',done:'Der Kreis ist fertig!',question:'Kannst du einen Kreis mit Radius r = {cm} cm zeichnen?',measure:'Radius',fresh:'Neue Aufgabe',clear:'Zeichnung löschen',fit:'Alles zeigen',help:'Wie geht das?',helpText:'1. Spitze auf den roten Punkt. 2. Den richtigen Radius einstellen. 3. Am O-Punkt drehen und einen Kreis zeichnen.',close:'OK',success:'Super! Geschafft, Çınar! 🎉',radiusOk:'Super! Der Radius stimmt!'},
- en:{title:'Compass',sub:'Place the sharp point, set the requested radius, then draw the circle.',place:'1. Move the metal tip onto the red dot.',radius:'2. Adjust the pencil to r = {cm} cm.',ready:'Great! The radius is correct. Now rotate from O.',draw:'3. Rotate from O and draw the circle.',done:'Circle complete!',question:'Can you draw a circle with radius r = {cm} cm?',measure:'Radius',fresh:'New question',clear:'Erase drawing',fit:'Show all',help:'How to play?',helpText:'1. Put the sharp point on the red dot. 2. Adjust the pencil to the requested radius. 3. Rotate from O to draw the circle.',close:'OK',success:'Great! You did it, Çınar! 🎉',radiusOk:'Great! The radius is correct!'}
+ tr:{title:'Pergel',sub:'Kırmızı noktaya yerleş, verilen yarıçapı ayarla ve çemberi çiz.',place:'1. Sivri ucu kırmızı noktanın üstüne getir.',radius:'2. Kalemli bacağı aç. r = {cm} cm olsun.',ready:'Harika! r doğru oldu. Şimdi üstteki O noktasından döndür.',draw:'3. O noktasından döndür ve çemberi çiz.',done:'Çember tamam! Yeni soruyu deneyebilirsin.',question:'Yarıçapı r = {cm} cm olan bir çember çizebilir misin?',measure:'Yarıçap',fresh:'Yeni soru',clear:'Çizimi sil',fit:'Tümünü göster',help:'Nasıl oynanır?',helpText:'1. Sivri ucu kırmızı noktaya taşı. 2. Kalemli bacağı verilen yarıçapa ayarla. 3. O noktasından döndürerek çemberi çiz. Sağ tıkla taşı, tekerlekle yakınlaştır, Tümünü göster ile sığdır.',close:'Tamam',success:'Bravo! Başardın Çınar! 🎉',radiusOk:'Harika! r doğru oldu!'},
+ de:{title:'Zirkel',sub:'Setze die Spitze auf den roten Punkt, stelle den Radius ein und zeichne den Kreis.',place:'1. Setze die Metallspitze auf den roten Punkt.',radius:'2. Stelle den Radius auf r = {cm} cm ein.',ready:'Super! Der Radius stimmt. Jetzt am O-Punkt drehen.',draw:'3. Drehe am O-Punkt und zeichne den Kreis.',done:'Der Kreis ist fertig!',question:'Kannst du einen Kreis mit Radius r = {cm} cm zeichnen?',measure:'Radius',fresh:'Neue Aufgabe',clear:'Zeichnung löschen',fit:'Alles zeigen',help:'Wie geht das?',helpText:'1. Spitze auf den roten Punkt. 2. Den richtigen Radius einstellen. 3. Am O-Punkt drehen und einen Kreis zeichnen. Rechts ziehen: bewegen. Mausrad: Zoom. Alles zeigen: einpassen.',close:'OK',success:'Super! Geschafft, Çınar! 🎉',radiusOk:'Super! Der Radius stimmt!'},
+ en:{title:'Compass',sub:'Place the sharp point, set the requested radius, then draw the circle.',place:'1. Move the metal tip onto the red dot.',radius:'2. Adjust the pencil to r = {cm} cm.',ready:'Great! The radius is correct. Now rotate from O.',draw:'3. Rotate from O and draw the circle.',done:'Circle complete!',question:'Can you draw a circle with radius r = {cm} cm?',measure:'Radius',fresh:'New question',clear:'Erase drawing',fit:'Show all',help:'How to play?',helpText:'1. Put the sharp point on the red dot. 2. Adjust the pencil to the requested radius. 3. Rotate from O to draw the circle. Right-drag to pan, mouse wheel to zoom, Show all to fit.',close:'OK',success:'Great! You did it, Çınar! 🎉',radiusOk:'Great! The radius is correct!'}
 };
 function tr(){return translations[lang.value]||translations.tr;}
 function formatCm(cm){const value=Number(cm).toFixed(1);return (Math.round(cm*10)%10===0?String(Math.round(cm)):value.replace('.',lang.value==='en'?'.':','));}
@@ -118,13 +144,14 @@ function ruler(){
  const len=radius;ctx.save();ctx.globalAlpha=alpha;ctx.translate(center.x,center.y);ctx.rotate(theta);ctx.fillStyle='rgba(255,249,217,.98)';ctx.strokeStyle='#d2a948';ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(-8,14,len+16,40,7);ctx.fill();ctx.stroke();for(let mm=0;mm<=Math.floor(radius/PX_PER_CM*10);mm++){const x=mm*PX_PER_CM/10, major=mm%10===0,mid=mm%5===0;ctx.beginPath();ctx.moveTo(x,15);ctx.lineTo(x,15+(major?21:mid?15:9));ctx.lineWidth=major?1.5:1;ctx.strokeStyle='#664d21';ctx.stroke();if(major){ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillStyle='#634b20';ctx.fillText(String(mm/10),x,37);}}strokeLine(center,tipB(),'#f1ba3c',2);ctx.restore();}
 function drawTarget(){const now=performance.now();let strength=0;if(phase==='place') strength=Math.max(0,1-dist(center,goal)/160); else strength=1; const rate=800-710*strength; const flash=.15+.85*(Math.sin(now*2*Math.PI/rate)>0?1:0); ctx.save();ctx.globalAlpha=flash;ctx.shadowColor='#fc3555';ctx.shadowBlur=14+22*strength;circleAt(goal,7,'#f03752','#fff',2);ctx.restore(); if(phase==='place' && strength>.05){for(let i=0;i<6;i++){const ang=i*Math.PI/3 + now*.004; const r1=12+7*strength, r2=r1+7+6*strength; ctx.strokeStyle=`rgba(237,54,93,${.22+.45*strength})`; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(goal.x+Math.cos(ang)*r1,goal.y+Math.sin(ang)*r1); ctx.lineTo(goal.x+Math.cos(ang)*r2,goal.y+Math.sin(ang)*r2); ctx.stroke();}}}
 function drawRadiusCue(){if(!(phase==='radius'||phase==='ready')) return; const b=tipB(); const err=Math.abs(radius-goalCm*PX_PER_CM); const strength=Math.max(0,1-err/(PX_PER_CM*1.6)); const now=performance.now(); const pulse=.45+.55*(Math.sin(now*(.008+.02*strength))>0?1:0); ctx.save(); ctx.strokeStyle=`rgba(27,164,108,${.25+.45*strength*pulse})`; ctx.lineWidth=2.2; ctx.setLineDash([5,6]); ctx.beginPath(); ctx.arc(b.x,b.y,22+2*pulse,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); if(phase==='radius' && strength>.05){ctx.save(); ctx.strokeStyle=`rgba(30,124,214,${.24+.5*strength})`; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(b.x,b.y,11+6*strength,0,Math.PI*2); ctx.stroke(); ctx.restore();}}
-function circleDraw(){if(!arcStrokes.length)return;ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();ctx.strokeStyle='#148e65';ctx.lineWidth=3.8;ctx.lineCap='round'; for(const a of arcStrokes){ctx.beginPath();ctx.arc(a.x,a.y,a.r,a.from,a.to,a.to<a.from);ctx.stroke();} ctx.restore();}
+function circleDraw(){if(!arcStrokes.length)return;ctx.save();ctx.strokeStyle='#148e65';ctx.lineWidth=3.8;ctx.lineCap='round'; for(const a of arcStrokes){ctx.beginPath();ctx.arc(a.x,a.y,a.r,a.from,a.to,a.to<a.from);ctx.stroke();} ctx.restore();}
 function drawLegImage(img,meta,pivot,tip){if(!img.complete) return; const baseVecX=meta.tipX-meta.pivotX, baseVecY=meta.tipY-meta.pivotY; const baseAng=Math.atan2(baseVecY,baseVecX); const targetVecX=tip.x-pivot.x, targetVecY=tip.y-pivot.y; const targetAng=Math.atan2(targetVecY,targetVecX); const baseLen=Math.hypot(baseVecX,baseVecY); const targetLen=Math.hypot(targetVecX,targetVecY); const scale=targetLen/baseLen; ctx.save(); ctx.translate(pivot.x,pivot.y); ctx.rotate(targetAng-baseAng); ctx.scale(scale,scale); ctx.drawImage(img,-meta.pivotX,-meta.pivotY); ctx.restore();}
-function render(){if(!w||!h)return;ctx.clearRect(0,0,w,h);backdrop();circleDraw();drawTarget();drawRadiusCue();ruler(); const a=center,b=tipB(),j=joint(); drawLegImage(legLeftImg,LEFT_META,j,a); drawLegImage(legRightImg,RIGHT_META,j,b); if(!done){const pulse=0.5+.5*Math.sin(performance.now()/450); const focus=phase==='place'?a:(phase==='radius'||phase==='ready')?b:j; ctx.strokeStyle=`rgba(32,112,220,${.32+.25*pulse})`; ctx.lineWidth=2.3; ctx.setLineDash([5,6]); ctx.beginPath(); ctx.arc(focus.x,focus.y,24+2*pulse,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);} drawConfetti();}
+function render(){if(!w||!h)return;ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);backdrop();ctx.save();ctx.translate(camera.x,camera.y);ctx.scale(camera.zoom,camera.zoom);circleDraw();drawTarget();drawRadiusCue();ruler(); const a=center,b=tipB(),j=joint(); drawLegImage(legLeftImg,LEFT_META,j,a); drawLegImage(legRightImg,RIGHT_META,j,b); if(!done){const pulse=0.5+.5*Math.sin(performance.now()/450); const focus=phase==='place'?a:(phase==='radius'||phase==='ready')?b:j; ctx.strokeStyle=`rgba(32,112,220,${.32+.25*pulse})`; ctx.lineWidth=2.3; ctx.setLineDash([5,6]); ctx.beginPath(); ctx.arc(focus.x,focus.y,24+2*pulse,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]);}ctx.restore();drawConfetti();}
 function drawConfetti(){for(const q of confetti){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.angle);ctx.fillStyle=q.color;ctx.fillRect(-3,-4,6,8);ctx.restore();}}
 function addConfetti(){const colors=['#ffc63d','#2580e8','#21bd89','#f36b89','#9f6adf'];confetti=Array.from({length:95},(_,i)=>({x:w/2+(Math.random()-.5)*310,y:h*.28+Math.random()*65,vx:(Math.random()-.5)*220,vy:-90-Math.random()*210,angle:Math.random()*6.28,spin:(Math.random()-.5)*8,color:colors[i%colors.length]}));}
-function pointFromEvent(e){const r=c.getBoundingClientRect();return point(e.clientX-r.left,e.clientY-r.top);}
-function reset(){phase='place';gesture=null;radiusCorrectAt=0;radiusPraise.classList.remove('show');arcStrokes=[];coveredAngles.fill(0);coveredCount=0;sweep=0;done=false;showRuler=false;successTextAt=0;celebrate.classList.remove('show');confetti=[];praiseUntil=0;fitCenter();displayText();render();}
+function screenFromEvent(e){const r=c.getBoundingClientRect();return point(e.clientX-r.left,e.clientY-r.top);}
+function pointFromEvent(e){return toWorld(screenFromEvent(e));}
+function reset(){camera.zoom=1;camera.x=0;camera.y=0;phase='place';gesture=null;radiusCorrectAt=0;radiusPraise.classList.remove('show');arcStrokes=[];coveredAngles.fill(0);coveredCount=0;sweep=0;done=false;showRuler=false;successTextAt=0;celebrate.classList.remove('show');confetti=[];praiseUntil=0;fitCenter();displayText();render();}
 function angleOf(p){return Math.atan2(p.y-center.y,p.x-center.x);}
 function shortestDelta(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b));}
 // Success requires that the pencil actually draws nearly every angle.
@@ -138,15 +165,35 @@ function markDrawnArc(from, delta){
   }
 }
 function circleIsComplete(){return coveredCount===360;}
-function start(e){if(e.button!==undefined&&e.button!==0)return;e.preventDefault(); const p=pointFromEvent(e),a=center,b=tipB(),j=joint(); const nearA=dist(p,a)<38, nearB=dist(p,b)<40, nearJoint=dist(p,j)<42; if(phase==='place' && nearA){gesture={type:'move',id:e.pointerId,last:p};} else if(phase==='radius' && nearB){gesture={type:'radius',id:e.pointerId};showRuler=true;} else if((phase==='ready'||phase==='draw') && nearJoint){gesture={type:'rotate',id:e.pointerId,lastAngle:Math.atan2(p.y-goal.y,p.x-goal.x)}; phase='draw';} else return; c.setPointerCapture(e.pointerId); displayText(); render();}
-function move(e){if(!gesture||gesture.id!==e.pointerId)return; const p=pointFromEvent(e); e.preventDefault(); if(gesture.type==='move'){ const dx=p.x-gesture.last.x, dy=p.y-gesture.last.y; const b=bounds(); center.x=clamp(center.x+dx,b.left+20,b.right-20); center.y=clamp(center.y+dy,b.top+20,b.bottom-20); gesture.last=p; const d=dist(center,goal); const strength=Math.max(0,1-d/160); guidanceTone(strength,460); if(d<=SNAP_CENTER){center={...goal}; phase='radius'; gesture=null; lastToneAt=performance.now(); successTone();} } else if(gesture.type==='radius'){ radius=clamp(dist(p,center),MIN_RADIUS,MAX_RADIUS); theta=angleOf(p); const err=Math.abs(radius-goalCm*PX_PER_CM); const strength=Math.max(0,1-err/(PX_PER_CM*2)); guidanceTone(strength,520); if(err<=SNAP_RADIUS){radius=goalCm*PX_PER_CM; phase='ready'; gesture=null; showRuler=false; radiusCorrectAt=performance.now(); praiseUntil=performance.now()+1100; radiusPraise.classList.add('show'); successTone();} } else if(gesture.type==='rotate'){ const newAngle=Math.atan2(p.y-goal.y,p.x-goal.x); const delta=shortestDelta(newAngle,gesture.lastAngle); if(Math.abs(delta)>0.001 && Math.abs(delta)<1){ const oldTheta=theta; theta+=delta; arcStrokes.push({x:center.x,y:center.y,r:radius,from:oldTheta,to:theta}); markDrawnArc(oldTheta,delta); if(arcStrokes.length>240) arcStrokes.shift(); sweep+=delta; if(circleIsComplete()){done=true;phase='done';gesture=null;showRuler=false;celebrate.classList.add('show');successTextAt=performance.now();addConfetti();successTone();} } if(gesture) gesture.lastAngle=newAngle; } displayText(); render();}
-function stop(e){if(gesture&&gesture.id===e.pointerId){gesture=null; if(phase==='radius') showRuler=false; displayText(); render();}}
+function start(e){
+ if(e.button===2){
+  e.preventDefault();
+  gesture={type:'pan',id:e.pointerId,last:screenFromEvent(e)};
+  c.setPointerCapture(e.pointerId);c.style.cursor='grabbing';return;
+ }
+ if(e.button!==undefined&&e.button!==0)return;
+ e.preventDefault(); const p=pointFromEvent(e),a=center,b=tipB(),j=joint(); const nearA=dist(p,a)<38, nearB=dist(p,b)<40, nearJoint=dist(p,j)<42; if(phase==='place' && nearA){gesture={type:'move',id:e.pointerId,last:p};} else if(phase==='radius' && nearB){gesture={type:'radius',id:e.pointerId};showRuler=true;} else if((phase==='ready'||phase==='draw') && nearJoint){gesture={type:'rotate',id:e.pointerId,lastAngle:Math.atan2(p.y-goal.y,p.x-goal.x)}; phase='draw';} else return; c.setPointerCapture(e.pointerId); displayText(); render();}
+function move(e){
+ if(!gesture||gesture.id!==e.pointerId)return;
+ e.preventDefault();
+ if(gesture.type==='pan'){
+  const p=screenFromEvent(e);
+  camera.x+=p.x-gesture.last.x;camera.y+=p.y-gesture.last.y;
+  gesture.last=p;render();return;
+ }
+ const p=pointFromEvent(e); if(gesture.type==='move'){ const dx=p.x-gesture.last.x, dy=p.y-gesture.last.y; center.x+=dx; center.y+=dy; gesture.last=p; const d=dist(center,goal); const strength=Math.max(0,1-d/160); guidanceTone(strength,460); if(d<=SNAP_CENTER){center={...goal}; phase='radius'; gesture=null; lastToneAt=performance.now(); successTone();} } else if(gesture.type==='radius'){ radius=clamp(dist(p,center),MIN_RADIUS,MAX_RADIUS); theta=angleOf(p); const err=Math.abs(radius-goalCm*PX_PER_CM); const strength=Math.max(0,1-err/(PX_PER_CM*2)); guidanceTone(strength,520); if(err<=SNAP_RADIUS){radius=goalCm*PX_PER_CM; phase='ready'; gesture=null; showRuler=false; radiusCorrectAt=performance.now(); praiseUntil=performance.now()+1100; radiusPraise.classList.add('show'); successTone();} } else if(gesture.type==='rotate'){ const newAngle=Math.atan2(p.y-goal.y,p.x-goal.x); const delta=shortestDelta(newAngle,gesture.lastAngle); if(Math.abs(delta)>0.001 && Math.abs(delta)<1){ const oldTheta=theta; theta+=delta; arcStrokes.push({x:center.x,y:center.y,r:radius,from:oldTheta,to:theta}); markDrawnArc(oldTheta,delta); if(arcStrokes.length>240) arcStrokes.shift(); sweep+=delta; if(circleIsComplete()){done=true;phase='done';gesture=null;showRuler=false;celebrate.classList.add('show');successTextAt=performance.now();addConfetti();successTone();} } if(gesture) gesture.lastAngle=newAngle; } displayText(); render();}
+function stop(e){if(gesture&&gesture.id===e.pointerId){c.style.cursor='grab';gesture=null; if(phase==='radius') showRuler=false; displayText(); render();}}
 function tick(t){const dt=Math.min(.05,(t-lastT)/1000); lastT=t; if(performance.now()>praiseUntil) radiusPraise.classList.remove('show'); if(successTextAt && t-successTextAt>=SUCCESS_TEXT_HOLD_MS){celebrate.classList.remove('show');successTextAt=0;} if(radiusCorrectAt && t-radiusCorrectAt<RULER_FADE_MS+40)render(); if(confetti.length){for(const q of confetti){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=380*dt;q.angle+=q.spin*dt;} confetti=confetti.filter(q=>q.y<h+50); render();} requestAnimationFrame(tick);}
 legLeftImg.addEventListener('load',render); legRightImg.addEventListener('load',render);
+c.addEventListener('contextmenu',e=>e.preventDefault());
+c.addEventListener('wheel',e=>{
+ e.preventDefault();
+ zoomAt(screenFromEvent(e),Math.exp(-e.deltaY*.0017));
+},{passive:false});
 c.addEventListener('pointerdown',start); c.addEventListener('pointermove',move); c.addEventListener('pointerup',stop); c.addEventListener('pointercancel',stop); window.addEventListener('blur',()=>{gesture=null;showRuler=false;});
 $('resetCompass').addEventListener('click',reset);
 $('clearCircle').addEventListener('click',()=>{arcStrokes=[];coveredAngles.fill(0);coveredCount=0;sweep=0;done=false;phase=(phase==='done'?'draw':phase);celebrate.classList.remove('show');confetti=[];displayText();render();});
-$('fitAll').addEventListener('click',()=>{const b=bounds(); const extent=radius+240; center.x=clamp(center.x,Math.min(w/2,extent),Math.max(w/2,w-extent)); center.y=clamp(center.y,Math.min(h/2,b.top+90),Math.max(h/2,b.bottom-80)); goal.x=clamp(goal.x,b.left+40,b.right-40); goal.y=clamp(goal.y,b.top+40,b.bottom-40); render();});
+$('fitAll').addEventListener('click',showEverything);
 lang.addEventListener('change',displayText);
 $('help').addEventListener('click',()=>{$('helpBackdrop').style.display='flex';});
 $('closeHelp').addEventListener('click',()=>{$('helpBackdrop').style.display='none';});
