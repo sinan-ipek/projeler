@@ -52,7 +52,7 @@ button:active{transform:translateY(1px)}
   <div id="step" aria-live="polite">Önce sivri ucu sürükleyerek kırmızı noktaya götür.</div>
   <div id="celebrate" aria-live="polite">Bravo! Başardın Çınar! 🎉</div>
   <div class="bottom"><button id="fitAll">Tümünü göster</button><button id="clearCircle">Çizimi sil</button><button id="resetCompass" class="primary">Yeni soru</button></div>
-  <div id="version">v0.7 · Sağ tıkla taşı, tekerle yakınlaştır, tümünü göster.</div>
+  <div id="version">v0.8 · Tam çemberi doğru algılama ve hızlı dönüşleri sayma.</div>
   <div id="helpBackdrop"><div id="helpPanel"><button id="closeHelp">Tamam</button><h2 id="helpTitle">Nasıl oynanır?</h2><p id="helpText">1. Sivri ucu kırmızı noktaya taşı. 2. Kalemli bacağı verilen yarıçapa ayarla. 3. Üstteki düğmeden çemberi çiz.</p></div></div>
 </div>
 <script>
@@ -155,16 +155,18 @@ function reset(){camera.zoom=1;camera.x=0;camera.y=0;phase='place';gesture=null;
 function angleOf(p){return Math.atan2(p.y-center.y,p.x-center.x);}
 function shortestDelta(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b));}
 // Success requires that the pencil actually draws nearly every angle.
+// Count the complete arc actually drawn by the pencil, including fast mouse movements.
 function markDrawnArc(from, delta){
-  if(!Number.isFinite(from)||!Number.isFinite(delta)||Math.abs(delta)>.34)return;
-  const steps=Math.max(1,Math.ceil(Math.abs(delta)*180/Math.PI*2));
+  if(!Number.isFinite(from) || !Number.isFinite(delta)) return;
+  const steps=Math.max(1,Math.ceil(Math.abs(delta)*360/Math.PI));
   for(let i=0;i<=steps;i++){
     const angle=from+delta*i/steps;
     const index=((Math.floor(angle*180/Math.PI)%360)+360)%360;
     if(!coveredAngles[index]){coveredAngles[index]=1;coveredCount++;}
   }
 }
-function circleIsComplete(){return coveredCount===360;}
+// Allow at most a two-degree sampling gap near the start/end seam.
+function circleIsComplete(){return coveredCount>=358;}
 function start(e){
  if(e.button===2){
   e.preventDefault();
