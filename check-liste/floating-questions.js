@@ -1,4 +1,4 @@
-/* Check Liste v1.44.16 — Question number, DE, TR and optional image share one top row. */
+/* Check Liste v1.44.17 — Enlarged text in floating German/Turkish question cards. */
 (function(){
 'use strict';
 const app=document.querySelector('.app'),main=document.querySelector('.main');
@@ -30,7 +30,7 @@ const css=[
 'body.floating-questions-mode .floating-question-body{overflow:auto;overscroll-behavior:contain;max-height:22dvh;min-height:0}',
 'body.floating-questions-mode .floating-question.minimized .floating-question-body{display:none!important}',
 'body.floating-questions-mode .floating-question.minimized .floating-question-bar{border-bottom:0}',
-'body.floating-questions-mode .floating-question .question-language-card{border:0!important;box-shadow:none!important;border-radius:0!important;padding:9px 11px!important;font-size:11.5px!important;line-height:1.48!important;max-height:none!important;margin:0!important;white-space:pre-wrap;overflow-wrap:anywhere}',
+'body.floating-questions-mode .floating-question .question-language-card{border:0!important;box-shadow:none!important;border-radius:0!important;padding:9px 11px!important;font-size:17px!important;line-height:1.55!important;max-height:none!important;margin:0!important;white-space:pre-wrap;overflow-wrap:anywhere}',
 'body.floating-questions-mode .floating-question .question-language-card .katex{font-size:1em}',
 'body.floating-questions-mode .floating-question .question-image-card{padding:8px!important;border:0!important;border-radius:0!important;box-shadow:none!important}',
 'body.floating-questions-mode .floating-question #figure.source{max-height:36vh!important}',
@@ -49,7 +49,7 @@ const css=[
 'body.floating-questions-mode .floating-question-label{font:700 12px system-ui;color:#426751}',
 'body.floating-questions-mode .floating-question-toggle{padding:4px 10px;background:#fff;border:1px solid #d2e0d4;border-radius:7px}',
 'body.floating-questions-mode .floating-question.minimized .floating-question-body{display:none!important}',
-'body.floating-questions-mode .floating-question .question-language-card{border:0!important;box-shadow:none!important;font-size:14px!important;line-height:1.5!important;padding:10px!important}',
+'body.floating-questions-mode .floating-question .question-language-card{border:0!important;box-shadow:none!important;font-size:17px!important;line-height:1.55!important;padding:12px!important}',
 'body.floating-questions-mode .floating-question .question-image-card{border:0!important;box-shadow:none!important}',
 'body.floating-questions-mode .main .actions{margin-top:5px!important}',
 'body.floating-questions-mode .boardpanel{height:75vh;min-height:440px}',
