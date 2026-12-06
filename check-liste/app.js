@@ -145,18 +145,19 @@ function drawMenu(){
  $('progressText').textContent=n+' / '+qs.length+' tamamlandı';
  $('progressBar').style.width=100*n/qs.length+'%';
 }
-/* Optional graded multiple choice is active only when a question has choices.
-   Existing student packs without choices retain their normal done checkbox. */
-function completionUnlocked(q){
- if(q.answerMode==='worked-solution')return !!viewedAnswers[q.id]||!!done[q.id];
- return !Array.isArray(q.choices)||q.choices.length===0||answers[q.id]===q.correctAnswer;
-}
+/* v1.44.19: "Tamamlandı" is a manual progress marker, never a graded
+ * answer or solution-viewing gate. Keep quiz grading independent from progress.
+ * Both checkboxes stay usable and mirror the same saved per-question state.
+ */
 function applyCompletionLock(q){
- const unlocked=completionUnlocked(q);
- $('done').disabled=!unlocked;
- const mirrored=$('quizDone');
- if(mirrored){mirrored.disabled=!unlocked;mirrored.checked=!!done[q.id]}
- $('done').checked=!!done[q.id];
+ const completed=!!done[q.id];
+ const primary=$('done'),mirrored=$('quizDone');
+ primary.disabled=false;
+ primary.checked=completed;
+ if(mirrored){
+  mirrored.disabled=false;
+  mirrored.checked=completed;
+ }
 }
 function renderQuiz(q){
  const note=$('calculatorNote');
@@ -197,15 +198,13 @@ function renderQuiz(q){
   lab.append(input,span);options.append(lab);
   input.addEventListener('change',()=>{
    answers[q.id]=choice.value;saveAnswers();
-   if(!completionUnlocked(q)&&done[q.id]){
-    done[q.id]=false;saveDone();drawMenu();
-   }
+   // Changing an answer never silently removes the user's completed mark.
    renderQuiz(q);
   });
  });
  const selected=answers[q.id],isCorrect=selected===q.correctAnswer;
  message.textContent=!selected?'Önce kendi çözümünü yap, sonra bir yanıt seç.':
-  isCorrect?'Doğru! Tamamlandı kutusu artık kullanılabilir.':'Yanlış yanıt. Çözümünü kontrol edip tekrar dene.';
+  isCorrect?'Doğru yanıt!':'Yanlış yanıt. Çözümünü kontrol edip tekrar dene.';
  message.className='quiz-feedback'+(selected?(isCorrect?' correct':' incorrect'):'');
  if(detail){
   detail.hidden=!isCorrect||!q.explanation;
@@ -366,8 +365,10 @@ if($('answerAction')){
 }
 if($('quizDone')){
  $('quizDone').addEventListener('change',e=>{
-  const q=qs[current];if(!completionUnlocked(q)){e.target.checked=false;return}
-  done[q.id]=e.target.checked;$('done').checked=e.target.checked;saveDone();drawMenu();
+  const q=qs[current];
+  done[q.id]=e.target.checked;
+  applyCompletionLock(q);
+  saveDone();drawMenu();
  });
 }
 window.openChecklistQuestion=(i)=>open(i);
@@ -397,7 +398,12 @@ function open(i){
  history.replaceState(null,'','#'+q.id);drawMenu();if(window.loadBoard)window.loadBoard();
  if(window.CheckListePdfAttachment&&q.pdfFilePage)window.CheckListePdfAttachment.show(q);
 }
-$('done').onchange=e=>{const q=qs[current];if(!completionUnlocked(q)){e.target.checked=false;return}done[q.id]=e.target.checked;if($('quizDone'))$('quizDone').checked=e.target.checked;saveDone();drawMenu()};
+$('done').onchange=e=>{
+ const q=qs[current];
+ done[q.id]=e.target.checked;
+ applyCompletionLock(q);
+ saveDone();drawMenu();
+};
 $('prev').onclick=()=>open(current-1);$('next').onclick=()=>open(current+1);
 $('pageSelect').onchange=()=>{const p=$('pageSelect').value;if(p!=='all'){let i=qs.findIndex(q=>String(q.page)===p);if(i>=0)open(i)}else drawMenu()};
 $('search').oninput=drawMenu; // Büyütme ortak çerçevedeki ışık kutusu ile yönetilir.
