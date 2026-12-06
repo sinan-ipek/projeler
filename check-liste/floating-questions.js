@@ -84,8 +84,10 @@ function panelFor(id,label,key){
   wrap.title=minimized?'Açmak için tıkla':'Küçültmek için tıkla';
  };
  const toggle=()=>{
-  if(key==='solution'&&wrap.classList.contains('minimized')){
-   if(typeof window.openChecklistSolution==='function')window.openChecklistSolution();
+  if(key==='solution'&&wrap.classList.contains('minimized')&&
+      typeof window.openChecklistSolution==='function'){
+   window.openChecklistSolution();
+   return;
   }
   wrap.classList.toggle('minimized');
   wrap.style.removeProperty('--question-font');
@@ -209,6 +211,12 @@ window.CheckListeFloatingSolution={
   persist();queue();
  }
 };
+// On the dedicated Çetin 2 page, app.js can finish before this script loads.
+// In that case initialize the visibility from the currently displayed card.
+const currentId=decodeURIComponent(location.hash.slice(1));
+const currentQuestion=window.CHECKLIST_PACK?.questions?.find(q=>q.id===currentId)||
+ window.CHECKLIST_PACK?.questions?.[0];
+if(currentQuestion)window.CheckListeFloatingSolution.onQuestionChange(currentQuestion);
 if(image){
  const pictures=document.getElementById('pictures');
  const visible=()=>{image.wrap.hidden=pictures.hidden;queue()};
