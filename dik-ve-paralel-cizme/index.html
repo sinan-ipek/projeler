@@ -336,6 +336,12 @@
   /* Küçük ekranlarda tüm 4 mod ekranda: yatay kaydırma yok. */
   #topbar{height:auto;min-height:72px}
   #modePanel{max-width:none}
+  #compassOverlay{position:fixed;inset:0;display:none;background:#f5f8fc;z-index:200;}
+  #compassFrame{position:absolute;inset:0;border:0;width:100%;height:100%;}
+  #compassExit{position:absolute;top:calc(58px + env(safe-area-inset-top));left:12px;z-index:201;background:#fff;border:2px solid #3471bd;border-radius:12px;box-shadow:0 4px 14px #0002;font:700 12px system-ui;color:#164985;padding:6px 10px;cursor:pointer;}
+  @media(max-width:900px){#modePanel #compassBtn{grid-column:span 2;min-height:36px}}
+  @media(max-width:680px){#compassExit{top:calc(53px + env(safe-area-inset-top));}}
+
   @media(max-width:900px){
     #topbar{
       display:grid;
@@ -419,6 +425,7 @@
     <button id="parallelBtn" class="modeBtn" disabled>Paralel çiz</button>
     <button id="pointPerpBtn" class="modeBtn">Noktadan dik çiz</button>
     <button id="distanceBtn" class="modeBtn">Uzaklıkla paralel çiz</button>
+    <button id="compassBtn" class="modeBtn" type="button">Pergel</button>
   </div>
 </div>
 
@@ -439,7 +446,7 @@
 </div>
 
 <div id="bottomActions"><button id="fitBtn" class="actionBtn" type="button">Tümünü göster</button><button id="resetBtn" class="actionBtn">Yeni soru</button></div>
-<div id="version">v2.8 — Başarı mesajında Aras adı kullanılıyor.</div>
+<div id="version">v2.9 — Pergel modu eklendi; başarı adı Çınar.</div>
 <div id="audioHint">Ses için sayfaya bir kez tıkla.</div>
 
 <div id="helpOverlay">
@@ -453,9 +460,221 @@
   </div>
 </div>
 
-<div id="reward"><div id="rewardText">Bravo! Başardın Aras!</div></div>
+<div id="reward"><div id="rewardText">Bravo! Başardın Çınar!</div></div>
 
 
+<div id="compassOverlay" role="region" aria-label="Pergel Oyunu"><iframe id="compassFrame" title="Pergel Oyunu" srcdoc="&lt;!doctype html&gt;
+&lt;html lang=&quot;tr&quot;&gt;
+&lt;head&gt;
+&lt;meta charset=&quot;utf-8&quot;&gt;
+&lt;meta name=&quot;viewport&quot; content=&quot;width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover&quot;&gt;
+&lt;title&gt;Pergel Oyunu&lt;/title&gt;
+&lt;style&gt;
+:root{color-scheme:light;--ink:#19304a;--blue:#2266d1;--panel:#fff;--pale:#eff5fc}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;background:#f5f8fc;color:var(--ink)}
+#app{position:relative;width:100%;height:100%;height:100dvh;min-height:320px;overflow:hidden}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+.top{position:absolute;top:calc(10px + env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:flex-start;gap:8px;z-index:5;pointer-events:none;flex-wrap:wrap}
+.top&gt;*{pointer-events:auto}
+button,select{font:inherit;border:1px solid #ccd8e7;background:#fff;border-radius:12px;min-height:40px;padding:8px 12px;color:#21364e;box-shadow:0 2px 6px #18355310;cursor:pointer}
+button:active{transform:translateY(1px)}
+#home{width:42px;height:42px;padding:0;display:grid;place-items:center;background:#ffdd37;border:2px solid #222;border-radius:9px;color:#111;flex:none}
+#home svg{width:25px;height:25px}
+#language{width:108px;max-width:28vw}
+#help{width:42px;min-width:42px;font-size:23px;font-weight:800;padding:3px}
+.heading{min-width:145px;background:#ffffffea;border:1px solid #dfe7f3;border-radius:16px;padding:9px 14px;box-shadow:0 4px 16px #284a7510;margin-left:auto;max-width:min(410px,100%)}
+.heading b{font-size:15px;display:block}.heading span{display:block;color:#546a82;font-size:12px;line-height:1.35;margin-top:3px}
+.bottom{position:absolute;bottom:calc(17px + env(safe-area-inset-bottom));right:16px;z-index:5;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 30px)}
+.primary{background:#2368d2;border-color:#2368d2;color:white;font-weight:700}
+#step{position:absolute;bottom:calc(82px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:4;background:#fffffff5;border:1px solid #dbe8f9;border-radius:18px;padding:11px 16px;box-shadow:0 8px 30px #24497318;max-width:calc(100vw - 28px);width:max-content;text-align:center;pointer-events:none;font-size:14px;font-weight:600;line-height:1.4}
+#measurement{position:absolute;top:calc(102px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:4;padding:8px 14px;border:1px solid #f1c05f;background:#fff8df;border-radius:13px;font-weight:800;box-shadow:0 5px 16px #6d57151a;white-space:nowrap;display:none}
+#version{position:absolute;bottom:calc(7px + env(safe-area-inset-bottom));left:10px;font-size:10px;color:#85909e;z-index:5;pointer-events:none}
+#helpBackdrop{position:absolute;inset:0;z-index:11;background:#1a2c4766;display:none;align-items:center;justify-content:center;padding:20px}
+#helpPanel{background:white;border-radius:20px;width:min(420px,100%);box-shadow:0 12px 40px #14253c35;padding:20px;line-height:1.6}
+#helpPanel h2{margin:0 0 8px;font-size:20px}#helpPanel p{margin:0 0 16px}#helpPanel button{float:right}
+#celebrate{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%) scale(.8);z-index:6;background:#ffffffed;border:2px solid #ffca42;border-radius:20px;font-size:clamp(22px,5vw,36px);font-weight:850;padding:15px 25px;box-shadow:0 12px 28px #19395726;pointer-events:none;opacity:0;transition:opacity .32s,transform .32s;white-space:nowrap}
+#celebrate.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
+@media(max-width:680px){.top{gap:6px;right:9px;left:9px}.heading{order:6;width:100%;max-width:none;margin:0;padding:7px 10px}.heading b{font-size:13px}.heading span{font-size:11px}.top button,.top select{min-height:37px}.bottom{bottom:calc(20px + env(safe-area-inset-bottom));right:10px}.bottom button{font-size:12px;padding:7px 10px;min-height:38px}#step{bottom:calc(76px + env(safe-area-inset-bottom));font-size:12px;padding:8px 11px}#measurement{top:calc(136px + env(safe-area-inset-top));font-size:13px}}
+@media(max-height:500px){.heading span{display:none}.heading{width:auto;order:0;flex:1;min-width:110px}.top{flex-wrap:nowrap}#step{bottom:62px}#measurement{top:60px}}
+&lt;/style&gt;
+&lt;/head&gt;
+&lt;body&gt;
+&lt;div id=&quot;app&quot;&gt;
+&lt;canvas id=&quot;scene&quot; aria-label=&quot;İnteraktif pergel çalışma alanı&quot;&gt;&lt;/canvas&gt;
+&lt;header class=&quot;top&quot;&gt;
+  &lt;button id=&quot;home&quot; title=&quot;Home&quot; aria-label=&quot;Home&quot; onclick=&quot;window.top.location.href='../index.html'&quot;&gt;&lt;svg viewBox=&quot;0 0 24 24&quot; fill=&quot;currentColor&quot; xmlns=&quot;http://www.w3.org/2000/svg&quot;&gt;&lt;path d=&quot;M12 2.7 2 11h2.5v10h6v-6h3v6h6V11H22L12 2.7z&quot;/&gt;&lt;/svg&gt;&lt;/button&gt;
+  &lt;select id=&quot;language&quot; aria-label=&quot;Dil&quot;&gt;&lt;option value=&quot;tr&quot;&gt;Türkçe&lt;/option&gt;&lt;option value=&quot;de&quot;&gt;Deutsch&lt;/option&gt;&lt;option value=&quot;en&quot;&gt;English&lt;/option&gt;&lt;/select&gt;
+  &lt;button id=&quot;help&quot; title=&quot;Help&quot; aria-label=&quot;Help&quot;&gt;?&lt;/button&gt;
+  &lt;div class=&quot;heading&quot;&gt;&lt;b id=&quot;headingTitle&quot;&gt;Pergel Oyunu&lt;/b&gt;&lt;span id=&quot;headingSubtitle&quot;&gt;Sivri ucu yerleştir, kalem ucuyla yarıçapı ayarla, üstten döndür.&lt;/span&gt;&lt;/div&gt;
+&lt;/header&gt;
+&lt;div id=&quot;measurement&quot; aria-live=&quot;polite&quot;&gt;Yarıçap: 3,0 cm&lt;/div&gt;
+&lt;div id=&quot;step&quot; aria-live=&quot;polite&quot;&gt;Önce sivri ucu sürükleyerek çemberin merkezine getir.&lt;/div&gt;
+&lt;div id=&quot;celebrate&quot; aria-live=&quot;polite&quot;&gt;Bravo! Başardın Çınar! 🎉&lt;/div&gt;
+&lt;div class=&quot;bottom&quot;&gt;&lt;button id=&quot;resetCompass&quot;&gt;Yeni çember&lt;/button&gt;&lt;button id=&quot;clearCircle&quot;&gt;Çizimi sil&lt;/button&gt;&lt;button id=&quot;fitAll&quot; class=&quot;primary&quot;&gt;Tümünü göster&lt;/button&gt;&lt;/div&gt;
+&lt;div id=&quot;version&quot;&gt;v0.2 — Hedef merkez, istenen yarıçap, ışık ve sesli yönlendirme.&lt;/div&gt;
+&lt;div id=&quot;helpBackdrop&quot;&gt;&lt;div id=&quot;helpPanel&quot;&gt;&lt;h2 id=&quot;helpTitle&quot;&gt;Nasıl oynanır?&lt;/h2&gt;&lt;p id=&quot;helpText&quot;&gt;1. Sivri ucu sürükle ve merkezi seç. 2. Kalem ucunu sürükle ve yarıçapı ayarla. 3. Üstteki yuvarlak tutamaktan döndür ve çember çiz.&lt;/p&gt;&lt;button id=&quot;closeHelp&quot;&gt;Tamam&lt;/button&gt;&lt;/div&gt;&lt;/div&gt;
+&lt;/div&gt;
+&lt;script&gt;
+(()=&gt;{'use strict';
+const c=document.getElementById('scene'),ctx=c.getContext('2d');
+const $=id=&gt;document.getElementById(id);
+const lang=$('language'),caption=$('step'),measurement=$('measurement'),celebrate=$('celebrate');
+const PX_PER_CM=39, MIN_RADIUS=PX_PER_CM*.7, MAX_RADIUS=PX_PER_CM*6;
+const SNAP_CENTER=13, SNAP_RADIUS=PX_PER_CM*.09;
+let w=0,h=0,dpr=1;
+let center={x:330,y:350}, radius=PX_PER_CM*3, theta=-.55;
+let phase='place',gesture=null,drawPath=[],progress=0,done=false;
+let goal={x:390,y:330},goalCm=3,nearCenter=0,nearRadius=0,announceAt=0,blinkAt=0,activeBlink=false;
+let startAngle=null,sweep=0,arcStrokes=[],activeStroke=null;
+let showRuler=false,showCenterMark=true,confetti=[],lastT=performance.now(),successAt=0;
+let audio=null,lastToneAt=0,stepToneAt=0;
+const clamp=(v,a,b)=&gt;Math.max(a,Math.min(b,v));
+const dist=(a,b)=&gt;Math.hypot(a.x-b.x,a.y-b.y);
+const point=(x,y)=&gt;({x,y});
+function tone(freq=720,duration=.06,volume=.04){try{audio??=new (window.AudioContext||window.webkitAudioContext)();if(audio.state==='suspended')audio.resume();const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.type='sine';o.frequency.setValueAtTime(freq,t);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(Math.max(.001,volume),t+.009);g.gain.exponentialRampToValueAtTime(.0001,t+duration);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+duration+.01);}catch(e){}}
+function successTone(){tone(840,.11,.08);setTimeout(()=&gt;tone(1090,.12,.07),120);setTimeout(()=&gt;tone(1410,.16,.07),260)}
+function guidanceTone(strength){const now=performance.now(),interval=840-740*Math.max(0,Math.min(1,strength));if(strength&gt;.04&amp;&amp;now-lastToneAt&gt;interval){tone(460+750*strength,.035,.025+strength*.025);lastToneAt=now;}}
+const translations={
+ tr:{title:'Pergel Oyunu',sub:'Kırmızı noktaya yerleş, verilen yarıçapı ayarla ve çemberi çiz.',place:'1. Sivri ucu kırmızı noktanın üzerine getir.',radius:'2. Kalemli bacağı aç. Yarıçap {cm} cm olsun.',draw:'3. Üstteki tutamağı döndür ve çemberi çiz.',done:'Çember tamam! Yeni soruyu deneyebilirsin.',question:'Yarıçapı {cm} cm olan bir çember çizebilir misin?',measure:'Yarıçap',fresh:'Yeni soru',clear:'Çizimi sil',fit:'Tümünü göster',help:'Nasıl oynanır?',helpText:'1. Sivri ucu kırmızı noktaya taşı. 2. Kalemli bacağı verilen santimetreye ayarla. 3. Üstten döndürerek çemberi çiz.',close:'Tamam',success:'Bravo! Başardın Çınar! 🎉'},
+ de:{title:'Zirkel-Spiel',sub:'Spitze auf den roten Punkt setzen, Radius einstellen, Kreis zeichnen.',place:'1. Setze die Metallspitze auf den roten Punkt.',radius:'2. Stelle den Radius auf {cm} cm ein.',draw:'3. Drehe den Griff oben und zeichne den Kreis.',done:'Der Kreis ist fertig!',question:'Kannst du einen Kreis mit Radius {cm} cm zeichnen?',measure:'Radius',fresh:'Neue Aufgabe',clear:'Zeichnung löschen',fit:'Alles zeigen',help:'Wie geht das?',helpText:'1. Spitze auf den roten Punkt. 2. Den richtigen Radius einstellen. 3. Oben drehen und einen Kreis zeichnen.',close:'OK',success:'Super! Geschafft, Çınar! 🎉'},
+ en:{title:'Compass Game',sub:'Place the sharp point, set the requested radius, then draw.',place:'1. Move the metal tip onto the red dot.',radius:'2. Adjust the pencil to {cm} cm.',draw:'3. Rotate the top handle to draw the circle.',done:'Circle complete!',question:'Can you draw a circle of radius {cm} cm?',measure:'Radius',fresh:'New question',clear:'Erase drawing',fit:'Show all',help:'How to play?',helpText:'1. Put the sharp point on the red dot. 2. Adjust the radius. 3. Rotate the top handle to draw a circle.',close:'OK',success:'Great! You did it, Çınar! 🎉'}
+};
+function tr(){return translations[lang.value]||translations.tr}
+function displayText(){const t=tr();$('headingTitle').textContent=t.title;$('headingSubtitle').textContent=t.sub;$('resetCompass').textContent=t.fresh;$('clearCircle').textContent=t.clear;$('fitAll').textContent=t.fit;$('helpTitle').textContent=t.help;$('helpText').textContent=t.helpText;$('closeHelp').textContent=t.close;celebrate.textContent=t.success;caption.textContent=(t[done?'done':phase]||t.place).replaceAll('{cm}',String(goalCm));$('headingSubtitle').textContent=t.question.replaceAll('{cm}',String(goalCm));measurement.textContent=`${t.measure}: ${(radius/PX_PER_CM).toFixed(1).replace('.',lang.value==='en'?'.':',')} cm`;}
+function bounds(){const mobile=w&lt;680;return {top:mobile?185:112,bottom:h-(mobile?146:130),left:35,right:w-35}}
+function fitCenter(){const b=bounds(),avail=Math.max(150,b.bottom-b.top);goal={x:w*.5,y:clamp(b.top+avail*.52,b.top+35,b.bottom-35)};
+ goalCm=Math.max(1,Math.min(5,Math.floor(Math.min(w*.38,avail*.37)/PX_PER_CM)));
+ // Choose a valid integer radius no larger than the usable drawing area.
+ goalCm=Math.max(1,Math.ceil(Math.random()*goalCm));
+ center={x:clamp(goal.x-100,30,w-35),y:clamp(goal.y+54,b.top+20,b.bottom-10)};
+ radius=clamp(goalCm*PX_PER_CM*.68,MIN_RADIUS,MAX_RADIUS);theta=-.55;}
+
+function resize(){const oldW=w,oldH=h;w=c.clientWidth;h=c.clientHeight;dpr=Math.min(devicePixelRatio||1,3);c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(!oldW){fitCenter();displayText();}else{center.x+= (w-oldW)/2;center.y+=(h-oldH)/2;}render();}
+new ResizeObserver(resize).observe(c);
+const tipB=()=&gt;point(center.x+Math.cos(theta)*radius,center.y+Math.sin(theta)*radius);
+// V-shaped body. The joint is above the midpoint of the two lower tips.
+function joint(){const b=tipB();const nx=Math.sin(theta),ny=-Math.cos(theta);const lift=clamp(145-radius*.13,105,155);return point((center.x+b.x)*.5+nx*lift,(center.y+b.y)*.5+ny*lift)}
+function topHandle(){const j=joint();return point(j.x+Math.sin(theta)*(-24),j.y-Math.cos(theta)*(-24));}
+function strokeLine(a,b,color,width){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.stroke();}
+function circleAt(p,r,fill,stroke='#fff',lineWidth=2){ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lineWidth;ctx.stroke();}}
+function backdrop(){ctx.fillStyle='#f7faff';ctx.fillRect(0,0,w,h);ctx.strokeStyle='#e7edf5';ctx.lineWidth=1;const step=28;for(let x=14;x&lt;w;x+=step){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke()}for(let y=8;y&lt;h;y+=step){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke()}}
+function ruler(){if(!showRuler)return;const b=tipB(),len=radius;ctx.save();ctx.translate(center.x,center.y);ctx.rotate(theta);
+ // The ruler sits alongside the radius and displays millimeters.
+ ctx.fillStyle='rgba(255,249,217,.96)';ctx.strokeStyle='#d2a948';ctx.lineWidth=1.5;
+ ctx.beginPath();ctx.roundRect(-8,14,len+16,40,7);ctx.fill();ctx.stroke();
+ for(let mm=0;mm&lt;=Math.floor(radius/PX_PER_CM*10);mm++){
+ const x=mm*PX_PER_CM/10, major=mm%10===0,mid=mm%5===0;
+ ctx.beginPath();ctx.moveTo(x,15);ctx.lineTo(x,15+(major?21:mid?15:9));ctx.lineWidth=major?1.5:1;ctx.strokeStyle='#664d21';ctx.stroke();
+ if(major){ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.textBaseline='top';ctx.fillStyle='#634b20';ctx.fillText(String(mm/10),x,37)}
+ }
+ ctx.restore();strokeLine(center,b,'#f1ba3c',2)}
+function drawMark(){if(!showCenterMark)return;
+ const now=performance.now();
+ const strength=phase==='place'?Math.max(0,1-dist(center,goal)/160):phase==='radius'?Math.max(0,1-Math.abs(radius-goalCm*PX_PER_CM)/100):0;
+ const rate=800-710*strength;
+ const flashing=phase==='place'||phase==='radius';
+ const glow=flashing?(.15+.85*(Math.sin(now*2*Math.PI/rate)&gt;0?1:0)):.75;
+ ctx.save();ctx.globalAlpha=glow;ctx.shadowColor='#fc3555';ctx.shadowBlur=14+22*strength;circleAt(goal,7,'#f03752','#fff',2);ctx.restore();
+ if(phase==='place' &amp;&amp; strength&gt;.05){ctx.save();ctx.globalAlpha=.3+.65*strength;ctx.strokeStyle='#ed365d';ctx.lineWidth=2;ctx.beginPath();ctx.arc(goal.x,goal.y,14+9*strength,0,Math.PI*2);ctx.stroke();ctx.restore();}
+ if(phase!=='place')return;ctx.save();ctx.strokeStyle='#df466a';ctx.lineWidth=1.7;ctx.setLineDash([5,4]);ctx.beginPath();ctx.arc(center.x,center.y,10,0,Math.PI*2);ctx.stroke();ctx.setLineDash([]);ctx.restore();}
+function circleDraw(){if(!arcStrokes.length)return;ctx.save();
+ // Each stroke is a true circular arc, clipped by the canvas itself.
+ // No chord is drawn across the canvas when the circle extends off-screen.
+ ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();ctx.strokeStyle='#148e65';ctx.lineWidth=3.6;ctx.lineCap='round';
+ for(const a of arcStrokes){ctx.beginPath();ctx.arc(a.x,a.y,a.r,a.from,a.to,a.to&lt;a.from);ctx.stroke();}
+ ctx.restore();}
+
+function render(){if(!w||!h)return;ctx.clearRect(0,0,w,h);backdrop();circleDraw();drawMark();ruler();
+ const a=center,b=tipB(),j=joint(),knob=topHandle();
+ // Soft shadows behind the metal shafts.
+ ctx.save();ctx.shadowColor='#172b4170';ctx.shadowBlur=9;ctx.shadowOffsetY=3;
+ strokeLine(j,a,'#536c8b',17);strokeLine(j,b,'#536c8b',17);ctx.restore();
+ strokeLine(j,a,'#d7e2ee',13);strokeLine(j,b,'#c7d7e8',13);
+ strokeLine(j,a,'#f2f7fc',5);strokeLine(j,b,'#f1f6fc',5);
+ // The needle leg ends in a long, unmistakably sharp steel tip.
+ const vA={x:(a.x-j.x)/Math.hypot(a.x-j.x,a.y-j.y),y:(a.y-j.y)/Math.hypot(a.x-j.x,a.y-j.y)};
+ const perpA={x:-vA.y,y:vA.x};
+ const aShoulder=point(a.x-vA.x*27,a.y-vA.y*27);
+ ctx.fillStyle='#8096ae';ctx.beginPath();ctx.moveTo(aShoulder.x+perpA.x*8,aShoulder.y+perpA.y*8);ctx.lineTo(aShoulder.x-perpA.x*8,aShoulder.y-perpA.y*8);ctx.lineTo(a.x,a.y);ctx.closePath();ctx.fill();
+ strokeLine(aShoulder,a,'#b3c1cd',2.2);circleAt(a,2.1,'#202d3b',null);
+ // The drawing leg carries a wooden pencil and a graphite nib.
+ const vB={x:(b.x-j.x)/Math.hypot(b.x-j.x,b.y-j.y),y:(b.y-j.y)/Math.hypot(b.x-j.x,b.y-j.y)};
+ const perpB={x:-vB.y,y:vB.x};
+ const pencilStart=point(b.x-vB.x*67,b.y-vB.y*67);
+ const pencilWood=point(b.x-vB.x*18,b.y-vB.y*18);
+ strokeLine(pencilStart,pencilWood,'#e1aa51',13);
+ strokeLine(pencilStart,pencilWood,'#f1cc85',5);
+ ctx.beginPath();ctx.moveTo(pencilWood.x+perpB.x*6.5,pencilWood.y+perpB.y*6.5);ctx.lineTo(pencilWood.x-perpB.x*6.5,pencilWood.y-perpB.y*6.5);ctx.lineTo(b.x-vB.x*5,b.y-vB.y*5);ctx.closePath();ctx.fillStyle='#c69a62';ctx.fill();
+ strokeLine(point(b.x-vB.x*7,b.y-vB.y*7),b,'#232a33',3);
+ circleAt(b,1.8,'#1f2631',null);
+ // Adjustable cross-screw and metal hinge.
+ const mid=point((a.x+b.x)/2,(a.y+b.y)/2);
+ strokeLine(point(mid.x,j.y+(mid.y-j.y)*.28),point(mid.x,j.y+(mid.y-j.y)*.61),'#8f9eae',4);
+ circleAt(j,18,'#627b99','#284763',2);circleAt(j,12,'#e7edf6','#637b98',2);circleAt(j,5,'#426889','#f8fbff',1);
+ strokeLine(j,knob,'#7892ae',11);strokeLine(j,knob,'#e0e9f4',7);
+ circleAt(knob,16,'#f7d76c','#b87914',2.4);circleAt(knob,8,'#fdf2b9','#d49b32',1.2);
+ // Interactive grip rings make touch targets clear.
+ if(!done){const pulse=0.5+.5*Math.sin(performance.now()/450);const focus=phase==='place'?a:phase==='radius'?b:knob;ctx.strokeStyle=`rgba(32,112,220,${.32+.25*pulse})`;ctx.lineWidth=2.3;ctx.setLineDash([5,6]);ctx.beginPath();ctx.arc(focus.x,focus.y,24+2*pulse,0,Math.PI*2);ctx.stroke();ctx.setLineDash([])}
+ drawConfetti();}
+function drawConfetti(){for(const q of confetti){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.angle);ctx.fillStyle=q.color;ctx.fillRect(-3,-4,6,8);ctx.restore()}}
+function addConfetti(){const colors=['#ffc63d','#2580e8','#21bd89','#f36b89','#9f6adf'];confetti=Array.from({length:95},(_,i)=&gt;({x:w/2+(Math.random()-.5)*310,y:h*.28+Math.random()*65,vx:(Math.random()-.5)*220,vy:-90-Math.random()*210,angle:Math.random()*6.28,spin:(Math.random()-.5)*8,color:colors[i%colors.length]}));}
+function pointFromEvent(e){const r=c.getBoundingClientRect();return point(e.clientX-r.left,e.clientY-r.top)}
+function reset(){phase='place';gesture=null;arcStrokes=[];drawPath=[];progress=0;sweep=0;done=false;showRuler=false;celebrate.classList.remove('show');confetti=[];fitCenter();displayText();render()}
+function angleOf(p){return Math.atan2(p.y-center.y,p.x-center.x)}
+function shortestDelta(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b))}
+// To turn the joint with a pointer, preserve where the pointer first grabbed it.
+function start(e){if(e.button!==undefined&amp;&amp;e.button!==0)return;e.preventDefault();
+ const p=pointFromEvent(e),a=center,b=tipB(),knob=topHandle(),j=joint();
+ const nearA=dist(p,a)&lt;37,nearB=dist(p,b)&lt;37,nearJoint=Math.min(dist(p,knob),dist(p,j))&lt;40;
+ if(phase==='place' &amp;&amp; (nearA||(!nearB&amp;&amp;dist(p,point((a.x+b.x)/2,(a.y+b.y)/2))&lt;36))){
+  gesture={type:'move',id:e.pointerId,last:p};
+ }else if(phase==='radius'&amp;&amp;nearB){
+  gesture={type:'radius',id:e.pointerId};showRuler=true;
+ }else if(phase==='draw'&amp;&amp;nearJoint){
+  gesture={type:'rotate',id:e.pointerId,lastAngle:angleOf(p)};
+ }else{return;}
+ c.setPointerCapture(e.pointerId);displayText();render();}
+function move(e){if(!gesture||gesture.id!==e.pointerId)return;const p=pointFromEvent(e);e.preventDefault();
+ if(gesture.type==='move'){
+  const dx=p.x-gesture.last.x,dy=p.y-gesture.last.y;
+  center.x=clamp(center.x+dx,25,w-25);center.y=clamp(center.y+dy,110,h-55);
+  gesture.last=p;const d=dist(center,goal);
+  const strength=Math.max(0,1-d/160);guidanceTone(strength);
+  if(d&lt;=SNAP_CENTER){center={...goal};phase='radius';gesture=null;lastToneAt=performance.now();successTone();}
+ }else if(gesture.type==='radius'){
+  radius=clamp(dist(p,center),MIN_RADIUS,MAX_RADIUS);
+  theta=angleOf(p);
+  const err=Math.abs(radius-goalCm*PX_PER_CM);
+  const strength=Math.max(0,1-err/(PX_PER_CM*2));guidanceTone(strength);
+  if(err&lt;=SNAP_RADIUS){radius=goalCm*PX_PER_CM;phase='draw';gesture=null;showRuler=false;successTone();}
+ }else if(gesture.type==='rotate'){
+  const newAngle=angleOf(p);
+  const delta=shortestDelta(newAngle,gesture.lastAngle);
+  if(Math.abs(delta)&gt;0.001 &amp;&amp; Math.abs(delta)&lt;1){
+    const oldTheta=theta;theta+=delta;
+    // One segment per gesture update; no straight segments, ever.
+    arcStrokes.push({x:center.x,y:center.y,r:radius,from:oldTheta,to:theta});
+    sweep+=delta;
+    if(Math.abs(sweep)&gt;=Math.PI*2-.08){done=true;phase='done';gesture=null;showRuler=false;celebrate.classList.add('show');addConfetti();successTone();}
+  }
+  gesture&amp;&amp;(gesture.lastAngle=newAngle);
+ }
+ displayText();render();}
+function stop(e){if(gesture&amp;&amp;gesture.id===e.pointerId){gesture=null;showRuler=false;displayText();render();}}
+function tick(t){const dt=Math.min(.05,(t-lastT)/1000);lastT=t;if(confetti.length){for(const q of confetti){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=380*dt;q.angle+=q.spin*dt;}confetti=confetti.filter(q=&gt;q.y&lt;h+50)}render();requestAnimationFrame(tick)}
+c.addEventListener('pointerdown',start);c.addEventListener('pointermove',move);c.addEventListener('pointerup',stop);c.addEventListener('pointercancel',stop);window.addEventListener('blur',()=&gt;{gesture=null;showRuler=false;});
+$('resetCompass').addEventListener('click',reset);
+$('clearCircle').addEventListener('click',()=&gt;{arcStrokes=[];drawPath=[];sweep=0;progress=0;done=false;showRuler=false;celebrate.classList.remove('show');confetti=[];displayText();render()});
+$('fitAll').addEventListener('click',()=&gt;{const old=point(center.x,center.y);const b=bounds();const extent=radius+175;center.x=clamp(center.x,Math.min(w/2,extent),Math.max(w/2,w-extent));center.y=clamp(center.y,Math.min(h/2,b.top+65),Math.max(h/2,b.bottom-65));render();});
+lang.addEventListener('change',displayText);
+$('help').addEventListener('click',()=&gt;{$('helpBackdrop').style.display='flex'});
+$('closeHelp').addEventListener('click',()=&gt;{$('helpBackdrop').style.display='none'});
+$('helpBackdrop').addEventListener('pointerdown',e=&gt;{if(e.target===$('helpBackdrop'))$('helpBackdrop').style.display='none'});
+displayText();requestAnimationFrame(tick);
+})();
+&lt;/script&gt;
+&lt;/body&gt;
+&lt;/html&gt;"></iframe><button type="button" id="compassExit">← Dik ve paralel çizme</button></div>
 <script>
 (() => {
   "use strict";
@@ -716,6 +935,7 @@
       parallel:"Paralel çiz",
       pointPerp:"Noktadan dik çiz",
       distanceMode:"Uzaklıkla paralel çiz",
+      compass:"Pergel",
       distanceAsk:"Bu doğruya {cm} cm uzaklıkta bir paralel çizebilir misin?",
       distanceHint:"Gönyedeki {cm} cm çizgisini doğruyla çakıştır.",
       distanceDraw:"Çok iyi! Şimdi gönyenin uzun kenarından paralel çiz.",
@@ -746,7 +966,7 @@
       par_ss1:"İçteki yeşil çizgilerden biri doğru ile çakışsın.",
       par_s2:"Harika! Şimdi uzun kenardan çiz.",
       par_ss2:"Çizgin, kırmızı noktadan geçsin.",
-      done:"Bravo! Başardın Aras!"
+      done:"Bravo! Başardın Çınar!"
     },
     de:{
       lang:"DE ▾",
@@ -754,6 +974,7 @@
       parallel:"Parallel",
       pointPerp:"Senkrecht durch Punkt",
       distanceMode:"Parallel mit Abstand",
+      compass:"Zirkel",
       distanceAsk:"Kannst du eine Parallele im Abstand von {cm} cm zeichnen?",
       distanceHint:"Lege die {cm}-cm-Linie des Geodreiecks auf die Gerade.",
       distanceDraw:"Sehr gut! Zeichne jetzt an der langen Kante.",
@@ -792,6 +1013,7 @@
       parallel:"Parallel",
       pointPerp:"Perpendicular through point",
       distanceMode:"Parallel at a distance",
+      compass:"Compass",
       distanceAsk:"Can you draw a parallel line {cm} cm away?",
       distanceHint:"Align the {cm} cm guide with the given line.",
       distanceDraw:"Great! Draw along the long edge now.",
@@ -834,6 +1056,7 @@
     parallelBtn.textContent = t.parallel;
     pointPerpBtn.textContent = t.pointPerp;
     distanceBtn.textContent = t.distanceMode;
+    document.getElementById("compassBtn").textContent = t.compass;
 
     resetBtn.textContent = t.reset;
     fitBtn.textContent = t.fit;
@@ -2035,6 +2258,14 @@
   parallelBtn.onclick = () => { mode="parallel"; updateModeButtons(); randomTask(); applyLanguage(); };
   pointPerpBtn.onclick = () => { mode="pointPerp"; updateModeButtons(); randomTask(); applyLanguage(); };
   distanceBtn.onclick = () => { mode="distanceParallel"; updateModeButtons(); randomTask(); applyLanguage(); };
+  const compassOverlay=document.getElementById('compassOverlay');
+  const compassFrame=document.getElementById('compassFrame');
+  const compassExit=document.getElementById('compassExit');
+  const compassButton=document.getElementById('compassBtn');
+  function syncCompassLanguage(){try{const select=compassFrame.contentDocument.getElementById('language');if(select){select.value=lang;select.dispatchEvent(new Event('change'));}}catch(e){}}
+  compassFrame.addEventListener('load',syncCompassLanguage);
+  compassButton.onclick=()=>{compassOverlay.style.display='block';compassButton.classList.add('active');syncCompassLanguage();};
+  compassExit.onclick=()=>{compassOverlay.style.display='none';compassButton.classList.remove('active');};
 
   resize();
   updateModeButtons();
