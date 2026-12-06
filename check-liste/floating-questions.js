@@ -83,9 +83,9 @@ function panelFor(id,label,key){
   refresh();persist();queue();
  };
  refresh();
- let suppressNextClick=false;
+ let suppressClickUntil=0;
  wrap.addEventListener('click',e=>{
-  if(suppressNextClick){suppressNextClick=false;return}
+  if(performance.now()<suppressClickUntil)return;
   // The full card is the expand/collapse target; dragging is handled separately.
   toggle();
  });
@@ -120,7 +120,7 @@ function panelFor(id,label,key){
    panel.moved=true;
    saved[key]={...stateFor(key),x:parseFloat(wrap.style.left),y:parseFloat(wrap.style.top)};
    persist();
-   suppressNextClick=true;
+   suppressClickUntil=performance.now()+320;
   }
  }
  bar.addEventListener('pointerup',finish);
