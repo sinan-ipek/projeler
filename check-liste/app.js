@@ -304,16 +304,22 @@ function loadTuanaSolutions(){
  return tuanaSolutionsPromise;
 }
 async function openSolution(q){
- if(!solutionOverlay)return;
+ const floating=window.CheckListeFloatingSolution;
+ if(!floating&&!solutionOverlay)return;
  const token=++solutionRequest;
- returnFocus=document.activeElement;
- previousBodyOverflow=document.body.style.overflow;
  const lng=$('uiLanguage')?.value||'tr';
- $('solutionHeading').textContent=q.kind==='operator'?q.number:(lng==='de'?'Lösung':lng==='en'?'Solution':'Çözüm');
- solutionOverlay.hidden=false;
- document.body.style.overflow='hidden';
- renderSolutionPieces([{text:'Çözüm yükleniyor…'}]);
- try{solutionClose.focus({preventScroll:true})}catch{}
+ if(floating){
+  floating.open();
+  floating.render([{text:'Çözüm yükleniyor…'}]);
+ }else{
+  returnFocus=document.activeElement;
+  previousBodyOverflow=document.body.style.overflow;
+  $('solutionHeading').textContent=q.kind==='operator'?q.number:(lng==='de'?'Lösung':lng==='en'?'Solution':'Çözüm');
+  solutionOverlay.hidden=false;
+  document.body.style.overflow='hidden';
+  renderSolutionPieces([{text:'Çözüm yükleniyor…'}]);
+  try{solutionClose.focus({preventScroll:true})}catch{}
+ }
  let items=[];
  if(pack.id==='tuana-2-vorabitur-2026'&&q.kind==='operator'){
   // Bir dil ifadesinin anlamı soruluyor; örnek veya işlem adımı gösterme.
@@ -321,7 +327,7 @@ async function openSolution(q){
  }else if(pack.id==='tuana-2-vorabitur-2026'){
   try{
    const book=await loadTuanaSolutions();
-   if(token!==solutionRequest||solutionOverlay.hidden)return;
+   if(token!==solutionRequest||(floating&&!floating.isOpen())||(!floating&&solutionOverlay.hidden))return;
    const entry=book.math?.[q.id];
    if(entry){
     items=entry.steps.map(step=>({text:String(step),conclusion:false}));
@@ -335,8 +341,9 @@ async function openSolution(q){
   const raw=q.solution||q.explainedSolution||q.explanation||q.answer||q.correctAnswerText||'';
   items=plainSolutionParts(raw);
  }
- if(token!==solutionRequest||solutionOverlay.hidden)return;
- renderSolutionPieces(items);
+ if(token!==solutionRequest||(floating&&!floating.isOpen())||(!floating&&solutionOverlay.hidden))return;
+ if(floating)floating.render(items);
+ else renderSolutionPieces(items);
  if(q.answerMode==='worked-solution'){
   viewedAnswers[q.id]=true;
   saveViewedAnswers();
@@ -372,6 +379,7 @@ if($('quizDone')){
  });
 }
 window.openChecklistQuestion=(i)=>open(i);
+window.openChecklistSolution=()=>openSolution(qs[current]);
 function open(i){
  if(i<0||i>=qs.length)return;
  current=i;let q=qs[i];$('qid').textContent='Sayfa '+q.page+' · '+questionLabel(q)+(q.star?' ★':'')+(q.plus?' +':'');$('qtitle').textContent='';
@@ -383,6 +391,7 @@ function open(i){
  }
  $('done').checked=!!done[q.id];
  renderQuiz(q);
+ if(window.CheckListeFloatingSolution)window.CheckListeFloatingSolution.onQuestionChange(q);
  $('prev').disabled=i===0;$('next').disabled=i===qs.length-1;
  const src=q.figureImage||q.sourceImage||q.image||'';
  const serial=++privateImageSequence;
