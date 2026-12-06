@@ -94,6 +94,7 @@ function panelFor(id,label,key){
   saved[key]={...stateFor(key),minimized:wrap.classList.contains('minimized')};
   refresh();persist();queue();
  };
+ panel.refresh=refresh;
  refresh();
  let suppressClickUntil=0;
  wrap.addEventListener('click',e=>{
@@ -177,6 +178,7 @@ const solutionPanel=panelFor('floatingSolutionContent','Çözüm','solution');
 if(solutionPanel){
  solutionPanel.wrap.hidden=false;
  solutionPanel.wrap.classList.add('minimized');
+ solutionPanel.refresh();
  solutionPanel.wrap.dataset.solutionStatus='ready';
 }
 window.CheckListeFloatingSolution={
@@ -184,6 +186,7 @@ window.CheckListeFloatingSolution={
   if(!solutionPanel)return;
   solutionPanel.wrap.hidden=false;
   solutionPanel.wrap.classList.remove('minimized');
+  solutionPanel.refresh();
   solutionPanel.wrap.style.removeProperty('--question-font');
   saved.solution={...stateFor('solution'),minimized:false};
   persist();queue();
@@ -206,6 +209,7 @@ window.CheckListeFloatingSolution={
    !(window.CHECKLIST_PACK?.onlySolvedAnswers&&!q.solution);
   solutionPanel.wrap.hidden=!available;
   solutionPanel.wrap.classList.add('minimized');
+  solutionPanel.refresh();
   solutionBody.replaceChildren();
   saved.solution={...stateFor('solution'),minimized:true};
   persist();queue();
@@ -346,7 +350,7 @@ function queue(){
 }
 document.body.classList.add('floating-questions-mode');
 const textObserver=new MutationObserver(queue);
-for(const key of ['german','turkish'])if(panels[key])textObserver.observe(panels[key].body,{childList:true,subtree:true,characterData:true});
+for(const key of ['german','turkish','solution'])if(panels[key])textObserver.observe(panels[key].body,{childList:true,subtree:true,characterData:true});
 // Page/question labels change when navigating; their width affects the row.
 const questionLabel=document.getElementById('qid');
 if(questionLabel)textObserver.observe(questionLabel,{childList:true,subtree:true,characterData:true});
