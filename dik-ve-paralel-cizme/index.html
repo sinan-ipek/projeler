@@ -446,7 +446,7 @@
 </div>
 
 <div id="bottomActions"><button id="fitBtn" class="actionBtn" type="button">Tümünü göster</button><button id="resetBtn" class="actionBtn">Yeni soru</button></div>
-<div id="version">v3.2 — Pergelde r=0, ondalık sorular ve cetvel solması.</div>
+<div id="version">v3.3 — Pergel 1 cm ile başlar; başarı yazısı kaybolur.</div>
 <div id="audioHint">Ses için sayfaya bir kez tıkla.</div>
 
 <div id="helpOverlay">
@@ -496,7 +496,7 @@ button:active{transform:translateY(1px)}
 #helpBackdrop{position:absolute;inset:0;z-index:11;background:#1a2c4766;display:none;align-items:center;justify-content:center;padding:20px}
 #helpPanel{background:white;border-radius:20px;width:min(420px,100%);box-shadow:0 12px 40px #14253c35;padding:20px;line-height:1.6}
 #helpPanel h2{margin:0 0 8px;font-size:20px} #helpPanel p{margin:0 0 16px} #helpPanel button{float:right}
-#celebrate{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%) scale(.8);z-index:6;background:#ffffffed;border:2px solid #ffca42;border-radius:20px;font-size:clamp(22px,5vw,36px);font-weight:850;padding:15px 25px;box-shadow:0 12px 28px #19395726;pointer-events:none;opacity:0;transition:opacity .32s,transform .32s;white-space:nowrap}
+#celebrate{position:absolute;top:45%;left:50%;transform:translate(-50%,-50%) scale(.8);z-index:6;background:#ffffffed;border:2px solid #ffca42;border-radius:20px;font-size:clamp(22px,5vw,36px);font-weight:850;padding:15px 25px;box-shadow:0 12px 28px #19395726;pointer-events:none;opacity:0;transition:opacity .9s ease,transform .32s;white-space:nowrap}
 #celebrate.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
 @media(max-width:680px){.top{gap:6px;right:9px;left:9px}.heading{order:6;width:100%;max-width:none;margin:0;padding:7px 10px}.heading b{font-size:13px}.heading span{font-size:11px}.top button,.top select{min-height:37px}.bottom{bottom:calc(20px + env(safe-area-inset-bottom));right:10px}.bottom button{font-size:12px;padding:7px 10px;min-height:38px}#radiusPrompt{top:calc(94px + env(safe-area-inset-top));font-size:clamp(18px,5vw,26px)}#measurement{top:calc(146px + env(safe-area-inset-top));font-size:13px}#radiusPraise{top:calc(184px + env(safe-area-inset-top));font-size:13px}#step{bottom:calc(76px + env(safe-area-inset-bottom));font-size:12px;padding:8px 11px}}
 @media(max-height:520px){.heading span{display:none}.heading{width:auto;order:0;flex:1;min-width:110px}.top{flex-wrap:nowrap}#radiusPrompt{top:60px}#measurement{top:108px}#radiusPraise{top:146px}#step{bottom:62px}}
@@ -517,7 +517,7 @@ button:active{transform:translateY(1px)}
   &lt;div id=&quot;step&quot; aria-live=&quot;polite&quot;&gt;Önce sivri ucu sürükleyerek kırmızı noktaya götür.&lt;/div&gt;
   &lt;div id=&quot;celebrate&quot; aria-live=&quot;polite&quot;&gt;Bravo! Başardın Çınar! 🎉&lt;/div&gt;
   &lt;div class=&quot;bottom&quot;&gt;&lt;button id=&quot;fitAll&quot;&gt;Tümünü göster&lt;/button&gt;&lt;button id=&quot;clearCircle&quot;&gt;Çizimi sil&lt;/button&gt;&lt;button id=&quot;resetCompass&quot; class=&quot;primary&quot;&gt;Yeni soru&lt;/button&gt;&lt;/div&gt;
-  &lt;div id=&quot;version&quot;&gt;v0.5 · r=0 başlangıç, 5. sorudan itibaren ondalık yarıçap ve cetvel fade-out.&lt;/div&gt;
+  &lt;div id=&quot;version&quot;&gt;v0.6 · Her soruda 1 cm başlangıç ve başarı mesajında fade-out.&lt;/div&gt;
   &lt;div id=&quot;helpBackdrop&quot;&gt;&lt;div id=&quot;helpPanel&quot;&gt;&lt;button id=&quot;closeHelp&quot;&gt;Tamam&lt;/button&gt;&lt;h2 id=&quot;helpTitle&quot;&gt;Nasıl oynanır?&lt;/h2&gt;&lt;p id=&quot;helpText&quot;&gt;1. Sivri ucu kırmızı noktaya taşı. 2. Kalemli bacağı verilen yarıçapa ayarla. 3. Üstteki düğmeden çemberi çiz.&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;
 &lt;/div&gt;
 &lt;script&gt;
@@ -530,14 +530,15 @@ const legLeftImg=new Image(), legRightImg=new Image(); legLeftImg.src=LEFT_LEG_S
 const c=document.getElementById(&#x27;scene&#x27;),ctx=c.getContext(&#x27;2d&#x27;);
 const $=id=&gt;document.getElementById(id);
 const lang=$(&#x27;language&#x27;),caption=$(&#x27;step&#x27;),measurement=$(&#x27;measurement&#x27;),celebrate=$(&#x27;celebrate&#x27;),radiusPrompt=$(&#x27;radiusPrompt&#x27;),radiusPraise=$(&#x27;radiusPraise&#x27;);
-const PX_PER_CM=44, MIN_RADIUS=0, MAX_RADIUS=PX_PER_CM*6;
+const PX_PER_CM=44, MIN_RADIUS=PX_PER_CM, MAX_RADIUS=PX_PER_CM*6;
 const SNAP_CENTER=14, SNAP_RADIUS=PX_PER_CM*.08;
 let w=0,h=0,dpr=1;
 let center={x:330,y:350}, radius=PX_PER_CM*3, theta=-.55;
 let phase=&#x27;place&#x27;,gesture=null,done=false;
 let goal={x:390,y:330},goalCm=3,lastToneAt=0,questionCount=0;
 let sweep=0,arcStrokes=[],coveredAngles=new Uint8Array(360),coveredCount=0,confetti=[],lastT=performance.now(),praiseUntil=0;
-let audio=null,showRuler=false,radiusCorrectAt=0;
+let audio=null,showRuler=false,radiusCorrectAt=0,successTextAt=0;
+const SUCCESS_TEXT_HOLD_MS=1800;
 const RULER_FADE_MS=850;
 const clamp=(v,a,b)=&gt;Math.max(a,Math.min(b,v));
 const dist=(a,b)=&gt;Math.hypot(a.x-b.x,a.y-b.y);
@@ -563,7 +564,7 @@ function fitCenter(){const b=bounds();
  goal={x:clamp(b.left+marginX+Math.random()*Math.max(30,(b.right-b.left)-2*marginX),b.left+marginX,b.right-marginX), y:clamp(b.top+marginY+Math.random()*Math.max(30,(b.bottom-b.top)-2*marginY),b.top+marginY,b.bottom-marginY)};
  const startAng=Math.random()*Math.PI*2; const startDist=110+Math.random()*55;
  center={x:clamp(goal.x+Math.cos(startAng)*startDist,b.left+20,b.right-20), y:clamp(goal.y+Math.sin(startAng)*startDist,b.top+20,b.bottom-20)};
- radius=0; // Every new question starts with the points together.
+ radius=PX_PER_CM; // Every new question starts with a 1 cm opening.
  theta=-.95+Math.random()*1.1;}
 function resize(){const oldW=w,oldH=h;w=c.clientWidth;h=c.clientHeight;dpr=Math.min(devicePixelRatio||1,3);c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(!oldW){fitCenter();displayText();}else{center.x+=(w-oldW)/2;center.y+=(h-oldH)/2;goal.x+=(w-oldW)/2;goal.y+=(h-oldH)/2;}render();}
 new ResizeObserver(resize).observe(c);
@@ -588,7 +589,7 @@ function render(){if(!w||!h)return;ctx.clearRect(0,0,w,h);backdrop();circleDraw(
 function drawConfetti(){for(const q of confetti){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.angle);ctx.fillStyle=q.color;ctx.fillRect(-3,-4,6,8);ctx.restore();}}
 function addConfetti(){const colors=[&#x27;#ffc63d&#x27;,&#x27;#2580e8&#x27;,&#x27;#21bd89&#x27;,&#x27;#f36b89&#x27;,&#x27;#9f6adf&#x27;];confetti=Array.from({length:95},(_,i)=&gt;({x:w/2+(Math.random()-.5)*310,y:h*.28+Math.random()*65,vx:(Math.random()-.5)*220,vy:-90-Math.random()*210,angle:Math.random()*6.28,spin:(Math.random()-.5)*8,color:colors[i%colors.length]}));}
 function pointFromEvent(e){const r=c.getBoundingClientRect();return point(e.clientX-r.left,e.clientY-r.top);}
-function reset(){phase=&#x27;place&#x27;;gesture=null;radiusCorrectAt=0;radiusPraise.classList.remove(&#x27;show&#x27;);arcStrokes=[];coveredAngles.fill(0);coveredCount=0;sweep=0;done=false;showRuler=false;celebrate.classList.remove(&#x27;show&#x27;);confetti=[];praiseUntil=0;fitCenter();displayText();render();}
+function reset(){phase=&#x27;place&#x27;;gesture=null;radiusCorrectAt=0;radiusPraise.classList.remove(&#x27;show&#x27;);arcStrokes=[];coveredAngles.fill(0);coveredCount=0;sweep=0;done=false;showRuler=false;successTextAt=0;celebrate.classList.remove(&#x27;show&#x27;);confetti=[];praiseUntil=0;fitCenter();displayText();render();}
 function angleOf(p){return Math.atan2(p.y-center.y,p.x-center.x);}
 function shortestDelta(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b));}
 // Success requires that the pencil actually draws nearly every angle.
@@ -603,9 +604,9 @@ function markDrawnArc(from, delta){
 }
 function circleIsComplete(){return coveredCount===360;}
 function start(e){if(e.button!==undefined&amp;&amp;e.button!==0)return;e.preventDefault(); const p=pointFromEvent(e),a=center,b=tipB(),j=joint(); const nearA=dist(p,a)&lt;38, nearB=dist(p,b)&lt;40, nearJoint=dist(p,j)&lt;42; if(phase===&#x27;place&#x27; &amp;&amp; nearA){gesture={type:&#x27;move&#x27;,id:e.pointerId,last:p};} else if(phase===&#x27;radius&#x27; &amp;&amp; nearB){gesture={type:&#x27;radius&#x27;,id:e.pointerId};showRuler=true;} else if((phase===&#x27;ready&#x27;||phase===&#x27;draw&#x27;) &amp;&amp; nearJoint){gesture={type:&#x27;rotate&#x27;,id:e.pointerId,lastAngle:Math.atan2(p.y-goal.y,p.x-goal.x)}; phase=&#x27;draw&#x27;;} else return; c.setPointerCapture(e.pointerId); displayText(); render();}
-function move(e){if(!gesture||gesture.id!==e.pointerId)return; const p=pointFromEvent(e); e.preventDefault(); if(gesture.type===&#x27;move&#x27;){ const dx=p.x-gesture.last.x, dy=p.y-gesture.last.y; const b=bounds(); center.x=clamp(center.x+dx,b.left+20,b.right-20); center.y=clamp(center.y+dy,b.top+20,b.bottom-20); gesture.last=p; const d=dist(center,goal); const strength=Math.max(0,1-d/160); guidanceTone(strength,460); if(d&lt;=SNAP_CENTER){center={...goal}; phase=&#x27;radius&#x27;; gesture=null; lastToneAt=performance.now(); successTone();} } else if(gesture.type===&#x27;radius&#x27;){ radius=clamp(dist(p,center),MIN_RADIUS,MAX_RADIUS); theta=angleOf(p); const err=Math.abs(radius-goalCm*PX_PER_CM); const strength=Math.max(0,1-err/(PX_PER_CM*2)); guidanceTone(strength,520); if(err&lt;=SNAP_RADIUS){radius=goalCm*PX_PER_CM; phase=&#x27;ready&#x27;; gesture=null; showRuler=false; radiusCorrectAt=performance.now(); praiseUntil=performance.now()+1100; radiusPraise.classList.add(&#x27;show&#x27;); successTone();} } else if(gesture.type===&#x27;rotate&#x27;){ const newAngle=Math.atan2(p.y-goal.y,p.x-goal.x); const delta=shortestDelta(newAngle,gesture.lastAngle); if(Math.abs(delta)&gt;0.001 &amp;&amp; Math.abs(delta)&lt;1){ const oldTheta=theta; theta+=delta; arcStrokes.push({x:center.x,y:center.y,r:radius,from:oldTheta,to:theta}); markDrawnArc(oldTheta,delta); if(arcStrokes.length&gt;240) arcStrokes.shift(); sweep+=delta; if(circleIsComplete()){done=true;phase=&#x27;done&#x27;;gesture=null;showRuler=false;celebrate.classList.add(&#x27;show&#x27;);addConfetti();successTone();} } if(gesture) gesture.lastAngle=newAngle; } displayText(); render();}
+function move(e){if(!gesture||gesture.id!==e.pointerId)return; const p=pointFromEvent(e); e.preventDefault(); if(gesture.type===&#x27;move&#x27;){ const dx=p.x-gesture.last.x, dy=p.y-gesture.last.y; const b=bounds(); center.x=clamp(center.x+dx,b.left+20,b.right-20); center.y=clamp(center.y+dy,b.top+20,b.bottom-20); gesture.last=p; const d=dist(center,goal); const strength=Math.max(0,1-d/160); guidanceTone(strength,460); if(d&lt;=SNAP_CENTER){center={...goal}; phase=&#x27;radius&#x27;; gesture=null; lastToneAt=performance.now(); successTone();} } else if(gesture.type===&#x27;radius&#x27;){ radius=clamp(dist(p,center),MIN_RADIUS,MAX_RADIUS); theta=angleOf(p); const err=Math.abs(radius-goalCm*PX_PER_CM); const strength=Math.max(0,1-err/(PX_PER_CM*2)); guidanceTone(strength,520); if(err&lt;=SNAP_RADIUS){radius=goalCm*PX_PER_CM; phase=&#x27;ready&#x27;; gesture=null; showRuler=false; radiusCorrectAt=performance.now(); praiseUntil=performance.now()+1100; radiusPraise.classList.add(&#x27;show&#x27;); successTone();} } else if(gesture.type===&#x27;rotate&#x27;){ const newAngle=Math.atan2(p.y-goal.y,p.x-goal.x); const delta=shortestDelta(newAngle,gesture.lastAngle); if(Math.abs(delta)&gt;0.001 &amp;&amp; Math.abs(delta)&lt;1){ const oldTheta=theta; theta+=delta; arcStrokes.push({x:center.x,y:center.y,r:radius,from:oldTheta,to:theta}); markDrawnArc(oldTheta,delta); if(arcStrokes.length&gt;240) arcStrokes.shift(); sweep+=delta; if(circleIsComplete()){done=true;phase=&#x27;done&#x27;;gesture=null;showRuler=false;celebrate.classList.add(&#x27;show&#x27;);successTextAt=performance.now();addConfetti();successTone();} } if(gesture) gesture.lastAngle=newAngle; } displayText(); render();}
 function stop(e){if(gesture&amp;&amp;gesture.id===e.pointerId){gesture=null; if(phase===&#x27;radius&#x27;) showRuler=false; displayText(); render();}}
-function tick(t){const dt=Math.min(.05,(t-lastT)/1000); lastT=t; if(performance.now()&gt;praiseUntil) radiusPraise.classList.remove(&#x27;show&#x27;); if(radiusCorrectAt &amp;&amp; t-radiusCorrectAt&lt;RULER_FADE_MS+40)render(); if(confetti.length){for(const q of confetti){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=380*dt;q.angle+=q.spin*dt;} confetti=confetti.filter(q=&gt;q.y&lt;h+50); render();} requestAnimationFrame(tick);}
+function tick(t){const dt=Math.min(.05,(t-lastT)/1000); lastT=t; if(performance.now()&gt;praiseUntil) radiusPraise.classList.remove(&#x27;show&#x27;); if(successTextAt &amp;&amp; t-successTextAt&gt;=SUCCESS_TEXT_HOLD_MS){celebrate.classList.remove(&#x27;show&#x27;);successTextAt=0;} if(radiusCorrectAt &amp;&amp; t-radiusCorrectAt&lt;RULER_FADE_MS+40)render(); if(confetti.length){for(const q of confetti){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=380*dt;q.angle+=q.spin*dt;} confetti=confetti.filter(q=&gt;q.y&lt;h+50); render();} requestAnimationFrame(tick);}
 legLeftImg.addEventListener(&#x27;load&#x27;,render); legRightImg.addEventListener(&#x27;load&#x27;,render);
 c.addEventListener(&#x27;pointerdown&#x27;,start); c.addEventListener(&#x27;pointermove&#x27;,move); c.addEventListener(&#x27;pointerup&#x27;,stop); c.addEventListener(&#x27;pointercancel&#x27;,stop); window.addEventListener(&#x27;blur&#x27;,()=&gt;{gesture=null;showRuler=false;});
 $(&#x27;resetCompass&#x27;).addEventListener(&#x27;click&#x27;,reset);
