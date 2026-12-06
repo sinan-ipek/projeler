@@ -446,7 +446,7 @@
 </div>
 
 <div id="bottomActions"><button id="fitBtn" class="actionBtn" type="button">Tümünü göster</button><button id="resetBtn" class="actionBtn">Yeni soru</button></div>
-<div id="version">v3.4 — Pergelde sağ tıkla taşıma, tekerlekle zoom ve tümünü göster.</div>
+<div id="version">v3.5 — Çember tamamlanma algılaması düzeltildi.</div>
 <div id="audioHint">Ses için sayfaya bir kez tıkla.</div>
 
 <div id="helpOverlay">
@@ -620,16 +620,18 @@ function reset(){camera.zoom=1;camera.x=0;camera.y=0;phase=&#x27;place&#x27;;ges
 function angleOf(p){return Math.atan2(p.y-center.y,p.x-center.x);}
 function shortestDelta(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b));}
 // Success requires that the pencil actually draws nearly every angle.
+// Count the complete arc actually drawn by the pencil, including fast mouse movements.
 function markDrawnArc(from, delta){
-  if(!Number.isFinite(from)||!Number.isFinite(delta)||Math.abs(delta)&gt;.34)return;
-  const steps=Math.max(1,Math.ceil(Math.abs(delta)*180/Math.PI*2));
+  if(!Number.isFinite(from) || !Number.isFinite(delta)) return;
+  const steps=Math.max(1,Math.ceil(Math.abs(delta)*360/Math.PI));
   for(let i=0;i&lt;=steps;i++){
     const angle=from+delta*i/steps;
     const index=((Math.floor(angle*180/Math.PI)%360)+360)%360;
     if(!coveredAngles[index]){coveredAngles[index]=1;coveredCount++;}
   }
 }
-function circleIsComplete(){return coveredCount===360;}
+// Allow at most a two-degree sampling gap near the start/end seam.
+function circleIsComplete(){return coveredCount&gt;=358;}
 function start(e){
  if(e.button===2){
   e.preventDefault();
