@@ -1,4 +1,4 @@
-/* Check Liste v1.44.17 — Enlarged text in floating German/Turkish question cards. */
+/* Check Liste v1.44.20 — Compact pale-yellow floating cards, click anywhere to expand/collapse, drag on header. */
 (function(){
 'use strict';
 const app=document.querySelector('.app'),main=document.querySelector('.main');
@@ -20,19 +20,19 @@ const css=[
 'body.floating-questions-mode .main{position:absolute!important;z-index:15!important;left:var(--fl-left,120px)!important;top:var(--fl-top,85px)!important;width:var(--fl-width,calc(100% - 120px))!important;height:var(--fl-height,calc(100% - 85px))!important;min-width:0!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important;pointer-events:none!important;background:transparent!important}',
 'body.floating-questions-mode .main>.card{display:block!important;position:static!important;margin:0!important;padding:0!important;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;pointer-events:none!important}',
 'body.floating-questions-mode .question-id{position:absolute!important;top:9px!important;left:14px!important;z-index:20!important;margin:0!important;max-width:min(23%,190px)!important;min-width:100px!important;overflow-wrap:anywhere;pointer-events:auto!important;font-size:12px!important}',
-'body.floating-questions-mode .floating-question{position:absolute;z-index:21;width:min(340px,calc(100% - 24px));min-width:145px;max-width:calc(100% - 16px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #dfe7df;border-radius:13px;background:#fff;box-shadow:0 10px 24px #172e2329;pointer-events:auto!important}',
+'body.floating-questions-mode .floating-question{position:absolute;z-index:21;width:min(300px,calc(100% - 24px));min-width:130px;max-width:calc(100% - 16px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #e8db9c;border-radius:9px;background:#fffde9;box-shadow:0 5px 13px #8d7e3520;pointer-events:auto!important;cursor:pointer}',
 'body.floating-questions-mode .floating-question[hidden]{display:none!important}',
-'body.floating-questions-mode .floating-question-bar{display:flex;align-items:center;justify-content:space-between;min-height:33px;padding:4px 6px 4px 12px;gap:8px;background:#f6faf6;border-bottom:1px solid #edf1ed;cursor:grab;user-select:none;touch-action:none}',
+'body.floating-questions-mode .floating-question-bar{display:flex;align-items:center;justify-content:flex-start;min-height:23px;padding:3px 8px;gap:4px;background:#fff9ce;border-bottom:1px solid #eee3af;cursor:grab;user-select:none;touch-action:none}',
 'body.floating-questions-mode .floating-question.dragging .floating-question-bar{cursor:grabbing}',
 'body.floating-questions-mode .floating-question-bar:focus-visible{outline:2px solid #5c9972;outline-offset:-2px}',
-'body.floating-questions-mode .floating-question-label{font:700 11px/1.3 system-ui,sans-serif;color:#54715c;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
-'body.floating-questions-mode .floating-question-toggle{display:grid;place-items:center;flex:0 0 26px;width:26px;height:24px;padding:0;border:1px solid #cfddd1;border-radius:7px;background:#fff;color:#355741;font:700 17px/1 system-ui;cursor:pointer}',
+'body.floating-questions-mode .floating-question-label{font:700 11px/1.3 system-ui,sans-serif;color:#645a34;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
+'body.floating-questions-mode .floating-question-toggle{display:none!important}',
 'body.floating-questions-mode .floating-question-body{overflow:auto;overscroll-behavior:contain;max-height:22dvh;min-height:0}',
 'body.floating-questions-mode .floating-question.minimized .floating-question-body{display:none!important}',
 'body.floating-questions-mode .floating-question.minimized .floating-question-bar{border-bottom:0}',
-'body.floating-questions-mode .floating-question .question-language-card{border:0!important;box-shadow:none!important;border-radius:0!important;padding:9px 11px!important;font-size:17px!important;line-height:1.55!important;max-height:none!important;margin:0!important;white-space:pre-wrap;overflow-wrap:anywhere}',
+'body.floating-questions-mode .floating-question .question-language-card{border:0!important;box-shadow:none!important;border-radius:0!important;background:#fffde9!important;padding:9px 11px!important;font-size:17px!important;line-height:1.55!important;max-height:none!important;margin:0!important;white-space:pre-wrap;overflow-wrap:anywhere}',
 'body.floating-questions-mode .floating-question .question-language-card .katex{font-size:1em}',
-'body.floating-questions-mode .floating-question .question-image-card{padding:8px!important;border:0!important;border-radius:0!important;box-shadow:none!important}',
+'body.floating-questions-mode .floating-question .question-image-card{padding:8px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fffde9!important}',
 'body.floating-questions-mode .floating-question #figure.source{max-height:36vh!important}',
 'body.floating-questions-mode .main .answer-inline{position:absolute!important;left:14px!important;bottom:79px!important;z-index:20!important;padding:0!important;margin:0!important;pointer-events:auto!important}',
 'body.floating-questions-mode .main .actions{position:absolute!important;bottom:14px!important;left:14px!important;z-index:20!important;max-width:calc(100% - 28px)!important;width:360px!important;display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:8px!important;border:1px solid #e1e9e1;border-radius:11px;padding:8px!important;margin:0!important;background:#fffc;backdrop-filter:blur(4px);pointer-events:auto!important}',
@@ -43,13 +43,13 @@ const css=[
 'body.floating-questions-mode .app{display:flex;flex-direction:column;height:auto!important;min-height:100dvh}',
 'body.floating-questions-mode .main{position:static!important;padding:12px!important;overflow:visible!important}',
 'body.floating-questions-mode .main>.card{display:flex!important;flex-direction:column!important;gap:9px!important;margin:0!important;padding:0!important;border:0!important;box-shadow:none!important;background:transparent!important}',
-'body.floating-questions-mode .floating-question{position:relative!important;left:auto!important;top:auto!important;width:100%!important;min-width:0!important;max-width:none!important;background:#fff;border:1px solid #dfe7df;border-radius:12px;box-shadow:0 4px 13px #12281b1a;overflow:hidden}',
+'body.floating-questions-mode .floating-question{position:relative!important;left:auto!important;top:auto!important;width:100%!important;min-width:0!important;max-width:none!important;background:#fffde9;border:1px solid #e8db9c;border-radius:9px;box-shadow:0 4px 13px #8d7e351a;overflow:hidden}',
 'body.floating-questions-mode .floating-question[hidden]{display:none!important}',
-'body.floating-questions-mode .floating-question-bar{display:flex;justify-content:space-between;align-items:center;padding:7px 10px;background:#f5faf5;gap:8px}',
-'body.floating-questions-mode .floating-question-label{font:700 12px system-ui;color:#426751}',
+'body.floating-questions-mode .floating-question-bar{display:flex;justify-content:flex-start;align-items:center;min-height:24px;padding:4px 8px;background:#fff9ce;gap:4px}',
+'body.floating-questions-mode .floating-question-label{font:700 12px system-ui;color:#645a34}',
 'body.floating-questions-mode .floating-question-toggle{padding:4px 10px;background:#fff;border:1px solid #d2e0d4;border-radius:7px}',
 'body.floating-questions-mode .floating-question.minimized .floating-question-body{display:none!important}',
-'body.floating-questions-mode .floating-question .question-language-card{border:0!important;box-shadow:none!important;font-size:17px!important;line-height:1.55!important;padding:12px!important}',
+'body.floating-questions-mode .floating-question .question-language-card{border:0!important;box-shadow:none!important;background:#fffde9!important;font-size:17px!important;line-height:1.55!important;padding:12px!important}',
 'body.floating-questions-mode .floating-question .question-image-card{border:0!important;box-shadow:none!important}',
 'body.floating-questions-mode .main .actions{margin-top:5px!important}',
 'body.floating-questions-mode .boardpanel{height:75vh;min-height:440px}',
@@ -65,22 +65,33 @@ function panelFor(id,label,key){
  const wrap=document.createElement('section');wrap.className='floating-question';wrap.dataset.floatKey=key;wrap.setAttribute('aria-label',label);
  const bar=document.createElement('div');bar.className='floating-question-bar';bar.tabIndex=0;bar.setAttribute('aria-label',label+' — sürükleyerek taşı');
  const name=document.createElement('span');name.className='floating-question-label';name.textContent=label;
- const button=document.createElement('button');button.type='button';button.className='floating-question-toggle';
  const body=document.createElement('div');body.className='floating-question-body';
- content.parentNode.insertBefore(wrap,content);body.append(content);bar.append(name,button);wrap.append(bar,body);
- const pref=stateFor(key),panel={wrap,bar,body,button,key,moved:Number.isFinite(pref.x)&&Number.isFinite(pref.y)};
+ content.parentNode.insertBefore(wrap,content);body.append(content);bar.append(name);wrap.append(bar,body);
+ const pref=stateFor(key),panel={wrap,bar,body,key,moved:Number.isFinite(pref.x)&&Number.isFinite(pref.y)};
  wrap.classList.toggle('minimized',pref.minimized!==false);
- function refresh(){
+ wrap.tabIndex=0;
+ wrap.setAttribute('role','button');
+ const refresh=()=>{
   const minimized=wrap.classList.contains('minimized');
-  button.textContent=minimized?'▢':'−';button.title=minimized?'Aç':'Küçült';
-  button.setAttribute('aria-expanded',String(!minimized));
-  button.setAttribute('aria-label',label+(minimized?' penceresini aç':' penceresini küçült'));
- }
- refresh();
- button.addEventListener('click',e=>{
-  e.stopPropagation();wrap.classList.toggle('minimized');
+  wrap.setAttribute('aria-expanded',String(!minimized));
+  wrap.setAttribute('aria-label',label+(minimized?' — açmak için tıkla':' — küçültmek için tıkla'));
+  wrap.title=minimized?'Açmak için tıkla':'Küçültmek için tıkla';
+ };
+ const toggle=()=>{
+  wrap.classList.toggle('minimized');
   saved[key]={...stateFor(key),minimized:wrap.classList.contains('minimized')};
   refresh();persist();queue();
+ };
+ refresh();
+ let suppressNextClick=false;
+ wrap.addEventListener('click',e=>{
+  if(suppressNextClick){suppressNextClick=false;return}
+  // The full card is the expand/collapse target; dragging is handled separately.
+  toggle();
+ });
+ wrap.addEventListener('keydown',e=>{
+  if(e.target!==wrap)return;
+  if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle()}
  });
  wrap.addEventListener('pointerdown',()=>{wrap.style.zIndex=String(++z)},{passive:true});
  let drag=null;
@@ -89,18 +100,31 @@ function panelFor(id,label,key){
   wrap.style.top=clamp(y,8,Math.max(8,main.clientHeight-wrap.offsetHeight-8))+'px';
  };
  bar.addEventListener('pointerdown',e=>{
-  if(!desktop()||e.button!==0||e.target===button||button.contains(e.target))return;
-  e.preventDefault();const w=wrap.getBoundingClientRect(),m=main.getBoundingClientRect();
-  drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:w.left-m.left,top:w.top-m.top};
-  bar.setPointerCapture(e.pointerId);wrap.classList.add('dragging');wrap.style.zIndex=String(++z);
+  if(!desktop()||e.button!==0)return;
+  const w=wrap.getBoundingClientRect(),m=main.getBoundingClientRect();
+  drag={id:e.pointerId,x:e.clientX,y:e.clientY,left:w.left-m.left,top:w.top-m.top,moved:false};
+  bar.setPointerCapture(e.pointerId);
+  wrap.style.zIndex=String(++z);
  });
- bar.addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.id)move(drag.left+e.clientX-drag.x,drag.top+e.clientY-drag.y)});
+ bar.addEventListener('pointermove',e=>{
+  if(!drag||e.pointerId!==drag.id)return;
+  const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+  if(!drag.moved&&Math.hypot(dx,dy)>6){drag.moved=true;wrap.classList.add('dragging')}
+  if(drag.moved)move(drag.left+dx,drag.top+dy);
+ });
  function finish(e){
   if(!drag||e.pointerId!==drag.id)return;
-  drag=null;wrap.classList.remove('dragging');panel.moved=true;
-  saved[key]={...stateFor(key),x:parseFloat(wrap.style.left),y:parseFloat(wrap.style.top)};persist();
+  const moved=drag.moved;
+  drag=null;wrap.classList.remove('dragging');
+  if(moved){
+   panel.moved=true;
+   saved[key]={...stateFor(key),x:parseFloat(wrap.style.left),y:parseFloat(wrap.style.top)};
+   persist();
+   suppressNextClick=true;
+  }
  }
- bar.addEventListener('pointerup',finish);bar.addEventListener('pointercancel',finish);
+ bar.addEventListener('pointerup',finish);
+ bar.addEventListener('pointercancel',e=>{if(drag&&e.pointerId===drag.id){drag=null;wrap.classList.remove('dragging')}});
  bar.addEventListener('keydown',e=>{
   if(!desktop()||!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;
   e.preventDefault();const n=e.shiftKey?32:10;
@@ -133,13 +157,13 @@ function layout(){
  if(!german||!turkish)return;
  // Single TOP row: question number -> German -> Turkish -> optional figure.
  // Position cards after the ACTUAL width of the changing question-number badge.
- const gap=12,top=9,left=14;
+ const gap=9,top=9,left=14;
  const qid=document.getElementById('qid');
  const idWidth=qid?Math.ceil(qid.getBoundingClientRect().width):140;
  const visible=['german','turkish','picture'].filter(key=>panels[key]&&!panels[key].wrap.hidden);
  const firstX=left+idWidth+gap;
  const usable=Math.max(1,main.clientWidth-firstX-left-gap*Math.max(0,visible.length-1));
- const width=Math.min(580,Math.max(145,Math.floor(usable/Math.max(1,visible.length))));
+ const width=Math.min(260,Math.max(130,Math.floor(usable/Math.max(1,visible.length))));
  for(const key of visible)panels[key].wrap.style.width=width+'px';
  let cursorX=firstX;
  const defaults={};
