@@ -179,8 +179,7 @@ function geometry(){
  */
 function fitPanel(panel,budget,maxHeight){
  const el=panel.wrap;
- const collapsed=el.classList.contains('minimized');
- if(collapsed){
+ if(el.classList.contains('minimized')){
   el.style.minHeight='0';
   el.style.removeProperty('--question-font');
   el.style.width=Math.max(128,Math.min(190,budget))+'px';
@@ -190,33 +189,32 @@ function fitPanel(panel,budget,maxHeight){
  const minWidth=Math.min(budget,isImage?170:160);
  const maxWidth=Math.max(minWidth,Math.min(budget,isImage?500:610));
  const steps=12;
- let chosen=null;
+ el.style.minHeight='0';
+ let chosen=null,overflowFallback=null;
  for(const font of (isImage?[17]:[17,16,15,14,13,12,11,10,9,8])){
-  let bestAtFont=null;
+  let bestFit=null;
   for(let step=0;step<=steps;step++){
    const width=Math.round(minWidth+(maxWidth-minWidth)*step/steps);
    el.style.width=width+'px';
    el.style.setProperty('--question-font',font+'px');
    const height=Math.ceil(el.getBoundingClientRect().height);
-   // Try to keep the visual footprint square without clipping any content.
-   const fits=height<=maxHeight;
    const aspectCost=Math.abs(Math.log(Math.max(1,height)/Math.max(1,width)));
-   const score=aspectCost*160+(height>maxHeight?(height-maxHeight)*15:0);
-   if(!bestAtFont||score<bestAtFont.score){
-    bestAtFont={width,font,height,score,fits};
-   }
-   if(fits&&(!chosen||font>chosen.font||
-     (font===chosen.font&&score<chosen.score))){
-    chosen={width,font,height,score};
+   const score=aspectCost*160;
+   const candidate={width,font,height,score};
+   if(height<=maxHeight){
+    if(!bestFit||score<bestFit.score)bestFit=candidate;
+   }else{
+    const overflowScore=(height-maxHeight)*15+score;
+    if(!overflowFallback||overflowScore<overflowFallback.overflowScore)
+     overflowFallback={...candidate,overflowScore};
    }
   }
-  // Prefer 17px if possible. Reduce font size only when it cannot fit.
-  if(chosen)break;
-  if(!chosen||bestAtFont.score<(chosen?.score??Infinity))chosen=bestAtFont;
+  // First font size that fits wins; only then optimize squareness.
+  if(bestFit){chosen=bestFit;break}
  }
+ chosen=chosen||overflowFallback||{width:maxWidth,font:17,height:maxHeight};
  el.style.width=chosen.width+'px';
  el.style.setProperty('--question-font',chosen.font+'px');
- // Keep short expanded cards visually close to square, without hiding content.
  const naturalHeight=Math.ceil(el.getBoundingClientRect().height);
  const squareMinimum=Math.min(chosen.width*.74,maxHeight);
  el.style.minHeight=Math.ceil(Math.max(naturalHeight,squareMinimum))+'px';
