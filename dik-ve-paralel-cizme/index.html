@@ -446,7 +446,7 @@
 </div>
 
 <div id="bottomActions"><button id="fitBtn" class="actionBtn" type="button">Tümünü göster</button><button id="resetBtn" class="actionBtn">Yeni soru</button></div>
-<div id="version">v3.1 — Pergelde çember tamamlanmadan başarı verilmez.</div>
+<div id="version">v3.2 — Pergelde r=0, ondalık sorular ve cetvel solması.</div>
 <div id="audioHint">Ses için sayfaya bir kez tıkla.</div>
 
 <div id="helpOverlay">
@@ -517,7 +517,7 @@ button:active{transform:translateY(1px)}
   &lt;div id=&quot;step&quot; aria-live=&quot;polite&quot;&gt;Önce sivri ucu sürükleyerek kırmızı noktaya götür.&lt;/div&gt;
   &lt;div id=&quot;celebrate&quot; aria-live=&quot;polite&quot;&gt;Bravo! Başardın Çınar! 🎉&lt;/div&gt;
   &lt;div class=&quot;bottom&quot;&gt;&lt;button id=&quot;fitAll&quot;&gt;Tümünü göster&lt;/button&gt;&lt;button id=&quot;clearCircle&quot;&gt;Çizimi sil&lt;/button&gt;&lt;button id=&quot;resetCompass&quot; class=&quot;primary&quot;&gt;Yeni soru&lt;/button&gt;&lt;/div&gt;
-  &lt;div id=&quot;version&quot;&gt;v0.4 · Çemberin tamamı çizilmeden başarı verilmez.&lt;/div&gt;
+  &lt;div id=&quot;version&quot;&gt;v0.5 · r=0 başlangıç, 5. sorudan itibaren ondalık yarıçap ve cetvel fade-out.&lt;/div&gt;
   &lt;div id=&quot;helpBackdrop&quot;&gt;&lt;div id=&quot;helpPanel&quot;&gt;&lt;button id=&quot;closeHelp&quot;&gt;Tamam&lt;/button&gt;&lt;h2 id=&quot;helpTitle&quot;&gt;Nasıl oynanır?&lt;/h2&gt;&lt;p id=&quot;helpText&quot;&gt;1. Sivri ucu kırmızı noktaya taşı. 2. Kalemli bacağı verilen yarıçapa ayarla. 3. Üstteki düğmeden çemberi çiz.&lt;/p&gt;&lt;/div&gt;&lt;/div&gt;
 &lt;/div&gt;
 &lt;script&gt;
@@ -530,14 +530,15 @@ const legLeftImg=new Image(), legRightImg=new Image(); legLeftImg.src=LEFT_LEG_S
 const c=document.getElementById(&#x27;scene&#x27;),ctx=c.getContext(&#x27;2d&#x27;);
 const $=id=&gt;document.getElementById(id);
 const lang=$(&#x27;language&#x27;),caption=$(&#x27;step&#x27;),measurement=$(&#x27;measurement&#x27;),celebrate=$(&#x27;celebrate&#x27;),radiusPrompt=$(&#x27;radiusPrompt&#x27;),radiusPraise=$(&#x27;radiusPraise&#x27;);
-const PX_PER_CM=44, MIN_RADIUS=PX_PER_CM*1, MAX_RADIUS=PX_PER_CM*6;
+const PX_PER_CM=44, MIN_RADIUS=0, MAX_RADIUS=PX_PER_CM*6;
 const SNAP_CENTER=14, SNAP_RADIUS=PX_PER_CM*.08;
 let w=0,h=0,dpr=1;
 let center={x:330,y:350}, radius=PX_PER_CM*3, theta=-.55;
 let phase=&#x27;place&#x27;,gesture=null,done=false;
-let goal={x:390,y:330},goalCm=3,lastToneAt=0;
+let goal={x:390,y:330},goalCm=3,lastToneAt=0,questionCount=0;
 let sweep=0,arcStrokes=[],coveredAngles=new Uint8Array(360),coveredCount=0,confetti=[],lastT=performance.now(),praiseUntil=0;
-let audio=null,showRuler=false;
+let audio=null,showRuler=false,radiusCorrectAt=0;
+const RULER_FADE_MS=850;
 const clamp=(v,a,b)=&gt;Math.max(a,Math.min(b,v));
 const dist=(a,b)=&gt;Math.hypot(a.x-b.x,a.y-b.y);
 const point=(x,y)=&gt;({x,y});
@@ -550,16 +551,19 @@ const translations={
  en:{title:&#x27;Compass&#x27;,sub:&#x27;Place the sharp point, set the requested radius, then draw the circle.&#x27;,place:&#x27;1. Move the metal tip onto the red dot.&#x27;,radius:&#x27;2. Adjust the pencil to r = {cm} cm.&#x27;,ready:&#x27;Great! The radius is correct. Now rotate from O.&#x27;,draw:&#x27;3. Rotate from O and draw the circle.&#x27;,done:&#x27;Circle complete!&#x27;,question:&#x27;Can you draw a circle with radius r = {cm} cm?&#x27;,measure:&#x27;Radius&#x27;,fresh:&#x27;New question&#x27;,clear:&#x27;Erase drawing&#x27;,fit:&#x27;Show all&#x27;,help:&#x27;How to play?&#x27;,helpText:&#x27;1. Put the sharp point on the red dot. 2. Adjust the pencil to the requested radius. 3. Rotate from O to draw the circle.&#x27;,close:&#x27;OK&#x27;,success:&#x27;Great! You did it, Çınar! 🎉&#x27;,radiusOk:&#x27;Great! The radius is correct!&#x27;}
 };
 function tr(){return translations[lang.value]||translations.tr;}
+function formatCm(cm){const value=Number(cm).toFixed(1);return (Math.round(cm*10)%10===0?String(Math.round(cm)):value.replace(&#x27;.&#x27;,lang.value===&#x27;en&#x27;?&#x27;.&#x27;:&#x27;,&#x27;));}
 function fillTemplate(s,cm){return s.replaceAll(&#x27;{cm}&#x27;,String(cm));}
-function displayText(){const t=tr();$(&#x27;headingTitle&#x27;).textContent=t.title;$(&#x27;headingSubtitle&#x27;).textContent=t.sub;$(&#x27;resetCompass&#x27;).textContent=t.fresh;$(&#x27;clearCircle&#x27;).textContent=t.clear;$(&#x27;fitAll&#x27;).textContent=t.fit;$(&#x27;helpTitle&#x27;).textContent=t.help;$(&#x27;helpText&#x27;).textContent=t.helpText;$(&#x27;closeHelp&#x27;).textContent=t.close;celebrate.textContent=t.success;radiusPrompt.textContent=&#x27;r = &#x27;+goalCm+&#x27; cm&#x27;;radiusPraise.textContent=t.radiusOk;caption.textContent=(t[done?&#x27;done&#x27;:phase]||t.place).replaceAll(&#x27;{cm}&#x27;,String(goalCm));measurement.textContent=`${t.measure}: ${(radius/PX_PER_CM).toFixed(1).replace(&#x27;.&#x27;,lang.value===&#x27;en&#x27;?&#x27;.&#x27;:&#x27;,&#x27;)} cm`;}
+function displayText(){const t=tr();$(&#x27;headingTitle&#x27;).textContent=t.title;$(&#x27;headingSubtitle&#x27;).textContent=t.question.replaceAll(&#x27;{cm}&#x27;,formatCm(goalCm));$(&#x27;resetCompass&#x27;).textContent=t.fresh;$(&#x27;clearCircle&#x27;).textContent=t.clear;$(&#x27;fitAll&#x27;).textContent=t.fit;$(&#x27;helpTitle&#x27;).textContent=t.help;$(&#x27;helpText&#x27;).textContent=t.helpText;$(&#x27;closeHelp&#x27;).textContent=t.close;celebrate.textContent=t.success;radiusPrompt.textContent=&#x27;r = &#x27;+formatCm(goalCm)+&#x27; cm&#x27;;radiusPraise.textContent=t.radiusOk;caption.textContent=(t[done?&#x27;done&#x27;:phase]||t.place).replaceAll(&#x27;{cm}&#x27;,formatCm(goalCm));measurement.textContent=`${t.measure}: ${(radius/PX_PER_CM).toFixed(1).replace(&#x27;.&#x27;,lang.value===&#x27;en&#x27;?&#x27;.&#x27;:&#x27;,&#x27;)} cm`;}
 function bounds(){const mobile=w&lt;680;return {top:mobile?205:150,bottom:h-(mobile?146:130),left:35,right:w-35};}
-function fitCenter(){const b=bounds();goalCm=1+Math.floor(Math.random()*6);
+function fitCenter(){const b=bounds();
+ questionCount++;
+ if(questionCount&lt;=4){goalCm=1+Math.floor(Math.random()*6);}
+ else { const whole=1+Math.floor(Math.random()*5), tenths=1+Math.floor(Math.random()*9);goalCm=(whole*10+tenths)/10; }
  const marginX=Math.max(140,goalCm*PX_PER_CM+90), marginY=Math.max(110,goalCm*PX_PER_CM+85);
  goal={x:clamp(b.left+marginX+Math.random()*Math.max(30,(b.right-b.left)-2*marginX),b.left+marginX,b.right-marginX), y:clamp(b.top+marginY+Math.random()*Math.max(30,(b.bottom-b.top)-2*marginY),b.top+marginY,b.bottom-marginY)};
  const startAng=Math.random()*Math.PI*2; const startDist=110+Math.random()*55;
  center={x:clamp(goal.x+Math.cos(startAng)*startDist,b.left+20,b.right-20), y:clamp(goal.y+Math.sin(startAng)*startDist,b.top+20,b.bottom-20)};
- radius=clamp(goalCm*PX_PER_CM*(0.62+Math.random()*0.5),MIN_RADIUS,MAX_RADIUS);
- if(Math.abs(radius-goalCm*PX_PER_CM)&lt;PX_PER_CM*.22) radius=clamp(goalCm*PX_PER_CM*.62,MIN_RADIUS,MAX_RADIUS);
+ radius=0; // Every new question starts with the points together.
  theta=-.95+Math.random()*1.1;}
 function resize(){const oldW=w,oldH=h;w=c.clientWidth;h=c.clientHeight;dpr=Math.min(devicePixelRatio||1,3);c.width=Math.round(w*dpr);c.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);if(!oldW){fitCenter();displayText();}else{center.x+=(w-oldW)/2;center.y+=(h-oldH)/2;goal.x+=(w-oldW)/2;goal.y+=(h-oldH)/2;}render();}
 new ResizeObserver(resize).observe(c);
@@ -569,7 +573,13 @@ function topHandle(){return joint();}
 function circleAt(p,r,fill,stroke=&#x27;#fff&#x27;,lineWidth=2){ctx.beginPath();ctx.arc(p.x,p.y,r,0,Math.PI*2);ctx.fillStyle=fill;ctx.fill();if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lineWidth;ctx.stroke();}}
 function strokeLine(a,b,color,width){ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap=&#x27;round&#x27;;ctx.stroke();}
 function backdrop(){ctx.fillStyle=&#x27;#f7faff&#x27;;ctx.fillRect(0,0,w,h);ctx.strokeStyle=&#x27;#e7edf5&#x27;;ctx.lineWidth=1;const step=28;for(let x=14;x&lt;w;x+=step){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}for(let y=8;y&lt;h;y+=step){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}}
-function ruler(){if(!(phase===&#x27;radius&#x27;||phase===&#x27;ready&#x27;||showRuler))return;const len=radius;ctx.save();ctx.translate(center.x,center.y);ctx.rotate(theta);ctx.fillStyle=&#x27;rgba(255,249,217,.98)&#x27;;ctx.strokeStyle=&#x27;#d2a948&#x27;;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(-8,14,len+16,40,7);ctx.fill();ctx.stroke();for(let mm=0;mm&lt;=Math.floor(radius/PX_PER_CM*10);mm++){const x=mm*PX_PER_CM/10, major=mm%10===0,mid=mm%5===0;ctx.beginPath();ctx.moveTo(x,15);ctx.lineTo(x,15+(major?21:mid?15:9));ctx.lineWidth=major?1.5:1;ctx.strokeStyle=&#x27;#664d21&#x27;;ctx.stroke();if(major){ctx.font=&#x27;bold 11px system-ui&#x27;;ctx.textAlign=&#x27;center&#x27;;ctx.textBaseline=&#x27;top&#x27;;ctx.fillStyle=&#x27;#634b20&#x27;;ctx.fillText(String(mm/10),x,37);}}ctx.restore();strokeLine(center,tipB(),&#x27;#f1ba3c&#x27;,2);}
+function ruler(){
+ const elapsed=performance.now()-radiusCorrectAt;
+ const fading=radiusCorrectAt&gt;0&amp;&amp;elapsed&lt;RULER_FADE_MS;
+ const visible=phase===&#x27;radius&#x27;||fading;
+ if(!visible)return;
+ const alpha=fading?Math.max(0,1-elapsed/RULER_FADE_MS):1;
+ const len=radius;ctx.save();ctx.globalAlpha=alpha;ctx.translate(center.x,center.y);ctx.rotate(theta);ctx.fillStyle=&#x27;rgba(255,249,217,.98)&#x27;;ctx.strokeStyle=&#x27;#d2a948&#x27;;ctx.lineWidth=1.5;ctx.beginPath();ctx.roundRect(-8,14,len+16,40,7);ctx.fill();ctx.stroke();for(let mm=0;mm&lt;=Math.floor(radius/PX_PER_CM*10);mm++){const x=mm*PX_PER_CM/10, major=mm%10===0,mid=mm%5===0;ctx.beginPath();ctx.moveTo(x,15);ctx.lineTo(x,15+(major?21:mid?15:9));ctx.lineWidth=major?1.5:1;ctx.strokeStyle=&#x27;#664d21&#x27;;ctx.stroke();if(major){ctx.font=&#x27;bold 11px system-ui&#x27;;ctx.textAlign=&#x27;center&#x27;;ctx.textBaseline=&#x27;top&#x27;;ctx.fillStyle=&#x27;#634b20&#x27;;ctx.fillText(String(mm/10),x,37);}}strokeLine(center,tipB(),&#x27;#f1ba3c&#x27;,2);ctx.restore();}
 function drawTarget(){const now=performance.now();let strength=0;if(phase===&#x27;place&#x27;) strength=Math.max(0,1-dist(center,goal)/160); else strength=1; const rate=800-710*strength; const flash=.15+.85*(Math.sin(now*2*Math.PI/rate)&gt;0?1:0); ctx.save();ctx.globalAlpha=flash;ctx.shadowColor=&#x27;#fc3555&#x27;;ctx.shadowBlur=14+22*strength;circleAt(goal,7,&#x27;#f03752&#x27;,&#x27;#fff&#x27;,2);ctx.restore(); if(phase===&#x27;place&#x27; &amp;&amp; strength&gt;.05){for(let i=0;i&lt;6;i++){const ang=i*Math.PI/3 + now*.004; const r1=12+7*strength, r2=r1+7+6*strength; ctx.strokeStyle=`rgba(237,54,93,${.22+.45*strength})`; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(goal.x+Math.cos(ang)*r1,goal.y+Math.sin(ang)*r1); ctx.lineTo(goal.x+Math.cos(ang)*r2,goal.y+Math.sin(ang)*r2); ctx.stroke();}}}
 function drawRadiusCue(){if(!(phase===&#x27;radius&#x27;||phase===&#x27;ready&#x27;)) return; const b=tipB(); const err=Math.abs(radius-goalCm*PX_PER_CM); const strength=Math.max(0,1-err/(PX_PER_CM*1.6)); const now=performance.now(); const pulse=.45+.55*(Math.sin(now*(.008+.02*strength))&gt;0?1:0); ctx.save(); ctx.strokeStyle=`rgba(27,164,108,${.25+.45*strength*pulse})`; ctx.lineWidth=2.2; ctx.setLineDash([5,6]); ctx.beginPath(); ctx.arc(b.x,b.y,22+2*pulse,0,Math.PI*2); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); if(phase===&#x27;radius&#x27; &amp;&amp; strength&gt;.05){ctx.save(); ctx.strokeStyle=`rgba(30,124,214,${.24+.5*strength})`; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(b.x,b.y,11+6*strength,0,Math.PI*2); ctx.stroke(); ctx.restore();}}
 function circleDraw(){if(!arcStrokes.length)return;ctx.save();ctx.beginPath();ctx.rect(0,0,w,h);ctx.clip();ctx.strokeStyle=&#x27;#148e65&#x27;;ctx.lineWidth=3.8;ctx.lineCap=&#x27;round&#x27;; for(const a of arcStrokes){ctx.beginPath();ctx.arc(a.x,a.y,a.r,a.from,a.to,a.to&lt;a.from);ctx.stroke();} ctx.restore();}
@@ -578,7 +588,7 @@ function render(){if(!w||!h)return;ctx.clearRect(0,0,w,h);backdrop();circleDraw(
 function drawConfetti(){for(const q of confetti){ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.angle);ctx.fillStyle=q.color;ctx.fillRect(-3,-4,6,8);ctx.restore();}}
 function addConfetti(){const colors=[&#x27;#ffc63d&#x27;,&#x27;#2580e8&#x27;,&#x27;#21bd89&#x27;,&#x27;#f36b89&#x27;,&#x27;#9f6adf&#x27;];confetti=Array.from({length:95},(_,i)=&gt;({x:w/2+(Math.random()-.5)*310,y:h*.28+Math.random()*65,vx:(Math.random()-.5)*220,vy:-90-Math.random()*210,angle:Math.random()*6.28,spin:(Math.random()-.5)*8,color:colors[i%colors.length]}));}
 function pointFromEvent(e){const r=c.getBoundingClientRect();return point(e.clientX-r.left,e.clientY-r.top);}
-function reset(){phase=&#x27;place&#x27;;gesture=null;arcStrokes=[];coveredAngles.fill(0);coveredCount=0;sweep=0;done=false;showRuler=false;celebrate.classList.remove(&#x27;show&#x27;);confetti=[];praiseUntil=0;fitCenter();displayText();render();}
+function reset(){phase=&#x27;place&#x27;;gesture=null;radiusCorrectAt=0;radiusPraise.classList.remove(&#x27;show&#x27;);arcStrokes=[];coveredAngles.fill(0);coveredCount=0;sweep=0;done=false;showRuler=false;celebrate.classList.remove(&#x27;show&#x27;);confetti=[];praiseUntil=0;fitCenter();displayText();render();}
 function angleOf(p){return Math.atan2(p.y-center.y,p.x-center.x);}
 function shortestDelta(a,b){return Math.atan2(Math.sin(a-b),Math.cos(a-b));}
 // Success requires that the pencil actually draws nearly every angle.
@@ -593,9 +603,9 @@ function markDrawnArc(from, delta){
 }
 function circleIsComplete(){return coveredCount===360;}
 function start(e){if(e.button!==undefined&amp;&amp;e.button!==0)return;e.preventDefault(); const p=pointFromEvent(e),a=center,b=tipB(),j=joint(); const nearA=dist(p,a)&lt;38, nearB=dist(p,b)&lt;40, nearJoint=dist(p,j)&lt;42; if(phase===&#x27;place&#x27; &amp;&amp; nearA){gesture={type:&#x27;move&#x27;,id:e.pointerId,last:p};} else if(phase===&#x27;radius&#x27; &amp;&amp; nearB){gesture={type:&#x27;radius&#x27;,id:e.pointerId};showRuler=true;} else if((phase===&#x27;ready&#x27;||phase===&#x27;draw&#x27;) &amp;&amp; nearJoint){gesture={type:&#x27;rotate&#x27;,id:e.pointerId,lastAngle:Math.atan2(p.y-goal.y,p.x-goal.x)}; phase=&#x27;draw&#x27;;} else return; c.setPointerCapture(e.pointerId); displayText(); render();}
-function move(e){if(!gesture||gesture.id!==e.pointerId)return; const p=pointFromEvent(e); e.preventDefault(); if(gesture.type===&#x27;move&#x27;){ const dx=p.x-gesture.last.x, dy=p.y-gesture.last.y; const b=bounds(); center.x=clamp(center.x+dx,b.left+20,b.right-20); center.y=clamp(center.y+dy,b.top+20,b.bottom-20); gesture.last=p; const d=dist(center,goal); const strength=Math.max(0,1-d/160); guidanceTone(strength,460); if(d&lt;=SNAP_CENTER){center={...goal}; phase=&#x27;radius&#x27;; gesture=null; lastToneAt=performance.now(); successTone();} } else if(gesture.type===&#x27;radius&#x27;){ radius=clamp(dist(p,center),MIN_RADIUS,MAX_RADIUS); theta=angleOf(p); const err=Math.abs(radius-goalCm*PX_PER_CM); const strength=Math.max(0,1-err/(PX_PER_CM*2)); guidanceTone(strength,520); if(err&lt;=SNAP_RADIUS){radius=goalCm*PX_PER_CM; phase=&#x27;ready&#x27;; gesture=null; showRuler=true; praiseUntil=performance.now()+1100; radiusPraise.classList.add(&#x27;show&#x27;); successTone();} } else if(gesture.type===&#x27;rotate&#x27;){ const newAngle=Math.atan2(p.y-goal.y,p.x-goal.x); const delta=shortestDelta(newAngle,gesture.lastAngle); if(Math.abs(delta)&gt;0.001 &amp;&amp; Math.abs(delta)&lt;1){ const oldTheta=theta; theta+=delta; arcStrokes.push({x:center.x,y:center.y,r:radius,from:oldTheta,to:theta}); markDrawnArc(oldTheta,delta); if(arcStrokes.length&gt;240) arcStrokes.shift(); sweep+=delta; if(circleIsComplete()){done=true;phase=&#x27;done&#x27;;gesture=null;showRuler=false;celebrate.classList.add(&#x27;show&#x27;);addConfetti();successTone();} } if(gesture) gesture.lastAngle=newAngle; } displayText(); render();}
+function move(e){if(!gesture||gesture.id!==e.pointerId)return; const p=pointFromEvent(e); e.preventDefault(); if(gesture.type===&#x27;move&#x27;){ const dx=p.x-gesture.last.x, dy=p.y-gesture.last.y; const b=bounds(); center.x=clamp(center.x+dx,b.left+20,b.right-20); center.y=clamp(center.y+dy,b.top+20,b.bottom-20); gesture.last=p; const d=dist(center,goal); const strength=Math.max(0,1-d/160); guidanceTone(strength,460); if(d&lt;=SNAP_CENTER){center={...goal}; phase=&#x27;radius&#x27;; gesture=null; lastToneAt=performance.now(); successTone();} } else if(gesture.type===&#x27;radius&#x27;){ radius=clamp(dist(p,center),MIN_RADIUS,MAX_RADIUS); theta=angleOf(p); const err=Math.abs(radius-goalCm*PX_PER_CM); const strength=Math.max(0,1-err/(PX_PER_CM*2)); guidanceTone(strength,520); if(err&lt;=SNAP_RADIUS){radius=goalCm*PX_PER_CM; phase=&#x27;ready&#x27;; gesture=null; showRuler=false; radiusCorrectAt=performance.now(); praiseUntil=performance.now()+1100; radiusPraise.classList.add(&#x27;show&#x27;); successTone();} } else if(gesture.type===&#x27;rotate&#x27;){ const newAngle=Math.atan2(p.y-goal.y,p.x-goal.x); const delta=shortestDelta(newAngle,gesture.lastAngle); if(Math.abs(delta)&gt;0.001 &amp;&amp; Math.abs(delta)&lt;1){ const oldTheta=theta; theta+=delta; arcStrokes.push({x:center.x,y:center.y,r:radius,from:oldTheta,to:theta}); markDrawnArc(oldTheta,delta); if(arcStrokes.length&gt;240) arcStrokes.shift(); sweep+=delta; if(circleIsComplete()){done=true;phase=&#x27;done&#x27;;gesture=null;showRuler=false;celebrate.classList.add(&#x27;show&#x27;);addConfetti();successTone();} } if(gesture) gesture.lastAngle=newAngle; } displayText(); render();}
 function stop(e){if(gesture&amp;&amp;gesture.id===e.pointerId){gesture=null; if(phase===&#x27;radius&#x27;) showRuler=false; displayText(); render();}}
-function tick(t){const dt=Math.min(.05,(t-lastT)/1000); lastT=t; if(performance.now()&gt;praiseUntil) radiusPraise.classList.remove(&#x27;show&#x27;); if(confetti.length){for(const q of confetti){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=380*dt;q.angle+=q.spin*dt;} confetti=confetti.filter(q=&gt;q.y&lt;h+50); render();} requestAnimationFrame(tick);}
+function tick(t){const dt=Math.min(.05,(t-lastT)/1000); lastT=t; if(performance.now()&gt;praiseUntil) radiusPraise.classList.remove(&#x27;show&#x27;); if(radiusCorrectAt &amp;&amp; t-radiusCorrectAt&lt;RULER_FADE_MS+40)render(); if(confetti.length){for(const q of confetti){q.x+=q.vx*dt;q.y+=q.vy*dt;q.vy+=380*dt;q.angle+=q.spin*dt;} confetti=confetti.filter(q=&gt;q.y&lt;h+50); render();} requestAnimationFrame(tick);}
 legLeftImg.addEventListener(&#x27;load&#x27;,render); legRightImg.addEventListener(&#x27;load&#x27;,render);
 c.addEventListener(&#x27;pointerdown&#x27;,start); c.addEventListener(&#x27;pointermove&#x27;,move); c.addEventListener(&#x27;pointerup&#x27;,stop); c.addEventListener(&#x27;pointercancel&#x27;,stop); window.addEventListener(&#x27;blur&#x27;,()=&gt;{gesture=null;showRuler=false;});
 $(&#x27;resetCompass&#x27;).addEventListener(&#x27;click&#x27;,reset);
@@ -608,6 +618,7 @@ $(&#x27;helpBackdrop&#x27;).addEventListener(&#x27;pointerdown&#x27;,e=&gt;{if(e
 displayText(); requestAnimationFrame(tick);
 })();
 &lt;/script&gt;
+&lt;script src=&quot;/projeler/analytics.js?v=20261114-auto&quot;&gt;&lt;/script&gt;
 &lt;/body&gt;
 &lt;/html&gt;"></iframe><button type="button" id="compassExit">← Dik ve paralel çizme</button></div>
 <script>
