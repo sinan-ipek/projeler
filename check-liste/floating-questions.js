@@ -1,4 +1,4 @@
-/* Check Liste v1.44.20 — Compact pale-yellow floating cards, click anywhere to expand/collapse, drag on header. */
+/* Check Liste v1.44.21 — Content-fitting near-square windows; German/Turkish panels stay together. */
 (function(){
 'use strict';
 const app=document.querySelector('.app'),main=document.querySelector('.main');
@@ -8,7 +8,8 @@ const desktop=()=>matchMedia('(min-width:901px)').matches;
 const lessonId=new URLSearchParams(location.search).get('set')||window.CHECKLIST_PACK?.id||'default';
 // New layout generation: retire stale saved vertical positions from v1.
 // New arrangement generation: old saved offsets must not force a second row.
-const store='check-liste-floating-v3:'+lessonId;
+// v4 deliberately retires independent positions: German and Turkish form one attached pair.
+const store='check-liste-floating-v4:'+lessonId;
 let saved={};try{saved=JSON.parse(localStorage.getItem(store)||'{}')||{}}catch(_){}
 const css=[
 'body.floating-questions-mode{background:#fff}',
@@ -20,19 +21,20 @@ const css=[
 'body.floating-questions-mode .main{position:absolute!important;z-index:15!important;left:var(--fl-left,120px)!important;top:var(--fl-top,85px)!important;width:var(--fl-width,calc(100% - 120px))!important;height:var(--fl-height,calc(100% - 85px))!important;min-width:0!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important;pointer-events:none!important;background:transparent!important}',
 'body.floating-questions-mode .main>.card{display:block!important;position:static!important;margin:0!important;padding:0!important;max-width:none!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:transparent!important;pointer-events:none!important}',
 'body.floating-questions-mode .question-id{position:absolute!important;top:9px!important;left:14px!important;z-index:20!important;margin:0!important;max-width:min(23%,190px)!important;min-width:100px!important;overflow-wrap:anywhere;pointer-events:auto!important;font-size:12px!important}',
-'body.floating-questions-mode .floating-question{position:absolute;z-index:21;width:min(300px,calc(100% - 24px));min-width:130px;max-width:calc(100% - 16px);display:flex;flex-direction:column;overflow:hidden;border:1px solid #e8db9c;border-radius:9px;background:#fffde9;box-shadow:0 5px 13px #8d7e3520;pointer-events:auto!important;cursor:pointer}',
+'body.floating-questions-mode .floating-question{position:absolute;z-index:21;width:min(300px,calc(100% - 24px));min-width:130px;max-width:calc(100% - 16px);display:flex;flex-direction:column;overflow:visible;border:1px solid #e8db9c;border-radius:9px;background:#fffde9;box-shadow:0 5px 13px #8d7e3520;pointer-events:auto!important;cursor:pointer}',
 'body.floating-questions-mode .floating-question[hidden]{display:none!important}',
 'body.floating-questions-mode .floating-question-bar{display:flex;align-items:center;justify-content:flex-start;min-height:23px;padding:3px 8px;gap:4px;background:#fff9ce;border-bottom:1px solid #eee3af;cursor:grab;user-select:none;touch-action:none}',
 'body.floating-questions-mode .floating-question.dragging .floating-question-bar{cursor:grabbing}',
 'body.floating-questions-mode .floating-question-bar:focus-visible{outline:2px solid #5c9972;outline-offset:-2px}',
 'body.floating-questions-mode .floating-question-label{font:700 11px/1.3 system-ui,sans-serif;color:#645a34;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}',
 'body.floating-questions-mode .floating-question-toggle{display:none!important}',
-'body.floating-questions-mode .floating-question-body{overflow:auto;overscroll-behavior:contain;max-height:22dvh;min-height:0}',
+'body.floating-questions-mode .floating-question-body{overflow:visible!important;max-height:none!important;min-height:0;flex:0 0 auto}',
 'body.floating-questions-mode .floating-question.minimized .floating-question-body{display:none!important}',
 'body.floating-questions-mode .floating-question.minimized .floating-question-bar{border-bottom:0}',
-'body.floating-questions-mode .floating-question .question-language-card{border:0!important;box-shadow:none!important;border-radius:0!important;background:#fffde9!important;padding:9px 11px!important;font-size:17px!important;line-height:1.55!important;max-height:none!important;margin:0!important;white-space:pre-wrap;overflow-wrap:anywhere}',
+'body.floating-questions-mode .floating-question .question-language-card{border:0!important;box-shadow:none!important;border-radius:0!important;background:#fffde9!important;padding:9px 11px!important;font-size:var(--question-font,17px)!important;line-height:1.48!important;max-height:none!important;margin:0!important;white-space:pre-wrap;overflow-wrap:anywhere}',
 'body.floating-questions-mode .floating-question .question-language-card .katex{font-size:1em}',
 'body.floating-questions-mode .floating-question .question-image-card{padding:8px!important;border:0!important;border-radius:0!important;box-shadow:none!important;background:#fffde9!important}',
+'body.floating-questions-mode .floating-question:not(.minimized) .floating-question-body{height:auto!important;max-height:none!important}',
 'body.floating-questions-mode .floating-question #figure.source{max-height:36vh!important}',
 'body.floating-questions-mode .main .answer-inline{position:absolute!important;left:14px!important;bottom:79px!important;z-index:20!important;padding:0!important;margin:0!important;pointer-events:auto!important}',
 'body.floating-questions-mode .main .actions{position:absolute!important;bottom:14px!important;left:14px!important;z-index:20!important;max-width:calc(100% - 28px)!important;width:360px!important;display:flex!important;align-items:center!important;flex-wrap:wrap!important;gap:8px!important;border:1px solid #e1e9e1;border-radius:11px;padding:8px!important;margin:0!important;background:#fffc;backdrop-filter:blur(4px);pointer-events:auto!important}',
@@ -49,7 +51,7 @@ const css=[
 'body.floating-questions-mode .floating-question-label{font:700 12px system-ui;color:#645a34}',
 'body.floating-questions-mode .floating-question-toggle{padding:4px 10px;background:#fff;border:1px solid #d2e0d4;border-radius:7px}',
 'body.floating-questions-mode .floating-question.minimized .floating-question-body{display:none!important}',
-'body.floating-questions-mode .floating-question .question-language-card{border:0!important;box-shadow:none!important;background:#fffde9!important;font-size:17px!important;line-height:1.55!important;padding:12px!important}',
+'body.floating-questions-mode .floating-question .question-language-card{border:0!important;box-shadow:none!important;background:#fffde9!important;font-size:var(--question-font,17px)!important;line-height:1.5!important;padding:12px!important}',
 'body.floating-questions-mode .floating-question .question-image-card{border:0!important;box-shadow:none!important}',
 'body.floating-questions-mode .main .actions{margin-top:5px!important}',
 'body.floating-questions-mode .boardpanel{height:75vh;min-height:440px}',
@@ -79,6 +81,7 @@ function panelFor(id,label,key){
  };
  const toggle=()=>{
   wrap.classList.toggle('minimized');
+  wrap.style.removeProperty('--question-font');
   saved[key]={...stateFor(key),minimized:wrap.classList.contains('minimized')};
   refresh();persist();queue();
  };
@@ -96,8 +99,18 @@ function panelFor(id,label,key){
  wrap.addEventListener('pointerdown',()=>{wrap.style.zIndex=String(++z)},{passive:true});
  let drag=null;
  const move=(x,y)=>{
-  wrap.style.left=clamp(x,8,Math.max(8,main.clientWidth-wrap.offsetWidth-8))+'px';
-  wrap.style.top=clamp(y,8,Math.max(8,main.clientHeight-wrap.offsetHeight-8))+'px';
+  if(key==='german'||key==='turkish'){
+   const first=panels.german?.wrap;
+   const offset=key==='turkish'&&first?first.offsetWidth+3:0;
+   const groupWidth=(panels.german?.wrap.offsetWidth||0)+(panels.turkish?.wrap.offsetWidth||0)+3;
+   const anchorX=clamp(x-offset,8,Math.max(8,main.clientWidth-groupWidth-8));
+   const anchorY=clamp(y,8,Math.max(8,main.clientHeight-Math.max(panels.german?.wrap.offsetHeight||0,panels.turkish?.wrap.offsetHeight||0)-8));
+   if(panels.german){panels.german.wrap.style.left=anchorX+'px';panels.german.wrap.style.top=anchorY+'px'}
+   if(panels.turkish){panels.turkish.wrap.style.left=(anchorX+(panels.german?.wrap.offsetWidth||0)+3)+'px';panels.turkish.wrap.style.top=anchorY+'px'}
+  }else{
+   wrap.style.left=clamp(x,8,Math.max(8,main.clientWidth-wrap.offsetWidth-8))+'px';
+   wrap.style.top=clamp(y,8,Math.max(8,main.clientHeight-wrap.offsetHeight-8))+'px';
+  }
  };
  bar.addEventListener('pointerdown',e=>{
   if(!desktop()||e.button!==0)return;
@@ -118,7 +131,10 @@ function panelFor(id,label,key){
   drag=null;wrap.classList.remove('dragging');
   if(moved){
    panel.moved=true;
-   saved[key]={...stateFor(key),x:parseFloat(wrap.style.left),y:parseFloat(wrap.style.top)};
+   if(key==='german'||key==='turkish'){
+    const first=panels.german?.wrap;
+    if(first)saved.group={x:parseFloat(first.style.left),y:parseFloat(first.style.top)};
+   }else saved[key]={...stateFor(key),x:parseFloat(wrap.style.left),y:parseFloat(wrap.style.top)};
    persist();
    suppressClickUntil=performance.now()+320;
   }
@@ -130,7 +146,12 @@ function panelFor(id,label,key){
   e.preventDefault();const n=e.shiftKey?32:10;
   move((parseFloat(wrap.style.left)||8)+(e.key==='ArrowLeft'?-n:e.key==='ArrowRight'?n:0),
        (parseFloat(wrap.style.top)||8)+(e.key==='ArrowUp'?-n:e.key==='ArrowDown'?n:0));
-  panel.moved=true;saved[key]={...stateFor(key),x:parseFloat(wrap.style.left),y:parseFloat(wrap.style.top)};persist();
+  panel.moved=true;
+  if(key==='german'||key==='turkish'){
+   const first=panels.german?.wrap;
+   if(first)saved.group={x:parseFloat(first.style.left),y:parseFloat(first.style.top)};
+  }else saved[key]={...stateFor(key),x:parseFloat(wrap.style.left),y:parseFloat(wrap.style.top)};
+  persist();
  });
  panels[key]=panel;return panel;
 }
@@ -151,33 +172,96 @@ function geometry(){
  main.style.setProperty('--fl-width',a.width+'px');
  main.style.setProperty('--fl-height',a.height+'px');
 }
+/* Content-aware card sizing.
+ * The body has no inner scrollbar. Measure real rendered height at candidate
+ * widths, prefer a square footprint, and only reduce font size for unusually
+ * long text that otherwise exceeds the visible drawing surface.
+ */
+function fitPanel(panel,budget,maxHeight){
+ const el=panel.wrap;
+ const collapsed=el.classList.contains('minimized');
+ if(collapsed){el.style.width=Math.max(128,Math.min(190,budget))+'px';return}
+ const isImage=panel.key==='picture';
+ const minWidth=Math.min(budget,isImage?190:175);
+ const maxWidth=Math.max(minWidth,Math.min(budget,isImage?500:610));
+ const steps=10;
+ let best={score:Infinity,width:maxWidth,size:17};
+ function testWidth(width,size){
+  el.style.width=width+'px';
+  el.style.setProperty('--question-font',size+'px');
+  // Height is measured after layout so math, lists, and figures are included.
+  const realHeight=Math.ceil(el.getBoundingClientRect().height);
+  const penalty=realHeight>maxHeight?(realHeight-maxHeight)*7:0;
+  const ratio=Math.abs(Math.log(Math.max(1,realHeight)/Math.max(1,width)));
+  const score=ratio*150+penalty+Math.max(0,realHeight-width)*.12;
+  if(score<best.score)best={score,width,size};
+  return realHeight;
+ }
+ for(let step=0;step<=steps;step++){
+  const width=Math.round(minWidth+(maxWidth-minWidth)*step/steps);
+  testWidth(width,17);
+ }
+ el.style.width=best.width+'px';
+ el.style.setProperty('--question-font',best.size+'px');
+ if(el.getBoundingClientRect().height>maxHeight&&!isImage){
+  // Readability takes priority; use only as much reduction as necessary.
+  for(const size of [16,15,14,13,12,11,10,9]){
+   for(let step=0;step<=steps;step++){
+    const width=Math.round(minWidth+(maxWidth-minWidth)*step/steps);
+    testWidth(width,size);
+   }
+   if(best.score<150&&el.getBoundingClientRect().height<=maxHeight)break;
+  }
+ }
+ el.style.width=best.width+'px';
+ el.style.setProperty('--question-font',best.size+'px');
+}
 function layout(){
- geometry();if(!desktop())return;
+ geometry();
+ if(!desktop())return;
  const german=panels.german,turkish=panels.turkish,picture=panels.picture;
  if(!german||!turkish)return;
- // Single TOP row: question number -> German -> Turkish -> optional figure.
- // Position cards after the ACTUAL width of the changing question-number badge.
- const gap=9,top=9,left=14;
  const qid=document.getElementById('qid');
- const idWidth=qid?Math.ceil(qid.getBoundingClientRect().width):140;
- const visible=['german','turkish','picture'].filter(key=>panels[key]&&!panels[key].wrap.hidden);
- const firstX=left+idWidth+gap;
- const usable=Math.max(1,main.clientWidth-firstX-left-gap*Math.max(0,visible.length-1));
- const width=Math.min(260,Math.max(130,Math.floor(usable/Math.max(1,visible.length))));
- for(const key of visible)panels[key].wrap.style.width=width+'px';
- let cursorX=firstX;
- const defaults={};
- for(const key of visible){
-  defaults[key]={x:cursorX,y:top};
-  cursorX+=panels[key].wrap.offsetWidth+gap;
+ const left=14,top=9,gap=3;
+ const firstX=left+(qid?Math.ceil(qid.getBoundingClientRect().width):140)+9;
+ const available=Math.max(300,main.clientWidth-firstX-left);
+ const figureVisible=picture&&!picture.wrap.hidden;
+ const pictureCollapsed=figureVisible&&picture.wrap.classList.contains('minimized');
+ const figureReserve=figureVisible?(pictureCollapsed?160:Math.min(350,available*.32))+9:0;
+ const pairWidth=Math.max(280,available-figureReserve);
+ const deOpen=!german.wrap.classList.contains('minimized');
+ const trOpen=!turkish.wrap.classList.contains('minimized');
+ const deBudget=deOpen?Math.max(175,pairWidth-(trOpen?pairWidth*.43:160)-gap):175;
+ const trBudget=trOpen?Math.max(175,pairWidth-(deOpen?pairWidth*.43:160)-gap):175;
+ const heightBudget=Math.max(170,main.clientHeight-top-15);
+ fitPanel(german,Math.min(610,deBudget),heightBudget);
+ fitPanel(turkish,Math.min(610,trBudget),heightBudget);
+ // If both are expanded, keep the total width bounded while preserving both.
+ const actualPairWidth=german.wrap.offsetWidth+turkish.wrap.offsetWidth+gap;
+ if(actualPairWidth>pairWidth){
+  const factor=(pairWidth-gap)/Math.max(1,actualPairWidth-gap);
+  fitPanel(german,Math.max(145,german.wrap.offsetWidth*factor),heightBudget);
+  fitPanel(turkish,Math.max(145,turkish.wrap.offsetWidth*factor),heightBudget);
  }
- for(const [key,p]of Object.entries(panels)){
-  if(p.wrap.hidden)continue;
-  const pref=p.moved?stateFor(key):defaults[key];
-  const px=Number.isFinite(Number(pref.x))?Number(pref.x):left;
-  const py=Number.isFinite(Number(pref.y))?Number(pref.y):top;
-  p.wrap.style.left=clamp(px,8,Math.max(8,main.clientWidth-p.wrap.offsetWidth-8))+'px';
-  p.wrap.style.top=clamp(py,8,Math.max(8,main.clientHeight-p.wrap.offsetHeight-8))+'px';
+ let anchorX=firstX,anchorY=top;
+ if(saved.group&&Number.isFinite(saved.group.x)&&Number.isFinite(saved.group.y)){
+  anchorX=saved.group.x;anchorY=saved.group.y;
+ }
+ const fullPair=german.wrap.offsetWidth+turkish.wrap.offsetWidth+gap;
+ anchorX=clamp(anchorX,8,Math.max(8,main.clientWidth-fullPair-8));
+ anchorY=clamp(anchorY,8,Math.max(8,main.clientHeight-Math.max(german.wrap.offsetHeight,turkish.wrap.offsetHeight)-8));
+ german.wrap.style.left=anchorX+'px';
+ turkish.wrap.style.left=(anchorX+german.wrap.offsetWidth+gap)+'px';
+ german.wrap.style.top=anchorY+'px';
+ turkish.wrap.style.top=anchorY+'px';
+ if(figureVisible){
+  const pictureWidth=Math.max(150,Math.min(360,main.clientWidth-(anchorX+fullPair)-13));
+  fitPanel(picture,pictureWidth,heightBudget);
+  const requested=saved.picture;
+  const imageX=requested&&Number.isFinite(requested.x)?requested.x:anchorX+fullPair+9;
+  const imageY=requested&&Number.isFinite(requested.y)?requested.y:top;
+  picture.wrap.style.left=clamp(imageX,8,Math.max(8,main.clientWidth-picture.wrap.offsetWidth-8))+'px';
+  picture.wrap.style.top=clamp(imageY,8,Math.max(8,main.clientHeight-picture.wrap.offsetHeight-8))+'px';
  }
 }
 function queue(){
