@@ -1,4 +1,4 @@
-/* Check Liste v1.44.34 — Tek ortak ders yükleyicisi.
+/* Check Liste v1.44.35 — Tek ortak ders yükleyicisi.
    Yalnızca ders veri kaynağı değişir: aynı HTML, çizim motoru ve PDF oluşturucu. */
 (function(){
  'use strict';
