@@ -1183,7 +1183,8 @@ function finish(e,cancel=false){
    // A short tap must never create a dot. Long stationary pen/touch does.
    const item=preview||(holding.longDotReady?
     {kind:'dot',pts:[{...holding.pts[0]}]}:
-    holding.pts.length>1?{kind:'ink',pts:holding.pts}:null);
+    holding.pts.length>1&&holding.pts.slice(1).reduce((sum,p,i)=>sum+length(holding.pts[i],p),0)>=5/Math.max(zoom,.1)?
+    {kind:'ink',pts:holding.pts}:null);
    if(item){
     objects.push({...item,color:holding.color,strokeStyle:holding.strokeStyle});
     latestInkIndex=item.kind==='ink'?objects.length-1:-1;
@@ -1284,7 +1285,8 @@ area.addEventListener('pointerdown',e=>{
  if(e.button!==0&&e.button!==2)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);
  activePointers.set(e.pointerId,eventScreen(e));let p=point(e);
  if(e.button===2){
-  const target=tool==='pen'&&!holding?eligibleInkIndex(p):-1;
+  const touched=tool==='pen'&&!holding?hit(p):-1;
+  const target=touched>=0&&objects[touched]?.kind==='ink'?touched:-1;
   if(target>=0){
    drag={kind:'right-pending',target,
     startScreen:eventScreen(e),startWorld:{...p},pointerId:e.pointerId};
