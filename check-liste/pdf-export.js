@@ -141,8 +141,9 @@ async function drawSolutionBoard(objects){
  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
  for(const o of paths)for(const p of o.pts){
   if(!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;
-  minX=Math.min(minX,p.x);minY=Math.min(minY,p.y);
-  maxX=Math.max(maxX,p.x);maxY=Math.max(maxY,p.y);
+  const radius=o.kind==='dot'&&Number.isFinite(o.radius)?Math.max(1,o.radius):0;
+  minX=Math.min(minX,p.x-radius);minY=Math.min(minY,p.y-radius);
+  maxX=Math.max(maxX,p.x+radius);maxY=Math.max(maxY,p.y+radius);
  }
  if(!Number.isFinite(minX)){y+=height+20;return}
  const bw=Math.max(10,maxX-minX),bh=Math.max(10,maxY-minY);
@@ -178,7 +179,8 @@ async function drawSolutionBoard(objects){
   const first=px(valid[0]);
   ctx.moveTo(first.x,first.y);
   if(valid.length===1){
-   ctx.arc(first.x,first.y,ctx.lineWidth/2,0,Math.PI*2);
+   const radius=Number.isFinite(o.radius)?Math.max(.5,o.radius*scale):ctx.lineWidth/2;
+   ctx.arc(first.x,first.y,radius,0,Math.PI*2);
    ctx.fillStyle=inkColor;ctx.fill();
   }else{
    if(o.kind==='ink'&&valid.length>2){
