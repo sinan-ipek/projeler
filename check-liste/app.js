@@ -452,17 +452,31 @@ for(const b of document.querySelectorAll('[data-stroke-style]')){
 syncBrushControls();
 const RIGHT_FORCE_MS=700,RIGHT_MOVE_TOLERANCE=6;
 const LONG_DOT_MS=650,LONG_DOT_TOLERANCE=7;
-// v1.44.27: a left click or stylus tap creates a dot; holding grows it.
-const PRESS_DOT_MOVE_PX=7, PRESS_DOT_INITIAL_PX=3, PRESS_DOT_GROW_PX_PER_SECOND=8;
-let dotGrowthFrame=0;
-function growingDotRadius(startedAt){
- const seconds=Math.max(0,(performance.now()-startedAt)/1000);
- return (PRESS_DOT_INITIAL_PX+PRESS_DOT_GROW_PX_PER_SECOND*seconds)/Math.max(zoom,.001);
+// v1.44.29: initial dot radius halved; Shift = smooth, otherwise stepped growth.
+const PRESS_DOT_MOVE_PX=7, PRESS_DOT_INITIAL_PX=1.5, PRESS_DOT_GROW_PX_PER_SECOND=8;
+const PRESS_DOT_STEP_MS=320;
+let dotGrowthFrame=0,dotShiftHeld=false;
+function growingDotRadius(dot){return Math.max(.5,dot.radiusPx)/Math.max(zoom,.001)}
+function advanceDotGrowth(dot,now=performance.now()){
+ if(!dot)return;
+ const elapsed=Math.max(0,now-dot.lastGrowthAt);
+ dot.lastGrowthAt=now;
+ if(dotShiftHeld){
+  dot.radiusPx+=elapsed*PRESS_DOT_GROW_PX_PER_SECOND/1000;
+ }else{
+  dot.stepElapsedMs+=elapsed;
+  const steps=Math.floor(dot.stepElapsedMs/PRESS_DOT_STEP_MS);
+  if(steps>0){
+   dot.radiusPx+=steps*PRESS_DOT_STEP_MS*PRESS_DOT_GROW_PX_PER_SECOND/1000;
+   dot.stepElapsedMs-=steps*PRESS_DOT_STEP_MS;
+  }
+ }
 }
 function stopDotGrowth(){if(dotGrowthFrame){cancelAnimationFrame(dotGrowthFrame);dotGrowthFrame=0}}
 function tickDotGrowth(){
  dotGrowthFrame=0;
  if(!holding?.pressDot)return;
+ advanceDotGrowth(holding.pressDot);
  repaint();
  dotGrowthFrame=requestAnimationFrame(tickDotGrowth);
 }
@@ -926,7 +940,7 @@ function repaint(){
   lineObj(o,false);
  });
  if(holding){
-  const activeDot=holding.pressDot&&!preview?{kind:'dot',pts:[holding.pts[0]],radius:growingDotRadius(holding.pressDot.startedAt),color:holding.color,strokeStyle:holding.strokeStyle}:null;
+  const activeDot=holding.pressDot&&!preview?{kind:'dot',pts:[holding.pts[0]],radius:growingDotRadius(holding.pressDot),color:holding.color,strokeStyle:holding.strokeStyle}:null;
   lineObj(preview||activeDot||{pts:holding.pts,color:holding.color,strokeStyle:holding.strokeStyle},!!preview);
  }
  if(drag?.kind==='forced')lineObj(drag.preview,true);
@@ -1175,6 +1189,7 @@ function armRightForce(down){
  },RIGHT_FORCE_MS);
 }
 function finish(e,cancel=false){
+ if(holding?.pressDot)advanceDotGrowth(holding.pressDot);
  cancelRightForce();cancelLongDot();stopDotGrowth();
  if(!drag&&!holding)return;
  if(drag){
@@ -1205,7 +1220,7 @@ function finish(e,cancel=false){
    // Mouse/stylus/touch: a short tap makes a dot; holding increases its radius.
    // Moving beyond tolerance converts the gesture to ordinary ink.
    const item=preview||(holding.pressDot?
-    {kind:'dot',pts:[{...holding.pts[0]}],radius:growingDotRadius(holding.pressDot.startedAt)}:
+    {kind:'dot',pts:[{...holding.pts[0]}],radius:growingDotRadius(holding.pressDot)}:
     holding.longDotReady?
     {kind:'dot',pts:[{...holding.pts[0]}]}:
     holding.pts.length>1&&holding.pts.slice(1).reduce((sum,p,i)=>sum+length(holding.pts[i],p),0)>=5/Math.max(zoom,.1)?
@@ -1345,7 +1360,9 @@ area.addEventListener('pointerdown',e=>{
  selected=[];holding={pts:[p],...brushSnapshot(),longDotReady:false};preview=null;shapeLock=null;drag=null;
  // Mouse, stylus and touch share the same tap/hold behavior in pen mode.
  // Existing strokes do not block a new dot: pen mode intentionally allows overlap.
- holding.pressDot={startedAt:performance.now(),startScreen:eventScreen(e)};
+ const now=performance.now();
+ dotShiftHeld=!!e.shiftKey;
+ holding.pressDot={startScreen:eventScreen(e),radiusPx:PRESS_DOT_INITIAL_PX,lastGrowthAt:now,stepElapsedMs:0};
  stopDotGrowth();
  dotGrowthFrame=requestAnimationFrame(tickDotGrowth);
  repaint();
@@ -1419,13 +1436,21 @@ function setTool(v){
  repaint();
 }
 $('clear').onclick=()=>{clearPending();cancelRightForce();cancelLongDot();stopDotGrowth();latestInkIndex=-1;objects=[];selected=[];holding=null;preview=null;shapeLock=null;drag=null;pan={x:0,y:0};zoom=1;updateZoomUI();saveBoard();repaint()};
-// Shift affects a held resize immediately, even without a pointer movement.
+// Shift affects both the dot-growth mode and a held resize immediately.
 document.addEventListener('keydown',e=>{
+ if(e.key==='Shift'){
+  if(holding?.pressDot)advanceDotGrowth(holding.pressDot);
+  dotShiftHeld=true;
+ }
  if(e.key==='Shift'&&drag?.kind==='handle'&&drag.handle.kind!=='rot'){
   stretchSelected(drag,drag.last||drag.start,true);repaint();
  }
 });
 document.addEventListener('keyup',e=>{
+ if(e.key==='Shift'){
+  if(holding?.pressDot)advanceDotGrowth(holding.pressDot);
+  dotShiftHeld=false;
+ }
  if(e.key==='Shift'&&drag?.kind==='handle'&&drag.handle.kind!=='rot'){
   stretchSelected(drag,drag.last||drag.start,false);repaint();
  }
