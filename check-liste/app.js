@@ -1321,10 +1321,36 @@ zoomFit.addEventListener('click',()=>{
 });
 updateZoomUI();
 
+/* v1.44.30 — Persistent eraser cursor.
+ * The native 'cell' pointer can disappear while the captured pointer is
+ * actively erasing. A non-interactive DOM ring stays visible during dragging.
+ */
+const eraserCursor=document.createElement('div');
+eraserCursor.setAttribute('aria-hidden','true');
+eraserCursor.className='check-eraser-cursor';
+eraserCursor.style.cssText='position:absolute;left:0;top:0;width:24px;height:24px;box-sizing:border-box;border:2px solid #d84a40;border-radius:50%;background:#fff7;box-shadow:0 0 0 1px #fff,0 1px 5px #0004;pointer-events:none;z-index:12;display:none;transform:translate(-50%,-50%);will-change:transform;';
+area.appendChild(eraserCursor);
+let eraserPointerInside=false,eraserPointerPosition=null;
+function updateEraserCursor(e){
+ if(tool!=='eraser'){eraserCursor.style.display='none';return}
+ if(e){
+  const r=area.getBoundingClientRect();
+  eraserPointerPosition={x:e.clientX-r.left,y:e.clientY-r.top};
+  eraserPointerInside=eraserPointerPosition.x>=0&&eraserPointerPosition.y>=0&&
+   eraserPointerPosition.x<=r.width&&eraserPointerPosition.y<=r.height;
+ }
+ const visible=(eraserPointerInside||drag?.kind==='erase')&&eraserPointerPosition;
+ eraserCursor.style.display=visible?'block':'none';
+ if(visible)eraserCursor.style.transform='translate('+eraserPointerPosition.x+'px,'+eraserPointerPosition.y+'px) translate(-50%,-50%)';
+}
+area.addEventListener('pointerenter',e=>updateEraserCursor(e));
+area.addEventListener('pointerleave',()=>{eraserPointerInside=false;updateEraserCursor()});
+
 area.addEventListener('contextmenu',e=>e.preventDefault());
 area.addEventListener('pointerdown',e=>{
  if(e.button!==0&&e.button!==2)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);
  activePointers.set(e.pointerId,eventScreen(e));let p=point(e);
+ updateEraserCursor(e);
  if(e.button===2){
   const touched=tool==='pen'&&!holding?hit(p):-1;
   const target=touched>=0&&objects[touched]?.kind==='ink'?touched:-1;
@@ -1369,6 +1395,7 @@ area.addEventListener('pointerdown',e=>{
 });
 area.addEventListener('pointermove',e=>{
  let cur=eventScreen(e);if(activePointers.has(e.pointerId))activePointers.set(e.pointerId,cur);
+ updateEraserCursor(e);
  if(!canvas.hasPointerCapture(e.pointerId))return;
  const p=point(e);
  if(drag?.kind==='right-pending'||drag?.kind==='dot-pending'){
@@ -1416,9 +1443,9 @@ area.addEventListener('pointermove',e=>{
  if(preview){previewResize(p);repaint();return}
  holding.pts.push(p);armHold();repaint();
 });
-area.addEventListener('pointerup',e=>{activePointers.delete(e.pointerId);finish(e)});
-area.addEventListener('pointercancel',e=>{activePointers.delete(e.pointerId);finish(e,true)});
-area.addEventListener('lostpointercapture',e=>{if(drag||holding)finish(e,true)});
+area.addEventListener('pointerup',e=>{activePointers.delete(e.pointerId);finish(e);updateEraserCursor(e)});
+area.addEventListener('pointercancel',e=>{activePointers.delete(e.pointerId);finish(e,true);eraserPointerInside=false;updateEraserCursor()});
+area.addEventListener('lostpointercapture',e=>{if(drag||holding)finish(e,true);updateEraserCursor(e)});
 $('pen').onclick=()=>setTool('pen');
 $('selectTool').onclick=()=>setTool('select');
 $('eraser').onclick=()=>setTool('eraser');
@@ -1433,6 +1460,7 @@ function setTool(v){
  area.classList.toggle('eraser',v==='eraser');
  area.classList.toggle('pen',v==='pen');
  area.classList.toggle('select',v==='select');
+ updateEraserCursor();
  repaint();
 }
 $('clear').onclick=()=>{clearPending();cancelRightForce();cancelLongDot();stopDotGrowth();latestInkIndex=-1;objects=[];selected=[];holding=null;preview=null;shapeLock=null;drag=null;pan={x:0,y:0};zoom=1;updateZoomUI();saveBoard();repaint()};
