@@ -460,44 +460,9 @@ for(const b of document.querySelectorAll('[data-stroke-style]')){
 syncBrushControls();
 const RIGHT_FORCE_MS=700,RIGHT_MOVE_TOLERANCE=6;
 const LONG_DOT_MS=650,LONG_DOT_TOLERANCE=7;
-// v1.44.29: initial dot radius halved; Shift = smooth, otherwise stepped growth.
-const PRESS_DOT_MOVE_PX=7, PRESS_DOT_INITIAL_PX=1.5, PRESS_DOT_GROW_PX_PER_SECOND=8;
-const PRESS_DOT_STEP_MS=320;
-let dotGrowthFrame=0,dotGrowthTimer=null,dotShiftHeld=false;
-function growingDotRadius(dot){return Math.max(.5,dot.radiusPx)/Math.max(zoom,.001)}
-function advanceDotGrowth(dot,now=performance.now()){
- if(!dot)return;
- const elapsed=Math.max(0,now-dot.lastGrowthAt);
- dot.lastGrowthAt=now;
- if(dotShiftHeld){
-  dot.radiusPx+=elapsed*PRESS_DOT_GROW_PX_PER_SECOND/1000;
- }else{
-  dot.stepElapsedMs+=elapsed;
-  const steps=Math.floor(dot.stepElapsedMs/PRESS_DOT_STEP_MS);
-  if(steps>0){
-   dot.radiusPx+=steps*PRESS_DOT_STEP_MS*PRESS_DOT_GROW_PX_PER_SECOND/1000;
-   dot.stepElapsedMs-=steps*PRESS_DOT_STEP_MS;
-  }
- }
-}
-function stopDotGrowth(){
- if(dotGrowthFrame){cancelAnimationFrame(dotGrowthFrame);dotGrowthFrame=0}
- if(dotGrowthTimer!==null){clearTimeout(dotGrowthTimer);dotGrowthTimer=null}
-}
-function scheduleDotGrowth(){
- if(!holding?.pressDot)return;
- if(dotShiftHeld)dotGrowthFrame=requestAnimationFrame(tickDotGrowth);
- else dotGrowthTimer=setTimeout(tickDotGrowth,
-  Math.max(12,PRESS_DOT_STEP_MS-holding.pressDot.stepElapsedMs));
-}
-function tickDotGrowth(){
- dotGrowthFrame=0;dotGrowthTimer=null;
- if(!holding?.pressDot)return;
- const before=holding.pressDot.radiusPx;
- advanceDotGrowth(holding.pressDot);
- if(holding.pressDot.radiusPx!==before)repaint();
- scheduleDotGrowth();
-}
+// v1.44.32 — Constant-size tap dots. Resize a selected dot using handles.
+const PRESS_DOT_MOVE_PX=7, PRESS_DOT_INITIAL_PX=1.5;
+const dotRadius=()=>PRESS_DOT_INITIAL_PX/Math.max(zoom,.001);
 let longDotTimer=null;
 function cancelLongDot(){if(longDotTimer!==null){clearTimeout(longDotTimer);longDotTimer=null}}
 function makeDot(p,brush=brushSnapshot()){
@@ -543,7 +508,7 @@ function saveBoard({recordUndo=true}={}){
   return false;
  }
 }
-window.loadBoard=function(){stopDotGrowth();cancelRightForce();cancelLongDot();latestInkIndex=-1;holding=null;preview=null;shapeLock=null;drag=null;selected=[];clearTimeout(holdTimer);try{let v=JSON.parse(localStorage.getItem(boardKey())||'{}');objects=Array.isArray(v.objects)?v.objects:[];pan=v.pan||{x:0,y:0};zoom=Number.isFinite(v.zoom)?Math.max(.001,Math.min(4,v.zoom)):1}catch{objects=[];pan={x:0,y:0};zoom=1}undoHistory=[];savedObjectsSnapshot=objectSnapshot();updateZoomUI();repaint()};
+window.loadBoard=function(){cancelRightForce();cancelLongDot();latestInkIndex=-1;holding=null;preview=null;shapeLock=null;drag=null;selected=[];clearTimeout(holdTimer);try{let v=JSON.parse(localStorage.getItem(boardKey())||'{}');objects=Array.isArray(v.objects)?v.objects:[];pan=v.pan||{x:0,y:0};zoom=Number.isFinite(v.zoom)?Math.max(.001,Math.min(4,v.zoom)):1}catch{objects=[];pan={x:0,y:0};zoom=1}undoHistory=[];savedObjectsSnapshot=objectSnapshot();updateZoomUI();repaint()};
 /* v1.40.1 — Pano görseli: tek bir seçilebilir / taşınabilir / ölçeklenebilir nesne. */
 const boardImageCache=new Map();
 function imageForBoard(src){
@@ -912,7 +877,7 @@ function resize(){
  liveCanvas.width=Math.round(r.width*liveD);
  liveCanvas.height=Math.round(r.height*liveD);
  liveCanvas.style.width=r.width+'px';liveCanvas.style.height=r.height+'px';
- ctx.setTransform(d,0,0,d,0,0);repaint();
+ ctx.setTransform(d,0,0,d,0,0);repaint(true);
 }
 function lineObj(o,highlight=false,renderCtx=ctx){
  if(o.kind==='image'){paintBoardImage(o,highlight);return}
@@ -945,7 +910,18 @@ function lineObj(o,highlight=false,renderCtx=ctx){
  renderCtx.strokeStyle=color;renderCtx.setLineDash(dash);
  renderCtx.stroke();renderCtx.setLineDash([]);
 }
-function bboxAll(){if(!selected.length)return null;let p=selected.flatMap(i=>objects[i]?.pts||[]);return bounds({pts:p})}
+function bboxAll(){
+ if(!selected.length)return null;
+ let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
+ for(const i of selected){
+  const o=objects[i];if(!o)continue;
+  const b=bounds(o);
+  minX=Math.min(minX,b.x);minY=Math.min(minY,b.y);
+  maxX=Math.max(maxX,b.x+b.w);maxY=Math.max(maxY,b.y+b.h);
+ }
+ if(!Number.isFinite(minX))return null;
+ return{x:minX,y:minY,w:Math.max(1,maxX-minX),h:Math.max(1,maxY-minY)};
+}
 function handles(r){let x=r.x,y=r.y,w=r.w,h=r.h;return[{kind:'tl',x,y},{kind:'tr',x:x+w,y},{kind:'br',x:x+w,y:y+h},{kind:'bl',x,y:y+h},{kind:'rot',x:x+w/2,y:y-33/Math.max(zoom,.001)}]}
 function clearLiveInk(){
  if(liveCanvas.width&&liveCanvas.height){
@@ -961,7 +937,7 @@ function drawLiveInk(){
  liveCtx.setTransform(d,0,0,d,0,0);
  liveCtx.save();liveCtx.translate(pan.x,pan.y);liveCtx.scale(zoom,zoom);
  const dot=holding.pressDot&&!preview?{kind:'dot',pts:[holding.pts[0]],
-  radius:growingDotRadius(holding.pressDot),color:holding.color,strokeStyle:holding.strokeStyle}:null;
+  radius:holding.pressDot.radius,color:holding.color,strokeStyle:holding.strokeStyle}:null;
  lineObj(preview||dot||{pts:holding.pts,color:holding.color,strokeStyle:holding.strokeStyle},
   !!preview,liveCtx);
  liveCtx.restore();
@@ -969,9 +945,9 @@ function drawLiveInk(){
 function requestLiveInk(){
  if(!liveInkFrame)liveInkFrame=requestAnimationFrame(drawLiveInk);
 }
-function repaint(){
- // Live drawing never invalidates the static saved canvas.
- if(holding&&tool==='pen'&&!drag){requestLiveInk();return}
+function repaint(forceBase=false){
+ // While handwriting, redraw only the live overlay; old strokes stay cached.
+ if(!forceBase&&holding&&tool==='pen'&&!drag){requestLiveInk();return}
  if(liveInkFrame){cancelAnimationFrame(liveInkFrame);liveInkFrame=0}
  clearLiveInk();
  if(!canvas.width||!canvas.height)return;
@@ -1018,6 +994,7 @@ function repaint(){
   ctx.setLineDash([6,4]);ctx.strokeRect(x,y,w,h);ctx.setLineDash([]);
  }
  ctx.restore();
+ if(holding&&tool==='pen'&&!drag)requestLiveInk();
 }
 // A mark is selected only if its actual stroke touches the rectangle.
 function marqueeRect(a,b){return{x:Math.min(a.x,b.x),y:Math.min(a.y,b.y),w:Math.abs(a.x-b.x),h:Math.abs(a.y-b.y)}}
@@ -1070,7 +1047,7 @@ function beginHandleDrag(handle,p){
   kind:'handle',handle,start:{...p},last:{...p},opposite,
   originalCorner:{x:handle.x,y:handle.y},
   originalObjects:selected.map(i=>({
-   index:i,kind:objects[i].kind,
+   index:i,kind:objects[i].kind,radius:objects[i].radius,
    pts:objects[i].pts.map(pt=>({...pt}))
   }))
  };
@@ -1106,6 +1083,10 @@ function stretchSelected(drag,now,keepAspect=false){
   // Nonuniform scaling turns circles into ellipses. Keep the full editable
   // sampled path; PDF export and object hit-testing already use these points.
   obj.kind=source.kind;
+  if(source.kind==='dot'&&Number.isFinite(source.radius)){
+   // Dot remains circular even with nonuniform drag.
+   obj.radius=Math.max(.35,source.radius*Math.max(Math.abs(sx),Math.abs(sy)));
+  }
   if(Math.abs(sx-sy)>1e-5){
    if(source.kind==='circle')obj.kind='ellipse';
    if(source.kind==='arc')obj.kind='elliptic-arc';
@@ -1233,8 +1214,7 @@ function armRightForce(down){
  },RIGHT_FORCE_MS);
 }
 function finish(e,cancel=false){
- if(holding?.pressDot)advanceDotGrowth(holding.pressDot);
- cancelRightForce();cancelLongDot();stopDotGrowth();
+ cancelRightForce();cancelLongDot();
  if(!drag&&!holding)return;
  if(drag){
   if(drag.kind==='right-pending'||drag.kind==='dot-pending'){
@@ -1261,10 +1241,10 @@ function finish(e,cancel=false){
   clearPending();
   if(!cancel&&preview&&e&&shapeLock)previewResize(point(e));
   if(!cancel&&holding.pts.length){
-   // Mouse/stylus/touch: a short tap makes a dot; holding increases its radius.
-   // Moving beyond tolerance converts the gesture to ordinary ink.
+   // A tap creates a small fixed-size dot. Only selecting + resizing grows it.
+   // Movement beyond tolerance becomes ordinary handwriting.
    const item=preview||(holding.pressDot?
-    {kind:'dot',pts:[{...holding.pts[0]}],radius:growingDotRadius(holding.pressDot)}:
+    {kind:'dot',pts:[{...holding.pts[0]}],radius:holding.pressDot.radius}:
     holding.longDotReady?
     {kind:'dot',pts:[{...holding.pts[0]}]}:
     holding.pts.length>1&&holding.pts.slice(1).reduce((sum,p,i)=>sum+length(holding.pts[i],p),0)>=5/Math.max(zoom,.1)?
@@ -1430,13 +1410,9 @@ area.addEventListener('pointerdown',e=>{
  }
  // Pen mode starts a new stroke even directly on top of an existing one.
  selected=[];holding={pts:[p],...brushSnapshot(),longDotReady:false};preview=null;shapeLock=null;drag=null;
- // Mouse, stylus and touch share the same tap/hold behavior in pen mode.
- // Existing strokes do not block a new dot: pen mode intentionally allows overlap.
- const now=performance.now();
- dotShiftHeld=!!e.shiftKey;
- holding.pressDot={startScreen:eventScreen(e),radiusPx:PRESS_DOT_INITIAL_PX,lastGrowthAt:now,stepElapsedMs:0};
- stopDotGrowth();
- scheduleDotGrowth();
+ // A quick click/tap creates one small dot regardless of press duration.
+ // Pen strokes can still start on top of existing marks.
+ holding.pressDot={startScreen:eventScreen(e),radius:dotRadius()};
  repaint();
 });
 area.addEventListener('pointermove',e=>{
@@ -1480,7 +1456,7 @@ area.addEventListener('pointermove',e=>{
  if(holding.pressDot){
   if(length(cur,holding.pressDot.startScreen)<=PRESS_DOT_MOVE_PX)return;
   // Movement beyond the tap threshold becomes a pen stroke.
-  stopDotGrowth();holding.pressDot=null;
+  holding.pressDot=null;
  }
  if(holding.startScreen&&length(cur,holding.startScreen)>LONG_DOT_TOLERANCE){
   cancelLongDot();holding.longDotReady=false;holding.startScreen=null;
@@ -1498,7 +1474,6 @@ $('eraser').onclick=()=>setTool('eraser');
 function setTool(v){
  if(!['pen','select','eraser'].includes(v))return;
  if(drag||holding)finish(null,true);
- stopDotGrowth();
  tool=v;selected=[];
  for(const [id,kind] of [['pen','pen'],['selectTool','select'],['eraser','eraser']]){
   const on=v===kind;$(id).classList.toggle('on',on);$(id).setAttribute('aria-pressed',String(on));
@@ -1509,24 +1484,14 @@ function setTool(v){
  updateEraserCursor();
  repaint();
 }
-$('clear').onclick=()=>{clearPending();cancelRightForce();cancelLongDot();stopDotGrowth();latestInkIndex=-1;objects=[];selected=[];holding=null;preview=null;shapeLock=null;drag=null;pan={x:0,y:0};zoom=1;updateZoomUI();saveBoard();repaint()};
-// Shift affects both the dot-growth mode and a held resize immediately.
+$('clear').onclick=()=>{clearPending();cancelRightForce();cancelLongDot();latestInkIndex=-1;objects=[];selected=[];holding=null;preview=null;shapeLock=null;drag=null;pan={x:0,y:0};zoom=1;updateZoomUI();saveBoard();repaint()};
+// Shift continues to control uniform resizing of selected objects.
 document.addEventListener('keydown',e=>{
- if(e.key==='Shift'){
-  if(holding?.pressDot){advanceDotGrowth(holding.pressDot);stopDotGrowth()}
-  dotShiftHeld=true;
-  if(holding?.pressDot){repaint();scheduleDotGrowth()}
- }
  if(e.key==='Shift'&&drag?.kind==='handle'&&drag.handle.kind!=='rot'){
   stretchSelected(drag,drag.last||drag.start,true);repaint();
  }
 });
 document.addEventListener('keyup',e=>{
- if(e.key==='Shift'){
-  if(holding?.pressDot){advanceDotGrowth(holding.pressDot);stopDotGrowth()}
-  dotShiftHeld=false;
-  if(holding?.pressDot){repaint();scheduleDotGrowth()}
- }
  if(e.key==='Shift'&&drag?.kind==='handle'&&drag.handle.kind!=='rot'){
   stretchSelected(drag,drag.last||drag.start,false);repaint();
  }
