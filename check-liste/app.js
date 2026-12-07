@@ -452,10 +452,30 @@ for(const b of document.querySelectorAll('[data-stroke-style]')){
 syncBrushControls();
 const RIGHT_FORCE_MS=700,RIGHT_MOVE_TOLERANCE=6;
 let rightForceTimer=null,latestInkIndex=-1;
+const UNDO_DEPTH=5;
+let undoHistory=[],savedObjectsSnapshot='[]';
+function objectSnapshot(){return JSON.stringify(objects)}
+function rememberChange(){
+ const after=objectSnapshot();
+ if(after===savedObjectsSnapshot)return;
+ undoHistory.push(savedObjectsSnapshot);
+ if(undoHistory.length>UNDO_DEPTH)undoHistory.shift();
+ savedObjectsSnapshot=after;
+}
+function undoBoard(){
+ if(holding||drag)finish(null,true);
+ if(!undoHistory.length)return;
+ try{objects=JSON.parse(undoHistory.pop())}catch{return}
+ savedObjectsSnapshot=objectSnapshot();
+ selected=[];latestInkIndex=-1;clearPending();cancelRightForce();
+ saveBoard({recordUndo:false});repaint();
+}
 function cancelRightForce(){if(rightForceTimer!==null){clearTimeout(rightForceTimer);rightForceTimer=null}}
 function boardKey(){return key('board:'+qs[current].id)}
-function saveBoard(){
- try{localStorage.setItem(boardKey(),JSON.stringify({objects,pan,zoom}));return true}
+function saveBoard({recordUndo=true}={}){
+ try{localStorage.setItem(boardKey(),JSON.stringify({objects,pan,zoom}));
+  if(recordUndo)rememberChange();else savedObjectsSnapshot=objectSnapshot();
+  return true}
  catch(error){
   const status=$('exportStatus');
   if(status)status.textContent='Çizim kaydedilemedi. Resim çok büyük olabilir; daha küçük bir resim deneyin.';
@@ -463,7 +483,7 @@ function saveBoard(){
   return false;
  }
 }
-window.loadBoard=function(){cancelRightForce();latestInkIndex=-1;holding=null;preview=null;shapeLock=null;drag=null;selected=[];clearTimeout(holdTimer);try{let v=JSON.parse(localStorage.getItem(boardKey())||'{}');objects=Array.isArray(v.objects)?v.objects:[];pan=v.pan||{x:0,y:0};zoom=Number.isFinite(v.zoom)?Math.max(.001,Math.min(4,v.zoom)):1}catch{objects=[];pan={x:0,y:0};zoom=1}updateZoomUI();repaint()};
+window.loadBoard=function(){cancelRightForce();cancelLongDot();latestInkIndex=-1;holding=null;preview=null;shapeLock=null;drag=null;selected=[];clearTimeout(holdTimer);try{let v=JSON.parse(localStorage.getItem(boardKey())||'{}');objects=Array.isArray(v.objects)?v.objects:[];pan=v.pan||{x:0,y:0};zoom=Number.isFinite(v.zoom)?Math.max(.001,Math.min(4,v.zoom)):1}catch{objects=[];pan={x:0,y:0};zoom=1}undoHistory=[];savedObjectsSnapshot=objectSnapshot();updateZoomUI();repaint()};
 /* v1.40.1 — Pano görseli: tek bir seçilebilir / taşınabilir / ölçeklenebilir nesne. */
 const boardImageCache=new Map();
 function imageForBoard(src){
