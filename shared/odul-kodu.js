@@ -150,10 +150,11 @@ function igorDanceRabbitSvg(){
     timers.push(setTimeout(cleanup,2830));
   }
   
+const rewardScriptUrl=document.currentScript?.src||document.baseURI;
 let victorySound=null;
 function playSound(){
  try{
-  if(!victorySound){victorySound=new Audio(new URL("../chess/sounds/igor-8bit-victory.mp3",document.baseURI).href);victorySound.volume=.5;}
+  if(!victorySound){victorySound=new Audio(new URL("../chess/sounds/igor-8bit-victory.mp3",rewardScriptUrl).href);victorySound.volume=.5;}
   victorySound.currentTime=0;victorySound.play().catch(()=>{});
  }catch(e){}
 }
