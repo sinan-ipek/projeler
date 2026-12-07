@@ -1,4 +1,4 @@
-/* Check Liste v1.44.22 — Floating yellow solution panel aligned with DE/TR/figure; no fullscreen overlay. */
+/* Check Liste v1.44.24 — All floating lesson panels default to the top-right edge of the solution board. */
 (function(){
 'use strict';
 const app=document.querySelector('.app'),main=document.querySelector('.main');
@@ -9,7 +9,8 @@ const lessonId=new URLSearchParams(location.search).get('set')||window.CHECKLIST
 // New layout generation: retire stale saved vertical positions from v1.
 // New arrangement generation: old saved offsets must not force a second row.
 // v4 deliberately retires independent positions: German and Turkish form one attached pair.
-const store='check-liste-floating-v5:'+lessonId;
+// New initial placement: reset previous left-aligned stored window positions once.
+const store='check-liste-floating-v6:'+lessonId;
 let saved={};try{saved=JSON.parse(localStorage.getItem(store)||'{}')||{}}catch(_){}
 const css=[
 'body.floating-questions-mode{background:#fff}',
@@ -288,60 +289,69 @@ function layout(){
  if(!desktop())return;
  const german=panels.german,turkish=panels.turkish,picture=panels.picture,solution=panels.solution;
  if(!german||!turkish)return;
+ // The four cards are measured as ONE row. The row's right edge is the board's
+ // right edge; the question-number badge stays in its own spot on the left.
+ const top=9,rightMargin=10,gap=5;
  const qid=document.getElementById('qid');
- const left=14,top=9,gap=3;
- const firstX=left+(qid?Math.ceil(qid.getBoundingClientRect().width):140)+9;
- const available=Math.max(300,main.clientWidth-firstX-left);
- const figureVisible=picture&&!picture.wrap.hidden;
- const solutionVisible=solution&&!solution.wrap.hidden;
- const figureReserve=figureVisible?(picture.wrap.classList.contains('minimized')?148:Math.min(350,available*.25))+8:0;
- const solutionReserve=solutionVisible?(solution.wrap.classList.contains('minimized')?150:Math.min(590,available*.35))+8:0;
- const pairWidth=Math.max(265,available-figureReserve-solutionReserve);
+ const leftBoundary=14+(qid?Math.ceil(qid.getBoundingClientRect().width):140)+9;
+ const boardWidth=main.clientWidth;
+ const availableWidth=Math.max(300,boardWidth-leftBoundary-rightMargin);
+ const figureVisible=!!picture&&!picture.wrap.hidden;
+ const solutionVisible=!!solution&&!solution.wrap.hidden;
+ const otherCount=Number(figureVisible)+Number(solutionVisible);
+ const count=2+otherCount;
+ const allMinimized=[german,turkish,...(figureVisible?[picture]:[]),...(solutionVisible?[solution]:[])]
+  .every(p=>p.wrap.classList.contains('minimized'));
+ const usable=Math.max(1,availableWidth-gap*(count-1));
+ const heightBudget=Math.max(170,main.clientHeight-top-15);
+
+ // Minimized cards have compact widths. In an expanded state, give the open
+ // content its share of the available space, keeping the cards together.
+ const collapsedWidth=Math.max(128,Math.min(190,usable/count));
+ const optionalReserve=otherCount*collapsedWidth;
+ const pairWidth=Math.max(280,usable-optionalReserve);
  const deOpen=!german.wrap.classList.contains('minimized');
  const trOpen=!turkish.wrap.classList.contains('minimized');
- const heightBudget=Math.max(170,main.clientHeight-top-15);
- const deBudget=deOpen?Math.max(165,pairWidth-(trOpen?pairWidth*.43:140)-gap):170;
- const trBudget=trOpen?Math.max(165,pairWidth-(deOpen?pairWidth*.43:140)-gap):170;
+ const deBudget=deOpen?Math.max(165,pairWidth-(trOpen?pairWidth*.43:collapsedWidth)):collapsedWidth;
+ const trBudget=trOpen?Math.max(165,pairWidth-(deOpen?pairWidth*.43:collapsedWidth)):collapsedWidth;
  fitPanel(german,Math.min(610,deBudget),heightBudget);
  fitPanel(turkish,Math.min(610,trBudget),heightBudget);
- if(german.wrap.offsetWidth+turkish.wrap.offsetWidth+gap>pairWidth){
-  const factor=(pairWidth-gap)/Math.max(1,german.wrap.offsetWidth+turkish.wrap.offsetWidth);
-  fitPanel(german,Math.max(145,german.wrap.offsetWidth*factor),heightBudget);
-  fitPanel(turkish,Math.max(145,turkish.wrap.offsetWidth*factor),heightBudget);
- }
- let anchorX=firstX,anchorY=top;
- if(saved.group&&Number.isFinite(saved.group.x)&&Number.isFinite(saved.group.y)){
-  anchorX=saved.group.x;anchorY=saved.group.y;
- }
- const fullPair=german.wrap.offsetWidth+turkish.wrap.offsetWidth+gap;
- anchorX=clamp(anchorX,8,Math.max(8,main.clientWidth-fullPair-8));
- anchorY=clamp(anchorY,8,Math.max(8,main.clientHeight-Math.max(german.wrap.offsetHeight,turkish.wrap.offsetHeight)-8));
- german.wrap.style.left=anchorX+'px';
- turkish.wrap.style.left=(anchorX+german.wrap.offsetWidth+gap)+'px';
- german.wrap.style.top=anchorY+'px';
- turkish.wrap.style.top=anchorY+'px';
- let cursorX=anchorX+fullPair+8;
  if(figureVisible){
-  const figureBudget=Math.max(145,Math.min(360,main.clientWidth-cursorX-solutionReserve-12));
-  fitPanel(picture,figureBudget,heightBudget);
-  const old=saved.picture;
-  const imageX=old&&Number.isFinite(old.x)?old.x:cursorX;
-  const imageY=old&&Number.isFinite(old.y)?old.y:top;
-  picture.wrap.style.left=clamp(imageX,8,Math.max(8,main.clientWidth-picture.wrap.offsetWidth-8))+'px';
-  picture.wrap.style.top=clamp(imageY,8,Math.max(8,main.clientHeight-picture.wrap.offsetHeight-8))+'px';
-  cursorX=parseFloat(picture.wrap.style.left)+picture.wrap.offsetWidth+8;
+  const budget=picture.wrap.classList.contains('minimized')
+   ?collapsedWidth:Math.min(430,Math.max(185,usable*.28));
+  fitPanel(picture,budget,heightBudget);
  }
  if(solutionVisible){
-  const remaining=Math.max(195,main.clientWidth-cursorX-12);
-  const solutionBudget=Math.min(680,remaining);
-  fitPanel(solution,solutionBudget,heightBudget);
-  const old=saved.solution;
-  const defaultX=cursorX;
-  const defaultY=top;
-  const posX=old&&Number.isFinite(old.x)?old.x:defaultX;
-  const posY=old&&Number.isFinite(old.y)?old.y:defaultY;
-  solution.wrap.style.left=clamp(posX,8,Math.max(8,main.clientWidth-solution.wrap.offsetWidth-8))+'px';
-  solution.wrap.style.top=clamp(posY,8,Math.max(8,main.clientHeight-solution.wrap.offsetHeight-8))+'px';
+  const budget=solution.wrap.classList.contains('minimized')
+   ?collapsedWidth:Math.min(680,Math.max(220,usable*.39));
+  fitPanel(solution,budget,heightBudget);
+ }
+
+ const row=[german,turkish,...(figureVisible?[picture]:[]),...(solutionVisible?[solution]:[])];
+ let totalWidth=row.reduce((sum,p)=>sum+p.wrap.offsetWidth,0)+gap*(row.length-1);
+ // If the full row is too wide, constrain each card's width rather than
+ // allowing the rightmost solution panel to be clipped.
+ if(totalWidth>availableWidth){
+  const room=Math.max(128,(availableWidth-gap*(row.length-1))/row.length);
+  for(const p of row)fitPanel(p,Math.min(p.wrap.offsetWidth,room),heightBudget);
+  totalWidth=row.reduce((sum,p)=>sum+p.wrap.offsetWidth,0)+gap*(row.length-1);
+ }
+ const defaultX=Math.max(leftBoundary,boardWidth-rightMargin-totalWidth);
+ const requested=saved.group;
+ let x=requested&&Number.isFinite(requested.x)?requested.x:defaultX;
+ let y=requested&&Number.isFinite(requested.y)?requested.y:top;
+ x=clamp(x,8,Math.max(8,boardWidth-totalWidth-rightMargin));
+ y=clamp(y,8,Math.max(8,main.clientHeight-Math.max(...row.map(p=>p.wrap.offsetHeight))-8));
+ // All cards share exactly the same top edge, including the optional image
+ // and solution. The user can still drag an individual image/solution later.
+ let cursor=x;
+ for(const p of row){
+  const stored=p.key==='picture'?saved.picture:p.key==='solution'?saved.solution:null;
+  const px=stored&&Number.isFinite(stored.x)?stored.x:cursor;
+  const py=stored&&Number.isFinite(stored.y)?stored.y:y;
+  p.wrap.style.left=clamp(px,8,Math.max(8,boardWidth-p.wrap.offsetWidth-8))+'px';
+  p.wrap.style.top=clamp(py,8,Math.max(8,main.clientHeight-p.wrap.offsetHeight-8))+'px';
+  cursor+=p.wrap.offsetWidth+gap;
  }
 }
 function queue(){
