@@ -26,7 +26,8 @@
   'miray-2':{data:'./sets/miray-2/data.js',pack:'miray-2-boxplots-2026',name:'Miray 2'},
   'uebungsblatt-5':{data:'./sets/uebungsblatt-5/data.js',pack:'tu-dortmund-mafi1-uebungsblatt-05-2026',name:'Übungsblatt 5'},
   'uebungsblatt-6':{data:'./sets/uebungsblatt-6/data.js',pack:'tu-dortmund-mafi1-uebungsblatt-06-2026',name:'Übungsblatt 6'},
-  'uebungsblatt-7':{data:'./sets/uebungsblatt-7/data.js',pack:'tu-dortmund-mafi1-uebungsblatt-07-2026',name:'Übungsblatt 7'}
+  'uebungsblatt-7':{data:'./sets/uebungsblatt-7/data.js',pack:'tu-dortmund-mafi1-uebungsblatt-07-2026',name:'Übungsblatt 7'},
+  'uebungsblatt-8':{data:'./sets/uebungsblatt-8/data.js',pack:'tu-dortmund-mafi1-uebungsblatt-08-2026',name:'Übungsblatt 8'}
  });
  const selected=sources[id];
  const status=document.getElementById('exportStatus');
