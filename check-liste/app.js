@@ -452,6 +452,20 @@ for(const b of document.querySelectorAll('[data-stroke-style]')){
 syncBrushControls();
 const RIGHT_FORCE_MS=700,RIGHT_MOVE_TOLERANCE=6;
 const LONG_DOT_MS=650,LONG_DOT_TOLERANCE=7;
+// v1.44.26: left mouse click creates a dot; holding grows it continuously.
+const MOUSE_DOT_MOVE_PX=7, MOUSE_DOT_INITIAL_PX=3, MOUSE_DOT_GROW_PX_PER_SECOND=8;
+let dotGrowthFrame=0;
+function growingDotRadius(startedAt){
+ const seconds=Math.max(0,(performance.now()-startedAt)/1000);
+ return (MOUSE_DOT_INITIAL_PX+MOUSE_DOT_GROW_PX_PER_SECOND*seconds)/Math.max(zoom,.001);
+}
+function stopDotGrowth(){if(dotGrowthFrame){cancelAnimationFrame(dotGrowthFrame);dotGrowthFrame=0}}
+function tickDotGrowth(){
+ dotGrowthFrame=0;
+ if(!holding?.mouseDot)return;
+ repaint();
+ dotGrowthFrame=requestAnimationFrame(tickDotGrowth);
+}
 let longDotTimer=null;
 function cancelLongDot(){if(longDotTimer!==null){clearTimeout(longDotTimer);longDotTimer=null}}
 function makeDot(p,brush=brushSnapshot()){
@@ -497,7 +511,7 @@ function saveBoard({recordUndo=true}={}){
   return false;
  }
 }
-window.loadBoard=function(){cancelRightForce();cancelLongDot();latestInkIndex=-1;holding=null;preview=null;shapeLock=null;drag=null;selected=[];clearTimeout(holdTimer);try{let v=JSON.parse(localStorage.getItem(boardKey())||'{}');objects=Array.isArray(v.objects)?v.objects:[];pan=v.pan||{x:0,y:0};zoom=Number.isFinite(v.zoom)?Math.max(.001,Math.min(4,v.zoom)):1}catch{objects=[];pan={x:0,y:0};zoom=1}undoHistory=[];savedObjectsSnapshot=objectSnapshot();updateZoomUI();repaint()};
+window.loadBoard=function(){stopDotGrowth();cancelRightForce();cancelLongDot();latestInkIndex=-1;holding=null;preview=null;shapeLock=null;drag=null;selected=[];clearTimeout(holdTimer);try{let v=JSON.parse(localStorage.getItem(boardKey())||'{}');objects=Array.isArray(v.objects)?v.objects:[];pan=v.pan||{x:0,y:0};zoom=Number.isFinite(v.zoom)?Math.max(.001,Math.min(4,v.zoom)):1}catch{objects=[];pan={x:0,y:0};zoom=1}undoHistory=[];savedObjectsSnapshot=objectSnapshot();updateZoomUI();repaint()};
 /* v1.40.1 — Pano görseli: tek bir seçilebilir / taşınabilir / ölçeklenebilir nesne. */
 const boardImageCache=new Map();
 function imageForBoard(src){
@@ -598,7 +612,7 @@ function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.
 function eventScreen(e){const r=canvas.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top}}
 function length(a,b){return Math.hypot(a.x-b.x,a.y-b.y)}
 function segdist(p,a,b){let dx=b.x-a.x,dy=b.y-a.y,v=dx*dx+dy*dy,t=v?Math.max(0,Math.min(1,((p.x-a.x)*dx+(p.y-a.y)*dy)/v)):0;return length(p,{x:a.x+dx*t,y:a.y+dy*t})}
-function bounds(o){const a=o.pts||[];let xs=a.map(p=>p.x),ys=a.map(p=>p.y);if(!a.length)return{x:0,y:0,w:0,h:0};let x=Math.min(...xs),y=Math.min(...ys);return {x,y,w:Math.max(1,Math.max(...xs)-x),h:Math.max(1,Math.max(...ys)-y)}}
+function bounds(o){const a=o.pts||[];let xs=a.map(p=>p.x),ys=a.map(p=>p.y);if(!a.length)return{x:0,y:0,w:0,h:0};let x=Math.min(...xs),y=Math.min(...ys);if(o.kind==='dot'&&a.length===1){const rad=Number.isFinite(o.radius)?Math.max(1,o.radius):Math.max(2.4,inkWidth*1.1);return{x:x-rad,y:y-rad,w:rad*2,h:rad*2}}return {x,y,w:Math.max(1,Math.max(...xs)-x),h:Math.max(1,Math.max(...ys)-y)}}
 function center(o){let r=bounds(o);return{x:r.x+r.w/2,y:r.y+r.h/2}}
 function circlePoints(r,n=72){return Array.from({length:n+1},(_,i)=>({x:r.x+r.w/2+r.w/2*Math.cos(2*Math.PI*i/n),y:r.y+r.h/2+r.h/2*Math.sin(2*Math.PI*i/n)}))}
 function rectPoints(r){return[{x:r.x,y:r.y},{x:r.x+r.w,y:r.y},{x:r.x+r.w,y:r.y+r.h},{x:r.x,y:r.y+r.h},{x:r.x,y:r.y}]}
@@ -873,7 +887,8 @@ function lineObj(o,highlight=false){
  const dash=highlight?[9,6]:(o.strokeStyle==='dashed'?[10,7]:[]);
  // A single click creates an actual dot object, with no pointer motion.
  if(p.length===1){
-  ctx.beginPath();ctx.arc(p[0].x,p[0].y,Math.max(2.4,inkWidth*1.1),0,Math.PI*2);
+  const dotRadius=Number.isFinite(o.radius)?Math.max(.5,o.radius):Math.max(2.4,inkWidth*1.1);
+  ctx.beginPath();ctx.arc(p[0].x,p[0].y,dotRadius,0,Math.PI*2);
   ctx.fillStyle=color;ctx.fill();return;
  }
  ctx.beginPath();ctx.moveTo(p[0].x,p[0].y);
@@ -908,7 +923,10 @@ function repaint(){
   if(drag?.kind==='forced'&&i===drag.target)return;
   lineObj(o,selected.includes(i));
  });
- if(holding)lineObj(preview||{pts:holding.pts,color:holding.color,strokeStyle:holding.strokeStyle},!!preview);
+ if(holding){
+  const activeDot=holding.mouseDot&&!preview?{kind:'dot',pts:[holding.pts[0]],radius:growingDotRadius(holding.mouseDot.startedAt),color:holding.color,strokeStyle:holding.strokeStyle}:null;
+  lineObj(preview||activeDot||{pts:holding.pts,color:holding.color,strokeStyle:holding.strokeStyle},!!preview);
+ }
  if(drag?.kind==='forced')lineObj(drag.preview,true);
  ctx.restore();
  // Bounding boxes, selection handles and marquee use SCREEN pixels.
@@ -1154,7 +1172,7 @@ function armRightForce(down){
  },RIGHT_FORCE_MS);
 }
 function finish(e,cancel=false){
- cancelRightForce();cancelLongDot();
+ cancelRightForce();cancelLongDot();stopDotGrowth();
  if(!drag&&!holding)return;
  if(drag){
   if(drag.kind==='right-pending'||drag.kind==='dot-pending'){
@@ -1181,8 +1199,11 @@ function finish(e,cancel=false){
   clearPending();
   if(!cancel&&preview&&e&&shapeLock)previewResize(point(e));
   if(!cancel&&holding.pts.length){
-   // A short tap must never create a dot. Long stationary pen/touch does.
-   const item=preview||(holding.longDotReady?
+   // Left mouse: single click creates a dot, holding increases its radius.
+   // Moving beyond tolerance converts the gesture to ordinary ink.
+   const item=preview||(holding.mouseDot?
+    {kind:'dot',pts:[{...holding.pts[0]}],radius:growingDotRadius(holding.mouseDot.startedAt)}:
+    holding.longDotReady?
     {kind:'dot',pts:[{...holding.pts[0]}]}:
     holding.pts.length>1&&holding.pts.slice(1).reduce((sum,p,i)=>sum+length(holding.pts[i],p),0)>=5/Math.max(zoom,.1)?
     {kind:'ink',pts:holding.pts}:null);
@@ -1318,6 +1339,10 @@ area.addEventListener('pointerdown',e=>{
  }
  // Pen mode starts a new stroke even directly on top of an existing one.
  selected=[];holding={pts:[p],...brushSnapshot(),longDotReady:false};preview=null;shapeLock=null;drag=null;
+ if(e.pointerType==='mouse'){
+  holding.mouseDot={startedAt:performance.now(),startScreen:eventScreen(e)};
+  stopDotGrowth();dotGrowthFrame=requestAnimationFrame(tickDotGrowth);
+ }
  if(e.pointerType==='pen'||e.pointerType==='touch'){
   const down=holding;
   down.startScreen=eventScreen(e);
@@ -1365,6 +1390,11 @@ area.addEventListener('pointermove',e=>{
  if(drag?.kind==='handle'){stretchSelected(drag,p,e.shiftKey);repaint();return}
  if(!holding)return;
  let last=holding.pts.at(-1);
+ if(holding.mouseDot){
+  if(length(cur,holding.mouseDot.startScreen)<=MOUSE_DOT_MOVE_PX)return;
+  // A real drag becomes a pen stroke, preserving the original start point.
+  stopDotGrowth();holding.mouseDot=null;
+ }
  if(holding.startScreen&&length(cur,holding.startScreen)>LONG_DOT_TOLERANCE){
   cancelLongDot();holding.longDotReady=false;holding.startScreen=null;
  }
@@ -1381,6 +1411,7 @@ $('eraser').onclick=()=>setTool('eraser');
 function setTool(v){
  if(!['pen','select','eraser'].includes(v))return;
  if(drag||holding)finish(null,true);
+ stopDotGrowth();
  tool=v;selected=[];
  for(const [id,kind] of [['pen','pen'],['selectTool','select'],['eraser','eraser']]){
   const on=v===kind;$(id).classList.toggle('on',on);$(id).setAttribute('aria-pressed',String(on));
@@ -1390,7 +1421,7 @@ function setTool(v){
  area.classList.toggle('select',v==='select');
  repaint();
 }
-$('clear').onclick=()=>{clearPending();cancelRightForce();cancelLongDot();latestInkIndex=-1;objects=[];selected=[];holding=null;preview=null;shapeLock=null;drag=null;pan={x:0,y:0};zoom=1;updateZoomUI();saveBoard();repaint()};
+$('clear').onclick=()=>{clearPending();cancelRightForce();cancelLongDot();stopDotGrowth();latestInkIndex=-1;objects=[];selected=[];holding=null;preview=null;shapeLock=null;drag=null;pan={x:0,y:0};zoom=1;updateZoomUI();saveBoard();repaint()};
 // Shift affects a held resize immediately, even without a pointer movement.
 document.addEventListener('keydown',e=>{
  if(e.key==='Shift'&&drag?.kind==='handle'&&drag.handle.kind!=='rot'){
