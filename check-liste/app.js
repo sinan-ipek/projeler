@@ -707,6 +707,9 @@ function recognizer(ps){
  const box=bounds({pts:ps}),diag=Math.hypot(box.w,box.h);
  const endDistance=length(ps[0],ps[ps.length-1]);
  const lineError=ps.reduce((sum,p)=>sum+segdist(p,ps[0],ps[ps.length-1]),0)/ps.length;
+ // A bracket can look like a vertical line; recognize its arms first.
+ const bracket=recognizeBracket(ps);
+ if(bracket)return bracket;
  if(endDistance>Math.max(18,diag*.18)&&lineError<Math.max(8,diag*.055)&&endDistance>32)
   return{kind:'line',pts:[ps[0],ps[ps.length-1]]};
  if(box.w>28&&box.h>28){
@@ -745,8 +748,6 @@ function recognizer(ps){
    }
   }
  }
- const bracket=recognizeBracket(ps);
- if(bracket)return bracket;
  if(totalLength>diag*1.06&&lineError>Math.max(7,diag*.055))
   return circularArc(ps,diag);
  return null;
