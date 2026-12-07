@@ -921,7 +921,9 @@ function repaint(){
  ctx.save();ctx.translate(pan.x,pan.y);ctx.scale(zoom,zoom);
  objects.forEach((o,i)=>{
   if(drag?.kind==='forced'&&i===drag.target)return;
-  lineObj(o,selected.includes(i));
+  // Selection is indicated only by the bounding box and handles.
+  // Preserve the object's own color and solid/dashed stroke style.
+  lineObj(o,false);
  });
  if(holding){
   const activeDot=holding.pressDot&&!preview?{kind:'dot',pts:[holding.pts[0]],radius:growingDotRadius(holding.pressDot.startedAt),color:holding.color,strokeStyle:holding.strokeStyle}:null;
