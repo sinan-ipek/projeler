@@ -1323,7 +1323,7 @@ area.addEventListener('pointerdown',e=>{
   down.startScreen=eventScreen(e);
   longDotTimer=setTimeout(()=>{
    longDotTimer=null;
-   if(holding===down&&holding.pts.length===1)holding.longDotReady=true;
+   if(holding===down&&!preview&&holding.pts.every(pt=>length(pt,holding.pts[0])<=LONG_DOT_TOLERANCE/Math.max(zoom,.1)))holding.longDotReady=true;
   },LONG_DOT_MS);
  }
  repaint();
