@@ -461,7 +461,8 @@ syncBrushControls();
 const RIGHT_FORCE_MS=700,RIGHT_MOVE_TOLERANCE=6;
 const LONG_DOT_MS=650,LONG_DOT_TOLERANCE=7;
 // v1.44.32 — Constant-size tap dots. Resize a selected dot using handles.
-const PRESS_DOT_MOVE_PX=7, PRESS_DOT_INITIAL_PX=1.5;
+const PRESS_DOT_MOVE_PX=2.2, PRESS_DOT_INITIAL_PX=1.5;
+const INK_SAMPLE_SCREEN_PX=.28;
 const dotRadius=()=>PRESS_DOT_INITIAL_PX/Math.max(zoom,.001);
 let longDotTimer=null;
 function cancelLongDot(){if(longDotTimer!==null){clearTimeout(longDotTimer);longDotTimer=null}}
@@ -893,16 +894,17 @@ function lineObj(o,highlight=false,renderCtx=ctx){
  }
  renderCtx.beginPath();renderCtx.moveTo(p[0].x,p[0].y);
  if(o.kind==='ink'&&p.length>2){
-  // Gentle quadratic smoothing: control points remain unchanged for shape
-  // recognition, selecting, erasing, saving and exporting.
-  const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
-  const firstMid=mid(p[0],p[1]);
-  renderCtx.lineTo(firstMid.x,firstMid.y);
-  for(let i=1;i<p.length-1;i++){
-   const next=mid(p[i],p[i+1]);
-   renderCtx.quadraticCurveTo(p[i].x,p[i].y,next.x,next.y);
+  // Interpolating curves follow each captured point and preserve small loops.
+  for(let i=0;i<p.length-1;i++){
+   const a=p[Math.max(0,i-1)],b=p[i],c=p[i+1],d=p[Math.min(p.length-1,i+2)];
+   const segment=Math.hypot(c.x-b.x,c.y-b.y);
+   const v1=Math.hypot(c.x-a.x,c.y-a.y)||1;
+   const v2=Math.hypot(d.x-b.x,d.y-b.y)||1;
+   const h=Math.min(segment*.34,segment*.64/6);
+   renderCtx.bezierCurveTo(
+    b.x+(c.x-a.x)/v1*h,b.y+(c.y-a.y)/v1*h,
+    c.x-(d.x-b.x)/v2*h,c.y-(d.y-b.y)/v2*h,c.x,c.y);
   }
-  renderCtx.lineTo(p[p.length-1].x,p[p.length-1].y);
  }else{
   // Lines, rectangles, triangles and other geometric shapes stay precise.
   p.slice(1).forEach(t=>renderCtx.lineTo(t.x,t.y));
@@ -947,7 +949,7 @@ function drawLiveInk(){
  liveCtx.save();liveCtx.translate(pan.x,pan.y);liveCtx.scale(zoom,zoom);
  const dot=holding.pressDot&&!preview?{kind:'dot',pts:[holding.pts[0]],
   radius:holding.pressDot.radius,color:holding.color,strokeStyle:holding.strokeStyle}:null;
- lineObj(preview||dot||{pts:holding.pts,color:holding.color,strokeStyle:holding.strokeStyle},
+ lineObj(preview||dot||{kind:'ink',pts:holding.pts,color:holding.color,strokeStyle:holding.strokeStyle},
   !!preview,liveCtx);
  liveCtx.restore();
 }
@@ -1237,7 +1239,24 @@ function armRightForce(down){
   repaint();
  },RIGHT_FORCE_MS);
 }
+function appendHandwritingSamples(e){
+ if(!holding||!e)return;
+ const samples=typeof e.getCoalescedEvents==='function'?e.getCoalescedEvents():[];
+ const events=samples.length?samples:[e];
+ for(const ev of events){
+  if(!Number.isFinite(ev.clientX)||!Number.isFinite(ev.clientY))continue;
+  const p=point(ev),last=holding.pts.at(-1);
+  if(!last||length(last,p)*zoom<INK_SAMPLE_SCREEN_PX)continue;
+  if(holding.pressDot){
+   if(length(holding.pts[0],p)*zoom<=PRESS_DOT_MOVE_PX)continue;
+   holding.pressDot=null;
+  }
+  if(preview){previewResize(p);continue}
+  holding.pts.push(p);
+ }
+}
 function finish(e,cancel=false){
+ if(!cancel&&holding&&!preview&&e)appendHandwritingSamples(e);
  cancelRightForce();cancelLongDot();
  if(!drag&&!holding)return;
  if(drag){
@@ -1271,7 +1290,7 @@ function finish(e,cancel=false){
     {kind:'dot',pts:[{...holding.pts[0]}],radius:holding.pressDot.radius}:
     holding.longDotReady?
     {kind:'dot',pts:[{...holding.pts[0]}]}:
-    holding.pts.length>1&&holding.pts.slice(1).reduce((sum,p,i)=>sum+length(holding.pts[i],p),0)>=5/Math.max(zoom,.1)?
+    holding.pts.length>1&&holding.pts.slice(1).reduce((sum,p,i)=>sum+length(holding.pts[i],p),0)>=1.8/Math.max(zoom,.1)?
     {kind:'ink',pts:holding.pts}:null);
    if(item){
     objects.push({...item,color:holding.color,strokeStyle:holding.strokeStyle});
@@ -1476,18 +1495,13 @@ area.addEventListener('pointermove',e=>{
  if(drag?.kind==='move'){let dx=p.x-drag.prev.x,dy=p.y-drag.prev.y;applyMove(dx,dy);drag.prev=p;repaint();return}
  if(drag?.kind==='handle'){stretchSelected(drag,p,e.shiftKey);repaint();return}
  if(!holding)return;
- let last=holding.pts.at(-1);
- if(holding.pressDot){
-  if(length(cur,holding.pressDot.startScreen)<=PRESS_DOT_MOVE_PX)return;
-  // Movement beyond the tap threshold becomes a pen stroke.
-  holding.pressDot=null;
- }
+ appendHandwritingSamples(e);
  if(holding.startScreen&&length(cur,holding.startScreen)>LONG_DOT_TOLERANCE){
   cancelLongDot();holding.longDotReady=false;holding.startScreen=null;
  }
- if(length(last,p)<1.5)return;
  if(preview){previewResize(p);repaint();return}
- holding.pts.push(p);armHold();repaint();
+ if(holding.pts.length>1&&!holding.pressDot)armHold();
+ repaint();
 });
 area.addEventListener('pointerup',e=>{activePointers.delete(e.pointerId);finish(e);if(tool==='eraser')updateEraserCursor(e)});
 area.addEventListener('pointercancel',e=>{activePointers.delete(e.pointerId);finish(e,true);eraserPointerInside=false;updateEraserCursor()});
