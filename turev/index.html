@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Türev Adım Adım v26</title>
+<title>Türev Adım Adım v27</title>
 <style>
   :root{
     --bg:#ffffff;
@@ -322,6 +322,25 @@
     .lhs,.eq,.expr{font-size:23px}
     .wrap{width:96vw}
   }
+
+  /* v27: rahat matematik girişi */
+  .math-entry{width:100%;margin:-8px 0 16px;padding:14px 16px;background:#fafbfc;border:1px solid #e5e7eb;border-radius:12px}
+  .math-entry .entry-title{font:600 13px Arial,sans-serif;color:#52525b;margin-bottom:8px}
+  .math-preview{min-height:54px;padding:12px 14px;background:white;border:1px solid #d4d4d8;border-radius:9px;overflow-x:auto;font-size:23px}
+  .math-preview.invalid{border-color:#fca5a5;color:#991b1b}
+  .math-preview mjx-container{margin:0!important}
+  .entry-pad{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+  .entry-pad button{min-width:45px;padding:9px 11px;background:white;border-color:#d4d4d8;font-size:17px}
+  .entry-pad button:hover{background:#eaf2ff}
+  #input{caret-color:#0f766e}
+  #input:focus{border:2px solid #0f766e;padding:10px 12px;box-shadow:0 0 0 3px #ccfbf1}
+  .entry-note{font:12px Arial,sans-serif;color:#71717a;margin-top:8px}
+  .entry-feedback{min-height:17px;font:12px Arial,sans-serif;color:#b45309;margin-top:5px}
+  .mini-top-actions{margin-left:auto;display:flex;align-items:center;gap:6px}
+  .mini-top-actions button,.mini-top-actions select{font-size:14px;min-height:38px}
+  .version-note{position:fixed;left:8px;bottom:5px;font:11px Arial,sans-serif;color:#a1a1aa;background:#ffffffd9;padding:2px 4px;z-index:5}
+  @media(max-width:720px){.math-entry{padding:10px}.entry-pad button{min-width:42px}.math-preview{font-size:20px}}
+
 </style>
 
 <script>
@@ -341,13 +360,40 @@
 <body>
 <div class="wrap">
   <div class="topbar">
-    <a class="home-btn" href="../index.html" aria-label="Ana sayfa" title="Ana sayfa">⌂</a>
+    <a class="home-btn" href="../index.html" aria-label="Home" title="Home" style="background:#facc15;color:#111;border-radius:7px;border-color:#eab308"><svg width="23" height="23" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 3 2 12h3v9h6v-6h2v6h6v-9h3L12 3z"/></svg></a>
     <label for="input">f(x) =</label>
     <input id="input" value="e^(x^2)" spellcheck="false" />
     <button id="startBtn">Başlat</button>
     <button id="resetBtn">Sıfırla</button>
     <button id="undoBtn" class="undo-btn" type="button" aria-label="Geri al" title="Son adımı geri al" disabled>↶</button>
+    <div class="mini-top-actions"><select id="langSelect" aria-label="Dil"><option value="tr">Türkçe</option><option value="de">Deutsch</option><option value="en">English</option></select><button id="helpBtn" type="button" aria-label="Help" title="Help">?</button></div>
   </div>
+
+
+  <section class="math-entry" aria-label="Matematik ifade editörü">
+    <div class="entry-title" id="entryTitle">Yazdığın matematik ifadesi</div>
+    <div class="math-preview" id="mathPreview" aria-live="polite"></div>
+    <div class="entry-pad" id="entryPad">
+      <button type="button" data-insert="x">x</button>
+      <button type="button" data-insert="^()" data-back="1">xⁿ</button>
+      <button type="button" data-insert="sqrt()" data-back="1">√</button>
+      <button type="button" data-insert="()/()" data-back="4">a/b</button>
+      <button type="button" data-insert="()"> ( ) </button>
+      <button type="button" data-insert="+">+</button>
+      <button type="button" data-insert="-">−</button>
+      <button type="button" data-insert="*">×</button>
+      <button type="button" data-insert="e^()" data-back="1">eˣ</button>
+      <button type="button" data-insert="sin()" data-back="1">sin</button>
+      <button type="button" data-insert="cos()" data-back="1">cos</button>
+      <button type="button" data-insert="ln()" data-back="1">ln</button>
+      <button type="button" data-action="left" title="İmleci sola taşı">←</button>
+      <button type="button" data-action="right" title="İmleci sağa taşı">→</button>
+      <button type="button" data-action="backspace" title="Önceki karakteri sil">⌫</button>
+      <button type="button" data-action="clear" title="Yazıyı temizle">Temizle</button>
+    </div>
+    <div class="entry-note" id="entryNote">İmleci istediğin yere getir. Üst, kök ve kesir tuşları imlecin olduğu yere ekler. Enter: Başlat.</div>
+    <div class="entry-feedback" id="entryFeedback" aria-live="polite"></div>
+  </section>
 
   <div class="examples">
     <button data-ex="e^(x^2)"><span>\(e^{x^2}\)</span></button>
@@ -1940,8 +1986,103 @@ document.querySelectorAll("[data-ex]").forEach(b=>{
 
 startNewFunction();
 
+/* ---------- v27 formül yazım konforu ---------- */
+const mathInput=document.getElementById("input");
+const mathPreview=document.getElementById("mathPreview");
+let previewSequence=0;
+function latexForInput(node){
+  if(!node) return "";
+  switch(node.t){
+    case "num":return String(node.v);
+    case "x":return "x";
+    case "const":return node.name==="e"?"e":node.name;
+    case "add":return latexForInput(node.a)+" + "+latexForInput(node.b);
+    case "sub":return latexForInput(node.a)+" - "+latexForInput(node.b);
+    case "mul":return latexForInput(node.a)+" \\cdot "+latexForInput(node.b);
+    case "div":return "\\frac{"+latexForInput(node.a)+"}{"+latexForInput(node.b)+"}";
+    case "pow":return "{"+latexForInput(node.a)+"}^{"+latexForInput(node.b)+"}";
+    case "func":{
+      const a=latexForInput(node.arg);
+      if(node.name==="sqrt")return "\\sqrt{"+a+"}";
+      if(node.name==="exp")return "e^{"+a+"}";
+      return "\\"+node.name+"\\left("+a+"\\right)";
+    }
+    default:return "x";
+  }
+}
+function refreshEntryPreview(){
+  const raw=mathInput.value.trim();
+  const feedback=document.getElementById("entryFeedback");
+  mathPreview.classList.remove("invalid");
+  if(!raw){mathPreview.textContent="f(x) = …";feedback.textContent="";return;}
+  try{
+    const ast=parse(raw);
+    const tex="f(x) = "+latexForInput(ast);
+    feedback.textContent="";
+    if(window.MathJax && MathJax.tex2svgPromise){
+      const seq=++previewSequence;
+      MathJax.tex2svgPromise(tex,{display:false}).then(el=>{
+        if(seq!==previewSequence)return;
+        mathPreview.replaceChildren(el);
+      }).catch(()=>{mathPreview.textContent="f(x) = "+raw});
+    }else mathPreview.textContent="f(x) = "+raw;
+  }catch(err){
+    ++previewSequence;
+    mathPreview.classList.add("invalid");
+    mathPreview.textContent="f(x) = "+raw;
+    feedback.textContent="Henüz tamamlanmamış ifade: "+err.message;
+  }
+}
+function insertAtCursor(chunk,back=0){
+  const start=mathInput.selectionStart, end=mathInput.selectionEnd;
+  mathInput.setRangeText(chunk,start,end,"end");
+  const pos=start+chunk.length-back;
+  mathInput.focus();
+  mathInput.setSelectionRange(pos,pos);
+  refreshEntryPreview();
+}
+document.getElementById("entryPad").addEventListener("click",event=>{
+  const b=event.target.closest("button");if(!b)return;
+  const action=b.dataset.action;
+  if(action){
+    mathInput.focus();
+    let a=mathInput.selectionStart, z=mathInput.selectionEnd;
+    if(action==="clear"){mathInput.value="";a=z=0;}
+    else if(action==="left"){a=z=Math.max(0,a-1);}
+    else if(action==="right"){a=z=Math.min(mathInput.value.length,z+1);}
+    else if(action==="backspace"){
+      if(a===z && a>0)a--;
+      mathInput.setRangeText("",a,z,"start");z=a;
+    }
+    mathInput.setSelectionRange(a,z);
+    refreshEntryPreview();
+  }else if(b.dataset.insert!==undefined){
+    const t=b.dataset.insert;
+    if(t==="()/()" && mathInput.selectionStart!==mathInput.selectionEnd){
+      insertAtCursor("("+mathInput.value.slice(mathInput.selectionStart,mathInput.selectionEnd)+")/()",2);
+    }else insertAtCursor(t,Number(b.dataset.back||0));
+  }
+});
+mathInput.addEventListener("input",refreshEntryPreview);
+const messages={
+ tr:{title:"Yazdığın matematik ifadesi",note:"İmleci istediğin yere getir. Matematik tuşları o noktaya ekler. Enter: Başlat.",help:"Fonksiyonu yaz. Başlat'a bas. Mavi türev işaretlerine tıkla."},
+ de:{title:"Dein mathematischer Ausdruck",note:"Setze den Cursor. Die Tasten fügen dort ein. Enter: Start.",help:"Schreibe eine Funktion. Klicke Start. Klicke auf die blauen Ableitungen."},
+ en:{title:"Your math expression",note:"Place the cursor. Math keys insert there. Enter: Start.",help:"Type a function. Press Start. Click the blue derivatives."}
+};
+function setEditorLanguage(lang){
+ const m=messages[lang]||messages.tr;
+ document.getElementById("entryTitle").textContent=m.title;
+ document.getElementById("entryNote").textContent=m.note;
+ document.getElementById("helpBtn").title=m.help;
+}
+document.getElementById("langSelect").addEventListener("change",e=>setEditorLanguage(e.target.value));
+document.getElementById("helpBtn").addEventListener("click",()=>alert(messages[document.getElementById("langSelect").value].help));
+document.querySelectorAll("[data-ex]").forEach(b=>b.addEventListener("click",()=>requestAnimationFrame(refreshEntryPreview)));
+refreshEntryPreview();
+
 })();
 </script>
+<div class="version-note">v27 · Daha rahat formül girişi, canlı önizleme ve düzenleme tuşları</div>
 <script src="/projeler/shared-ui.js?v=20261018-home"></script>
 </body>
 </html>
