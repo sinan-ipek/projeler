@@ -912,6 +912,15 @@ function lineObj(o,highlight=false,renderCtx=ctx){
 }
 function bboxAll(){
  if(!selected.length)return null;
+ if(selected.length===1&&objects[selected[0]]?.kind==='dot'){
+  const dot=objects[selected[0]],p=dot.pts?.[0];
+  if(p){
+   // A tiny dot needs well-separated handles for precise resizing.
+   const half=Math.max(16/Math.max(zoom,.001),
+    Number.isFinite(dot.radius)?dot.radius:1.5);
+   return{x:p.x-half,y:p.y-half,w:half*2,h:half*2};
+  }
+ }
  let minX=Infinity,minY=Infinity,maxX=-Infinity,maxY=-Infinity;
  for(const i of selected){
   const o=objects[i];if(!o)continue;
@@ -1037,6 +1046,13 @@ function applyMove(ix,dy){selected.forEach(i=>objects[i].pts.forEach(p=>{p.x+=ix
 function rotateSelected(angle){const b=bboxAll(),c={x:b.x+b.w/2,y:b.y+b.h/2};let cos=Math.cos(angle),sin=Math.sin(angle);selected.forEach(i=>objects[i].pts.forEach(p=>{let x=p.x-c.x,y=p.y-c.y;p.x=c.x+x*cos-y*sin;p.y=c.y+x*sin+y*cos}))}
 // Resize against the original geometry for stable Shift toggling.
 function beginHandleDrag(handle,p){
+ if(selected.length===1&&objects[selected[0]]?.kind==='dot'){
+  const dot=objects[selected[0]],center={...dot.pts[0]};
+  if(handle.kind==='rot')return null;
+  return{kind:'handle',handle,start:{...p},last:{...p},
+   dot:{index:selected[0],center,radius:Number.isFinite(dot.radius)?dot.radius:dotRadius(),
+    startDistance:length(p,center)}};
+ }
  if(handle.kind==='rot')return{kind:'handle',handle,prev:{...p},last:{...p}};
  const box=bboxAll();if(!box)return null;
  const opposite={
@@ -1054,6 +1070,14 @@ function beginHandleDrag(handle,p){
 }
 function stretchSelected(drag,now,keepAspect=false){
  if(!drag)return;
+ if(drag.dot){
+  const obj=objects[drag.dot.index];
+  if(!obj)return;
+  // Drag the corner outward/inward; the dot stays a perfect circle.
+  // Shift is unnecessary because the dot already scales uniformly.
+  obj.radius=Math.max(.35,drag.dot.radius+length(now,drag.dot.center)-drag.dot.startDistance);
+  drag.last={...now};return;
+ }
  if(drag.handle.kind==='rot'){
   const box=bboxAll();if(!box)return;
   const center={x:box.x+box.w/2,y:box.y+box.h/2};
@@ -1369,14 +1393,14 @@ function updateEraserCursor(e){
  area.style.cursor=visible?'none':'';
  if(visible)eraserCursor.style.transform='translate('+eraserPointerPosition.x+'px,'+eraserPointerPosition.y+'px) translate(-50%,-50%)';
 }
-area.addEventListener('pointerenter',e=>updateEraserCursor(e));
+area.addEventListener('pointerenter',e=>{if(tool==='eraser')updateEraserCursor(e)});
 area.addEventListener('pointerleave',()=>{eraserPointerInside=false;updateEraserCursor()});
 
 area.addEventListener('contextmenu',e=>e.preventDefault());
 area.addEventListener('pointerdown',e=>{
  if(e.button!==0&&e.button!==2)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);
  activePointers.set(e.pointerId,eventScreen(e));let p=point(e);
- updateEraserCursor(e);
+ if(tool==='eraser')updateEraserCursor(e);
  if(e.button===2){
   const touched=tool==='pen'&&!holding?hit(p):-1;
   const target=touched>=0&&objects[touched]?.kind==='ink'?touched:-1;
@@ -1417,7 +1441,7 @@ area.addEventListener('pointerdown',e=>{
 });
 area.addEventListener('pointermove',e=>{
  let cur=eventScreen(e);if(activePointers.has(e.pointerId))activePointers.set(e.pointerId,cur);
- updateEraserCursor(e);
+ if(tool==='eraser')updateEraserCursor(e);
  if(!canvas.hasPointerCapture(e.pointerId))return;
  const p=point(e);
  if(drag?.kind==='right-pending'||drag?.kind==='dot-pending'){
@@ -1465,9 +1489,9 @@ area.addEventListener('pointermove',e=>{
  if(preview){previewResize(p);repaint();return}
  holding.pts.push(p);armHold();repaint();
 });
-area.addEventListener('pointerup',e=>{activePointers.delete(e.pointerId);finish(e);updateEraserCursor(e)});
+area.addEventListener('pointerup',e=>{activePointers.delete(e.pointerId);finish(e);if(tool==='eraser')updateEraserCursor(e)});
 area.addEventListener('pointercancel',e=>{activePointers.delete(e.pointerId);finish(e,true);eraserPointerInside=false;updateEraserCursor()});
-area.addEventListener('lostpointercapture',e=>{if(drag||holding)finish(e,true);updateEraserCursor(e)});
+area.addEventListener('lostpointercapture',e=>{if(drag||holding)finish(e,true);if(tool==='eraser')updateEraserCursor(e)});
 $('pen').onclick=()=>setTool('pen');
 $('selectTool').onclick=()=>setTool('select');
 $('eraser').onclick=()=>setTool('eraser');
