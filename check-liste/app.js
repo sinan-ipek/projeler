@@ -1120,7 +1120,67 @@ function stretchSelected(drag,now,keepAspect=false){
  }
  drag.last={...now};
 }
-function eraser(p){let id=hit(p);if(id>=0){objects.splice(id,1);if(id===latestInkIndex)latestInkIndex=-1;else if(id<latestInkIndex)latestInkIndex--;selected=[];saveBoard();repaint()}}
+/* v1.44.34 — Eraser uses a continuous swept disk, not a single point.
+ * Test every object on the swept path (including overlapping strokes), in
+ * screen-equivalent units at every zoom level. A whole object is removed
+ * when its painted geometry is touched.
+ */
+const ERASER_SCREEN_RADIUS=12;
+function eraserSegmentsTouch(a,b,c,d,r){
+ const abx=b.x-a.x,aby=b.y-a.y,cdx=d.x-c.x,cdy=d.y-c.y;
+ const cross=(x,y,u,v)=>x*v-y*u;
+ const den=cross(abx,aby,cdx,cdy);
+ if(Math.abs(den)>1e-10){
+  const acx=c.x-a.x,acy=c.y-a.y;
+  const t=cross(acx,acy,cdx,cdy)/den,u=cross(acx,acy,abx,aby)/den;
+  if(t>=0&&t<=1&&u>=0&&u<=1)return true;
+ }
+ return Math.min(segdist(a,c,d),segdist(b,c,d),segdist(c,a,b),segdist(d,a,b))<=r;
+}
+function eraserTouchesObject(o,a,b,r){
+ const pts=o.pts||[];
+ if(!pts.length)return false;
+ const padding=r+(o.kind==='dot'?0:inkWidth/2);
+ const box=bounds(o);
+ if(Math.max(a.x,b.x)+padding<box.x||Math.min(a.x,b.x)-padding>box.x+box.w||
+    Math.max(a.y,b.y)+padding<box.y||Math.min(a.y,b.y)-padding>box.y+box.h)return false;
+ if(o.kind==='image'){
+  if(imagePolygonContains(a,pts)||imagePolygonContains(b,pts))return true;
+  for(let i=0;i<pts.length;i++)
+   if(eraserSegmentsTouch(a,b,pts[i],pts[(i+1)%pts.length],r))return true;
+  return false;
+ }
+ if(pts.length===1){
+  const radius=o.kind==='dot'&&Number.isFinite(o.radius)?Math.max(.5,o.radius):Math.max(inkWidth/2,2.4);
+  return segdist(pts[0],a,b)<=r+radius;
+ }
+ for(let i=1;i<pts.length;i++)
+  if(eraserSegmentsTouch(a,b,pts[i-1],pts[i],padding))return true;
+ return false;
+}
+function eraser(a,b=a){
+ const radius=ERASER_SCREEN_RADIUS/Math.max(zoom,.001);
+ let removed=false;
+ for(let i=objects.length-1;i>=0;i--){
+  if(!eraserTouchesObject(objects[i],a,b,radius))continue;
+  objects.splice(i,1);
+  if(i===latestInkIndex)latestInkIndex=-1;
+  else if(i<latestInkIndex)latestInkIndex--;
+  removed=true;
+ }
+ if(removed){selected=[];saveBoard();repaint()}
+}
+function erasePointerPath(e){
+ if(!drag||drag.kind!=='erase')return;
+ const samples=typeof e.getCoalescedEvents==='function'?e.getCoalescedEvents():[];
+ const events=samples.length?[...samples,e]:[e];
+ for(const ev of events){
+  if(!Number.isFinite(ev.clientX)||!Number.isFinite(ev.clientY))continue;
+  const next=point(ev);
+  eraser(drag.last||next,next);
+  drag.last=next;
+ }
+}
 function clearPending(){clearTimeout(holdTimer);holdTimer=null}
 // During the held-press preview, one geometrical control point follows the cursor.
 // The fixed geometry is captured when the 650 ms recognition fires; only release commits it.
@@ -1437,7 +1497,7 @@ area.addEventListener('pointerdown',e=>{
   }
   return;
  }
- if(tool==='eraser'){eraser(p);drag={kind:'erase'};return}
+ if(tool==='eraser'){eraser(p);drag={kind:'erase',last:p};return}
  // Selecting and transforming existing ink is only possible in explicit selection mode.
  // Pen mode NEVER hit-tests strokes, so handwriting may overlap earlier strokes.
  if(tool==='select'){
@@ -1481,7 +1541,7 @@ area.addEventListener('pointermove',e=>{
   repaint();return;
  }
  if(drag?.kind==='pan'){pan.x+=cur.x-drag.last.x;pan.y+=cur.y-drag.last.y;drag.last=cur;repaint();return}
- if(drag?.kind==='erase'){eraser(p);return}
+ if(drag?.kind==='erase'){erasePointerPath(e);return}
  if(drag?.kind==='marquee'){
   drag.current=p;
   if(length(drag.start,p)>4)drag.moved=true;
@@ -1503,7 +1563,7 @@ area.addEventListener('pointermove',e=>{
  if(holding.pts.length>1&&!holding.pressDot)armHold();
  repaint();
 });
-area.addEventListener('pointerup',e=>{activePointers.delete(e.pointerId);finish(e);if(tool==='eraser')updateEraserCursor(e)});
+area.addEventListener('pointerup',e=>{activePointers.delete(e.pointerId);if(drag?.kind==='erase')erasePointerPath(e);finish(e);if(tool==='eraser')updateEraserCursor(e)});
 area.addEventListener('pointercancel',e=>{activePointers.delete(e.pointerId);finish(e,true);eraserPointerInside=false;updateEraserCursor()});
 area.addEventListener('lostpointercapture',e=>{if(drag||holding)finish(e,true);if(tool==='eraser')updateEraserCursor(e)});
 $('pen').onclick=()=>setTool('pen');
