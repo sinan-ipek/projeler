@@ -634,6 +634,57 @@ function circularArc(ps,diag){
  // Every point lies on one circle: a true circular arc, not a Bezier curve.
  return{kind:'arc',pts};
 }
+/* v1.44.25 — Bracket templates are editable vector paths. */
+const BRACKET_TEMPLATES={
+ 'square-bracket-left':[[1,0],[0,0],[0,1],[1,1]],
+ 'square-bracket-right':[[0,0],[1,0],[1,1],[0,1]],
+ 'curly-bracket-left':[[1,0],[.6,0],[.28,.13],[.28,.35],[0,.5],[.28,.65],[.28,.87],[.6,1],[1,1]],
+ 'curly-bracket-right':[[0,0],[.4,0],[.72,.13],[.72,.35],[1,.5],[.72,.65],[.72,.87],[.4,1],[0,1]]
+};
+function samplePolyline(ps,n=40){
+ if(ps.length<2)return ps.slice();
+ const cumulative=[0];
+ for(let i=1;i<ps.length;i++)cumulative.push(cumulative[i-1]+length(ps[i-1],ps[i]));
+ const total=cumulative.at(-1);
+ if(total<1e-6)return Array.from({length:n},()=>({...ps[0]}));
+ let j=1;
+ return Array.from({length:n},(_,i)=>{
+  const target=total*i/(n-1);
+  while(j<cumulative.length-1&&cumulative[j]<target)j++;
+  const denom=Math.max(1e-9,cumulative[j]-cumulative[j-1]);
+  const t=(target-cumulative[j-1])/denom;
+  return{x:ps[j-1].x+(ps[j].x-ps[j-1].x)*t,
+         y:ps[j-1].y+(ps[j].y-ps[j-1].y)*t};
+ });
+}
+function bracketMatches(ps){
+ if(ps.length<6)return [];
+ const b=bounds({pts:ps});
+ if(b.h<36||b.w<9||b.w>b.h*1.12)return [];
+ if(length(ps[0],ps.at(-1))<b.h*.44)return [];
+ const normalized=samplePolyline(ps).map(p=>({x:(p.x-b.x)/b.w,y:(p.y-b.y)/b.h}));
+ const list=[];
+ for(const [kind,template] of Object.entries(BRACKET_TEMPLATES)){
+  const templateSamples=samplePolyline(template.map(([x,y])=>({x,y})));
+  const score=sequence=>{
+   let sum=0;
+   for(let i=0;i<normalized.length;i++){
+    const dx=normalized[i].x-sequence[i].x,dy=normalized[i].y-sequence[i].y;
+    sum+=dx*dx+dy*dy;
+   }
+   return Math.sqrt(sum/normalized.length);
+  };
+  const error=Math.min(score(templateSamples),score(templateSamples.slice().reverse()));
+  const pts=template.map(([x,y])=>({x:b.x+x*b.w,y:b.y+y*b.h}));
+  list.push({kind,pts,error});
+ }
+ return list.sort((a,b)=>a.error-b.error);
+}
+function recognizeBracket(ps){
+ const best=bracketMatches(ps)[0];
+ return best&&best.error<.135?{kind:best.kind,pts:best.pts}:null;
+}
+
 function recognizer(ps){
  if(ps.length<6)return null;
  let totalLength=0;
@@ -680,6 +731,8 @@ function recognizer(ps){
    }
   }
  }
+ const bracket=recognizeBracket(ps);
+ if(bracket)return bracket;
  if(totalLength>diag*1.06&&lineError>Math.max(7,diag*.055))
   return circularArc(ps,diag);
  return null;
@@ -779,6 +832,9 @@ function nearestShape(ps){
     }
    }
   }
+ }
+ for(const candidate of bracketMatches(valid)){
+  if(candidate.error<.23)offer(candidate.kind,candidate.pts,candidate.error*3);
  }
  candidates.sort((a,b)=>a.cost-b.cost);
  return candidates[0]?
