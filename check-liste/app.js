@@ -452,17 +452,17 @@ for(const b of document.querySelectorAll('[data-stroke-style]')){
 syncBrushControls();
 const RIGHT_FORCE_MS=700,RIGHT_MOVE_TOLERANCE=6;
 const LONG_DOT_MS=650,LONG_DOT_TOLERANCE=7;
-// v1.44.26: left mouse click creates a dot; holding grows it continuously.
-const MOUSE_DOT_MOVE_PX=7, MOUSE_DOT_INITIAL_PX=3, MOUSE_DOT_GROW_PX_PER_SECOND=8;
+// v1.44.27: a left click or stylus tap creates a dot; holding grows it.
+const PRESS_DOT_MOVE_PX=7, PRESS_DOT_INITIAL_PX=3, PRESS_DOT_GROW_PX_PER_SECOND=8;
 let dotGrowthFrame=0;
 function growingDotRadius(startedAt){
  const seconds=Math.max(0,(performance.now()-startedAt)/1000);
- return (MOUSE_DOT_INITIAL_PX+MOUSE_DOT_GROW_PX_PER_SECOND*seconds)/Math.max(zoom,.001);
+ return (PRESS_DOT_INITIAL_PX+PRESS_DOT_GROW_PX_PER_SECOND*seconds)/Math.max(zoom,.001);
 }
 function stopDotGrowth(){if(dotGrowthFrame){cancelAnimationFrame(dotGrowthFrame);dotGrowthFrame=0}}
 function tickDotGrowth(){
  dotGrowthFrame=0;
- if(!holding?.mouseDot)return;
+ if(!holding?.pressDot)return;
  repaint();
  dotGrowthFrame=requestAnimationFrame(tickDotGrowth);
 }
@@ -924,7 +924,7 @@ function repaint(){
   lineObj(o,selected.includes(i));
  });
  if(holding){
-  const activeDot=holding.mouseDot&&!preview?{kind:'dot',pts:[holding.pts[0]],radius:growingDotRadius(holding.mouseDot.startedAt),color:holding.color,strokeStyle:holding.strokeStyle}:null;
+  const activeDot=holding.pressDot&&!preview?{kind:'dot',pts:[holding.pts[0]],radius:growingDotRadius(holding.pressDot.startedAt),color:holding.color,strokeStyle:holding.strokeStyle}:null;
   lineObj(preview||activeDot||{pts:holding.pts,color:holding.color,strokeStyle:holding.strokeStyle},!!preview);
  }
  if(drag?.kind==='forced')lineObj(drag.preview,true);
@@ -1200,10 +1200,10 @@ function finish(e,cancel=false){
   clearPending();
   if(!cancel&&preview&&e&&shapeLock)previewResize(point(e));
   if(!cancel&&holding.pts.length){
-   // Left mouse: single click creates a dot, holding increases its radius.
+   // Mouse/stylus/touch: a short tap makes a dot; holding increases its radius.
    // Moving beyond tolerance converts the gesture to ordinary ink.
-   const item=preview||(holding.mouseDot?
-    {kind:'dot',pts:[{...holding.pts[0]}],radius:growingDotRadius(holding.mouseDot.startedAt)}:
+   const item=preview||(holding.pressDot?
+    {kind:'dot',pts:[{...holding.pts[0]}],radius:growingDotRadius(holding.pressDot.startedAt)}:
     holding.longDotReady?
     {kind:'dot',pts:[{...holding.pts[0]}]}:
     holding.pts.length>1&&holding.pts.slice(1).reduce((sum,p,i)=>sum+length(holding.pts[i],p),0)>=5/Math.max(zoom,.1)?
@@ -1341,18 +1341,11 @@ area.addEventListener('pointerdown',e=>{
  }
  // Pen mode starts a new stroke even directly on top of an existing one.
  selected=[];holding={pts:[p],...brushSnapshot(),longDotReady:false};preview=null;shapeLock=null;drag=null;
- if(e.pointerType==='mouse'&&hit(p)<0){
-  holding.mouseDot={startedAt:performance.now(),startScreen:eventScreen(e)};
-  stopDotGrowth();dotGrowthFrame=requestAnimationFrame(tickDotGrowth);
- }
- if(e.pointerType==='pen'||e.pointerType==='touch'){
-  const down=holding;
-  down.startScreen=eventScreen(e);
-  longDotTimer=setTimeout(()=>{
-   longDotTimer=null;
-   if(holding===down&&!preview&&holding.pts.every(pt=>length(pt,holding.pts[0])<=LONG_DOT_TOLERANCE/Math.max(zoom,.1)))holding.longDotReady=true;
-  },LONG_DOT_MS);
- }
+ // Mouse, stylus and touch share the same tap/hold behavior in pen mode.
+ // Existing strokes do not block a new dot: pen mode intentionally allows overlap.
+ holding.pressDot={startedAt:performance.now(),startScreen:eventScreen(e)};
+ stopDotGrowth();
+ dotGrowthFrame=requestAnimationFrame(tickDotGrowth);
  repaint();
 });
 area.addEventListener('pointermove',e=>{
@@ -1392,10 +1385,10 @@ area.addEventListener('pointermove',e=>{
  if(drag?.kind==='handle'){stretchSelected(drag,p,e.shiftKey);repaint();return}
  if(!holding)return;
  let last=holding.pts.at(-1);
- if(holding.mouseDot){
-  if(length(cur,holding.mouseDot.startScreen)<=MOUSE_DOT_MOVE_PX)return;
-  // A real drag becomes a pen stroke, preserving the original start point.
-  stopDotGrowth();holding.mouseDot=null;
+ if(holding.pressDot){
+  if(length(cur,holding.pressDot.startScreen)<=PRESS_DOT_MOVE_PX)return;
+  // Movement beyond the tap threshold becomes a pen stroke.
+  stopDotGrowth();holding.pressDot=null;
  }
  if(holding.startScreen&&length(cur,holding.startScreen)>LONG_DOT_TOLERANCE){
   cancelLongDot();holding.longDotReady=false;holding.startScreen=null;
