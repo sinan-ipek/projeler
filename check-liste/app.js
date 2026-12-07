@@ -451,6 +451,20 @@ for(const b of document.querySelectorAll('[data-stroke-style]')){
 }
 syncBrushControls();
 const RIGHT_FORCE_MS=700,RIGHT_MOVE_TOLERANCE=6;
+const LONG_DOT_MS=650,LONG_DOT_TOLERANCE=7;
+let longDotTimer=null;
+function cancelLongDot(){if(longDotTimer!==null){clearTimeout(longDotTimer);longDotTimer=null}}
+function makeDot(p,brush=brushSnapshot()){
+ objects.push({kind:'dot',pts:[{...p}],color:brush.color,strokeStyle:brush.strokeStyle});
+ latestInkIndex=-1;selected=[];saveBoard();repaint();
+}
+function armLongDot(down){
+ cancelLongDot();
+ longDotTimer=setTimeout(()=>{
+  longDotTimer=null;
+  if(drag===down&&down.kind==='dot-pending')down.ready=true;
+ },LONG_DOT_MS);
+}
 let rightForceTimer=null,latestInkIndex=-1;
 const UNDO_DEPTH=5;
 let undoHistory=[],savedObjectsSnapshot='[]';
@@ -1139,10 +1153,15 @@ function armRightForce(down){
  },RIGHT_FORCE_MS);
 }
 function finish(e,cancel=false){
- cancelRightForce();
+ cancelRightForce();cancelLongDot();
  if(!drag&&!holding)return;
  if(drag){
-  if(drag.kind==='right-pending'){drag=null;repaint();return}
+  if(drag.kind==='right-pending'||drag.kind==='dot-pending'){
+   const pending=drag;drag=null;
+   if(!cancel&&pending.kind==='dot-pending'&&pending.ready)makeDot(pending.startWorld,pending.brush);
+   else repaint();
+   return;
+  }
   if(drag.kind==='forced'){
    if(!cancel&&objects[drag.target]){
     // On release, the chosen best-fit geometry replaces the same saved stroke.
@@ -1161,12 +1180,15 @@ function finish(e,cancel=false){
   clearPending();
   if(!cancel&&preview&&e&&shapeLock)previewResize(point(e));
   if(!cancel&&holding.pts.length){
-   const item=preview||(holding.pts.length===1?
+   // A short tap must never create a dot. Long stationary pen/touch does.
+   const item=preview||(holding.longDotReady?
     {kind:'dot',pts:[{...holding.pts[0]}]}:
-    {kind:'ink',pts:holding.pts});
-   objects.push({...item,color:holding.color,strokeStyle:holding.strokeStyle});
-   latestInkIndex=item.kind==='ink'?objects.length-1:-1;
-   saveBoard();
+    holding.pts.length>1?{kind:'ink',pts:holding.pts}:null);
+   if(item){
+    objects.push({...item,color:holding.color,strokeStyle:holding.strokeStyle});
+    latestInkIndex=item.kind==='ink'?objects.length-1:-1;
+    saveBoard();
+   }
   }
   holding=null;preview=null;shapeLock=null;
  }
@@ -1267,6 +1289,10 @@ area.addEventListener('pointerdown',e=>{
    drag={kind:'right-pending',target,
     startScreen:eventScreen(e),startWorld:{...p},pointerId:e.pointerId};
    armRightForce(drag);
+  }else if(tool==='pen'){
+   drag={kind:'dot-pending',startScreen:eventScreen(e),
+    startWorld:{...p},brush:brushSnapshot(),ready:false};
+   armLongDot(drag);
   }else{
    drag={kind:'pan',last:eventScreen(e)};
    area.classList.add('pan');
@@ -1288,15 +1314,24 @@ area.addEventListener('pointerdown',e=>{
   selected=drag.base.slice();repaint();return;
  }
  // Pen mode starts a new stroke even directly on top of an existing one.
- selected=[];holding={pts:[p],...brushSnapshot()};preview=null;shapeLock=null;drag=null;repaint();
+ selected=[];holding={pts:[p],...brushSnapshot(),longDotReady:false};preview=null;shapeLock=null;drag=null;
+ if(e.pointerType==='pen'||e.pointerType==='touch'){
+  const down=holding;
+  down.startScreen=eventScreen(e);
+  longDotTimer=setTimeout(()=>{
+   longDotTimer=null;
+   if(holding===down&&holding.pts.length===1)holding.longDotReady=true;
+  },LONG_DOT_MS);
+ }
+ repaint();
 });
 area.addEventListener('pointermove',e=>{
  let cur=eventScreen(e);if(activePointers.has(e.pointerId))activePointers.set(e.pointerId,cur);
  if(!canvas.hasPointerCapture(e.pointerId))return;
  const p=point(e);
- if(drag?.kind==='right-pending'){
+ if(drag?.kind==='right-pending'||drag?.kind==='dot-pending'){
   if(length(cur,drag.startScreen)>RIGHT_MOVE_TOLERANCE){
-   cancelRightForce();
+   cancelRightForce();cancelLongDot();
    const start=drag.startScreen;
    drag={kind:'pan',last:start};
    area.classList.add('pan');
@@ -1326,7 +1361,11 @@ area.addEventListener('pointermove',e=>{
  if(drag?.kind==='move'){let dx=p.x-drag.prev.x,dy=p.y-drag.prev.y;applyMove(dx,dy);drag.prev=p;repaint();return}
  if(drag?.kind==='handle'){stretchSelected(drag,p,e.shiftKey);repaint();return}
  if(!holding)return;
- let last=holding.pts.at(-1);if(length(last,p)<1.5)return;
+ let last=holding.pts.at(-1);
+ if(holding.startScreen&&length(cur,holding.startScreen)>LONG_DOT_TOLERANCE){
+  cancelLongDot();holding.longDotReady=false;holding.startScreen=null;
+ }
+ if(length(last,p)<1.5)return;
  if(preview){previewResize(p);repaint();return}
  holding.pts.push(p);armHold();repaint();
 });
@@ -1348,7 +1387,7 @@ function setTool(v){
  area.classList.toggle('select',v==='select');
  repaint();
 }
-$('clear').onclick=()=>{clearPending();cancelRightForce();latestInkIndex=-1;objects=[];selected=[];holding=null;preview=null;shapeLock=null;drag=null;pan={x:0,y:0};zoom=1;updateZoomUI();saveBoard();repaint()};
+$('clear').onclick=()=>{clearPending();cancelRightForce();cancelLongDot();latestInkIndex=-1;objects=[];selected=[];holding=null;preview=null;shapeLock=null;drag=null;pan={x:0,y:0};zoom=1;updateZoomUI();saveBoard();repaint()};
 // Shift affects a held resize immediately, even without a pointer movement.
 document.addEventListener('keydown',e=>{
  if(e.key==='Shift'&&drag?.kind==='handle'&&drag.handle.kind!=='rot'){
@@ -1360,7 +1399,13 @@ document.addEventListener('keyup',e=>{
   stretchSelected(drag,drag.last||drag.start,false);repaint();
  }
 });
-document.addEventListener('keydown',e=>{if(['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName))return;if((e.key==='Delete'||e.key==='Backspace')&&selected.length){objects=objects.filter((_,i)=>!selected.includes(i));selected=[];saveBoard();repaint()}else if(e.key==='Escape'){e.preventDefault();setTool(tool==='pen'?'select':'pen')}else if(e.key==='ArrowRight'){open(current+1)}else if(e.key==='ArrowLeft'){open(current-1)}});
+document.addEventListener('keydown',e=>{
+ const editing=['INPUT','SELECT','TEXTAREA'].includes(document.activeElement?.tagName)||document.activeElement?.isContentEditable;
+ if(!editing&&(e.ctrlKey||e.metaKey)&&!e.altKey&&e.key.toLowerCase()==='z'){
+  e.preventDefault();undoBoard();return;
+ }
+ if(editing)return;
+ if((e.key==='Delete'||e.key==='Backspace')&&selected.length){objects=objects.filter((_,i)=>!selected.includes(i));selected=[];saveBoard();repaint()}else if(e.key==='Escape'){e.preventDefault();setTool(tool==='pen'?'select':'pen')}else if(e.key==='ArrowRight'){open(current+1)}else if(e.key==='ArrowLeft'){open(current-1)}});
 new ResizeObserver(resize).observe(area);
 open(current);
 })();
