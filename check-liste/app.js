@@ -676,7 +676,7 @@ function bracketMatches(ps){
  const b=bounds({pts:ps});
  if(b.h<36||b.w<9||b.w>b.h*1.12)return [];
  if(length(ps[0],ps.at(-1))<b.h*.44)return [];
- const normalized=samplePolyline(ps).map(p=>({x:(p.x-b.x)/b.w,y:(p.y-b.y)/b.h}));
+ const normalized=samplePolyline(ps.map(p=>({x:(p.x-b.x)/b.w,y:(p.y-b.y)/b.h})));
  const list=[];
  for(const [kind,template] of Object.entries(BRACKET_TEMPLATES)){
   const templateSamples=samplePolyline(template.map(([x,y])=>({x,y})));
