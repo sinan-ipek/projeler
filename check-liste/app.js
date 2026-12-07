@@ -466,7 +466,7 @@ const dotRadius=()=>PRESS_DOT_INITIAL_PX/Math.max(zoom,.001);
 let longDotTimer=null;
 function cancelLongDot(){if(longDotTimer!==null){clearTimeout(longDotTimer);longDotTimer=null}}
 function makeDot(p,brush=brushSnapshot()){
- objects.push({kind:'dot',pts:[{...p}],color:brush.color,strokeStyle:brush.strokeStyle});
+ objects.push({kind:'dot',pts:[{...p}],radius:dotRadius(),color:brush.color,strokeStyle:brush.strokeStyle});
  latestInkIndex=-1;selected=[];saveBoard();repaint();
 }
 function armLongDot(down){
