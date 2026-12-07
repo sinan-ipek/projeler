@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Beyaz Tahta v19.17</title>
+<title>Beyaz Tahta v19.18</title>
 <style>
   :root{
     --bg:#f6f7f9;
@@ -1347,7 +1347,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <div id="appVersion" class="app-version" aria-label="Sürüm">v19.17 · Nokta için sade seçim · checkpoint: v19.00</div>
+  <div id="appVersion" class="app-version" aria-label="Sürüm">v19.18 · Orantılı nokta ve uzun doğru toleransı · checkpoint: v19.00</div>
 
   <button id="creatorSignature"
           class="creator-signature"
@@ -13728,7 +13728,7 @@
     return filtered.filter(p=>keep.has(p));
   }
 
-  function lineCandidate(pts, style){
+  function lineCandidate(pts, style, tolerance=0){
     const a=pts[0], b=pts[pts.length-1];
     const chord=dist(a,b);
     if(chord<35) return null;
@@ -13740,7 +13740,7 @@
       const d=dist(p,q);max=Math.max(max,d);sum+=d;
     }
     const avg=sum/pts.length;
-    if(max<Math.max(10,chord*.05) && avg<Math.max(5,chord*.025))
+    if(max<Math.max(10,chord*(.055+.025*tolerance)) && avg<Math.max(5,chord*(.028+.014*tolerance)))
       return {kind:'line',a,b,style};
     return null;
   }
@@ -14262,7 +14262,7 @@
     };
   }
 
-  function lineScore(pts){
+  function lineScore(pts,tolerance=0){
     const a=pts[0], b=pts[pts.length-1];
     const chord=dist(a,b);
     if(chord<35) return 0;
@@ -14277,8 +14277,8 @@
     }
     const avg=sum/pts.length;
     const straightness=clamp01(chord/Math.max(chord,pathLen)); // 1 if pathLen≈chord
-    const avgScore=clamp01(1 - avg/Math.max(5,chord*.03));
-    const maxScore=clamp01(1 - max/Math.max(10,chord*.06));
+    const avgScore=clamp01(1 - avg/Math.max(5,chord*(.038+.030*tolerance)));
+    const maxScore=clamp01(1 - max/Math.max(10,chord*(.075+.045*tolerance)));
     return 0.45*straightness + 0.30*avgScore + 0.25*maxScore;
   }
 
@@ -14632,7 +14632,7 @@
     };
   }
 
-  function openStrokeLineIntent(pts){
+  function openStrokeLineIntent(pts,tolerance=0){
     /*
       Açık bir A→B çizimini doğru kabul et, fakat yalnızca gerçekten
       "doğruya yakınsa". Önceki sürüm belirgin kavisli açık çizgileri de
@@ -14676,8 +14676,8 @@
 
     // Hafif el titremesine izin ver, fakat belirgin kavis varsa doğru deme.
     const straightEnough =
-      maxDevRatio < 0.055 &&
-      meanDevRatio < 0.022;
+      maxDevRatio < (0.060+0.025*tolerance) &&
+      meanDevRatio < (0.027+0.015*tolerance);
 
     const simpleOpenStroke =
       pathRatio < 1.30 &&
@@ -15030,6 +15030,9 @@
       if(clean.length<6) return null;
 
       const topology=recognitionTopology(clean);
+      // Length in screen pixels, before normalizing the recognition geometry.
+      const chordPx=dist(pts[0],pts[pts.length-1])*viewZoom;
+      const longLineBias=clamp01((chordPx-120)/280);
       const candidates=[];
       const add=c=>{ if(c) candidates.push(c); };
 
@@ -15047,20 +15050,20 @@
         const arc=arcCandidate(clean,style);
         if(arc){
           const score=arcRecognitionScore(clean,arc)*
-            (0.80+0.20*topology.openWeight);
+            (0.80+0.20*topology.openWeight)*(0.97-0.09*longLineBias);
           add(recognitionCandidate('arc',arc,score,0.55));
         }
 
-        const directLine=lineCandidate(clean,style);
-        const openLine=openStrokeLineIntent(clean)
+        const directLine=lineCandidate(clean,style,longLineBias);
+        const openLine=openStrokeLineIntent(clean,longLineBias)
           ? forceABLine(clean,style)
           : null;
         const lineShape=directLine||openLine;
 
         if(lineShape){
-          let score=lineScore(clean);
-          score*=0.80+0.20*topology.openWeight;
-          add(recognitionCandidate('line',lineShape,score,0.70));
+          let score=lineScore(clean,longLineBias);
+          score=clamp01(score*(0.80+0.20*topology.openWeight)+0.035+0.09*longLineBias);
+          add(recognitionCandidate('line',lineShape,score,0.66-0.05*longLineBias));
         }
       }
 
@@ -15116,8 +15119,11 @@
       }
 
       candidates.sort((a,b)=>b.score-a.score);
-      const best=candidates[0];
-      const second=candidates[1]||null;
+      let best=candidates[0];
+      let second=candidates[1]||null;
+      if(second && ['line','arc'].includes(best.name) && ['line','arc'].includes(second.name) && best.score-second.score<0.060+0.025*longLineBias){
+        if(best.name==='arc'){const tmp=best;best=second;second=tmp;}
+      }
 
       // Mutlak güven eşiği.
       if(best.score<0.58){
@@ -15139,6 +15145,7 @@
       if(
         second &&
         second.name!==best.name &&
+        !(best.name==='line' && second.name==='arc') &&
         (best.score-second.score)<requiredMargin
       ){
         statusEl.textContent=
@@ -15238,7 +15245,7 @@
   }
 
   function clickDotRadius(style){
-    return Math.max(4,visualStrokeWidth(style)*1.1);
+    return visualStrokeWidth(style)*1.1;
   }
 
   function armHold(){
