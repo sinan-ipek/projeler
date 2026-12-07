@@ -974,6 +974,7 @@ function segmentTouchesRect(a,b,r){
 }
 function strokeTouchesMarquee(o,r){
  const pts=o.pts||[];
+ if(o.kind==='dot'&&pts.length===1){const b=bounds(o);return b.x<=r.x+r.w&&b.x+b.w>=r.x&&b.y<=r.y+r.h&&b.y+b.h>=r.y}
  if(o.kind==='image'){
   const b=bounds(o);
   return b.x<=r.x+r.w&&b.x+b.w>=r.x&&b.y<=r.y+r.h&&b.y+b.h>=r.y;
@@ -988,7 +989,7 @@ function hit(p){
  for(let i=objects.length-1;i>=0;i--){
   const pts=objects[i].pts||[];
   if(objects[i].kind==='image'&&imagePolygonContains(p,pts))return i;
-  if(pts.length===1&&length(p,pts[0])<11)return i;
+  if(pts.length===1&&length(p,pts[0])<(objects[i].kind==='dot'&&Number.isFinite(objects[i].radius)?objects[i].radius+6/Math.max(zoom,.1):11))return i;
   for(let j=1;j<pts.length;j++)if(segdist(p,pts[j-1],pts[j])<11)return i;
  }
  return -1;
@@ -1283,8 +1284,9 @@ zoomFit.addEventListener('click',()=>{
  for(const object of objects){
   for(const p of object.pts||[]){
    if(!Number.isFinite(p.x)||!Number.isFinite(p.y))continue;
-   minX=Math.min(minX,p.x);maxX=Math.max(maxX,p.x);
-   minY=Math.min(minY,p.y);maxY=Math.max(maxY,p.y);
+   const rad=object.kind==='dot'&&Number.isFinite(object.radius)?Math.max(1,object.radius):0;
+   minX=Math.min(minX,p.x-rad);maxX=Math.max(maxX,p.x+rad);
+   minY=Math.min(minY,p.y-rad);maxY=Math.max(maxY,p.y+rad);
   }
  }
  if(!Number.isFinite(minX)){
@@ -1339,7 +1341,7 @@ area.addEventListener('pointerdown',e=>{
  }
  // Pen mode starts a new stroke even directly on top of an existing one.
  selected=[];holding={pts:[p],...brushSnapshot(),longDotReady:false};preview=null;shapeLock=null;drag=null;
- if(e.pointerType==='mouse'){
+ if(e.pointerType==='mouse'&&hit(p)<0){
   holding.mouseDot={startedAt:performance.now(),startScreen:eventScreen(e)};
   stopDotGrowth();dotGrowthFrame=requestAnimationFrame(tickDotGrowth);
  }
