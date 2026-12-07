@@ -417,6 +417,14 @@ $('prev').onclick=()=>open(current-1);$('next').onclick=()=>open(current+1);
 $('pageSelect').onchange=()=>{const p=$('pageSelect').value;if(p!=='all'){let i=qs.findIndex(q=>String(q.page)===p);if(i>=0)open(i)}else drawMenu()};
 $('search').oninput=drawMenu; // Büyütme ortak çerçevedeki ışık kutusu ile yönetilir.
 const area=$('boardArea'),canvas=$('board'),ctx=canvas.getContext('2d');
+// Live strokes use a transparent drawing layer. Finished work stays cached.
+const liveCanvas=document.createElement('canvas');
+liveCanvas.className='check-live-ink';
+liveCanvas.setAttribute('aria-hidden','true');
+liveCanvas.style.cssText='position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none;touch-action:none;z-index:2;background:transparent;';
+area.appendChild(liveCanvas);
+const liveCtx=liveCanvas.getContext('2d',{alpha:true});
+let liveInkFrame=0;
 let objects=[],selected=[],tool='pen',drag=null,holding=null,preview=null,holdTimer=null,pan={x:0,y:0},zoom=1,activePointers=new Map(),raf=0,inkWidth=2.25;
 const INK_COLORS=['#111111','#d62d35','#2364c9','#228044','#8a9297'];
 let activeInkColor=INK_COLORS[0],activeInkStyle='solid';
@@ -455,7 +463,7 @@ const LONG_DOT_MS=650,LONG_DOT_TOLERANCE=7;
 // v1.44.29: initial dot radius halved; Shift = smooth, otherwise stepped growth.
 const PRESS_DOT_MOVE_PX=7, PRESS_DOT_INITIAL_PX=1.5, PRESS_DOT_GROW_PX_PER_SECOND=8;
 const PRESS_DOT_STEP_MS=320;
-let dotGrowthFrame=0,dotShiftHeld=false;
+let dotGrowthFrame=0,dotGrowthTimer=null,dotShiftHeld=false;
 function growingDotRadius(dot){return Math.max(.5,dot.radiusPx)/Math.max(zoom,.001)}
 function advanceDotGrowth(dot,now=performance.now()){
  if(!dot)return;
@@ -472,13 +480,23 @@ function advanceDotGrowth(dot,now=performance.now()){
   }
  }
 }
-function stopDotGrowth(){if(dotGrowthFrame){cancelAnimationFrame(dotGrowthFrame);dotGrowthFrame=0}}
-function tickDotGrowth(){
- dotGrowthFrame=0;
+function stopDotGrowth(){
+ if(dotGrowthFrame){cancelAnimationFrame(dotGrowthFrame);dotGrowthFrame=0}
+ if(dotGrowthTimer!==null){clearTimeout(dotGrowthTimer);dotGrowthTimer=null}
+}
+function scheduleDotGrowth(){
  if(!holding?.pressDot)return;
+ if(dotShiftHeld)dotGrowthFrame=requestAnimationFrame(tickDotGrowth);
+ else dotGrowthTimer=setTimeout(tickDotGrowth,
+  Math.max(12,PRESS_DOT_STEP_MS-holding.pressDot.stepElapsedMs));
+}
+function tickDotGrowth(){
+ dotGrowthFrame=0;dotGrowthTimer=null;
+ if(!holding?.pressDot)return;
+ const before=holding.pressDot.radiusPx;
  advanceDotGrowth(holding.pressDot);
- repaint();
- dotGrowthFrame=requestAnimationFrame(tickDotGrowth);
+ if(holding.pressDot.radiusPx!==before)repaint();
+ scheduleDotGrowth();
 }
 let longDotTimer=null;
 function cancelLongDot(){if(longDotTimer!==null){clearTimeout(longDotTimer);longDotTimer=null}}
@@ -885,48 +903,77 @@ function nearestShape(ps){
   {kind:'line',pts:[first,last]};
 }
 function resize(){
- // Supersample at least 2 device pixels per CSS pixel to reduce stair-step
- // edges, especially on standard-density monitors. Cap the cost at 3x.
+ // Saved work is crisp; live strokes use a lighter DPR for lower latency.
  const r=area.getBoundingClientRect();
  const d=Math.min(3,Math.max(2,window.devicePixelRatio||1));
  canvas.width=Math.round(r.width*d);canvas.height=Math.round(r.height*d);
  canvas.style.width=r.width+'px';canvas.style.height=r.height+'px';
+ const liveD=Math.min(2,Math.max(1,window.devicePixelRatio||1));
+ liveCanvas.width=Math.round(r.width*liveD);
+ liveCanvas.height=Math.round(r.height*liveD);
+ liveCanvas.style.width=r.width+'px';liveCanvas.style.height=r.height+'px';
  ctx.setTransform(d,0,0,d,0,0);repaint();
 }
-function lineObj(o,highlight=false){
+function lineObj(o,highlight=false,renderCtx=ctx){
  if(o.kind==='image'){paintBoardImage(o,highlight);return}
  const p=o.pts||[];if(!p.length)return;
- ctx.lineWidth=inkWidth;ctx.lineJoin='round';ctx.lineCap='round';
+ renderCtx.lineWidth=inkWidth;renderCtx.lineJoin='round';renderCtx.lineCap='round';
  const color=highlight?'#278bd2':(INK_COLORS.includes(o.color)?o.color:'#111111');
  const dash=highlight?[9,6]:(o.strokeStyle==='dashed'?[10,7]:[]);
  // A single click creates an actual dot object, with no pointer motion.
  if(p.length===1){
   const dotRadius=Number.isFinite(o.radius)?Math.max(.5,o.radius):Math.max(2.4,inkWidth*1.1);
-  ctx.beginPath();ctx.arc(p[0].x,p[0].y,dotRadius,0,Math.PI*2);
-  ctx.fillStyle=color;ctx.fill();return;
+  renderCtx.beginPath();renderCtx.arc(p[0].x,p[0].y,dotRadius,0,Math.PI*2);
+  renderCtx.fillStyle=color;renderCtx.fill();return;
  }
- ctx.beginPath();ctx.moveTo(p[0].x,p[0].y);
+ renderCtx.beginPath();renderCtx.moveTo(p[0].x,p[0].y);
  if(o.kind==='ink'&&p.length>2){
   // Gentle quadratic smoothing: control points remain unchanged for shape
   // recognition, selecting, erasing, saving and exporting.
   const mid=(a,b)=>({x:(a.x+b.x)/2,y:(a.y+b.y)/2});
   const firstMid=mid(p[0],p[1]);
-  ctx.lineTo(firstMid.x,firstMid.y);
+  renderCtx.lineTo(firstMid.x,firstMid.y);
   for(let i=1;i<p.length-1;i++){
    const next=mid(p[i],p[i+1]);
-   ctx.quadraticCurveTo(p[i].x,p[i].y,next.x,next.y);
+   renderCtx.quadraticCurveTo(p[i].x,p[i].y,next.x,next.y);
   }
-  ctx.lineTo(p[p.length-1].x,p[p.length-1].y);
+  renderCtx.lineTo(p[p.length-1].x,p[p.length-1].y);
  }else{
   // Lines, rectangles, triangles and other geometric shapes stay precise.
-  p.slice(1).forEach(t=>ctx.lineTo(t.x,t.y));
+  p.slice(1).forEach(t=>renderCtx.lineTo(t.x,t.y));
  }
- ctx.strokeStyle=color;ctx.setLineDash(dash);
- ctx.stroke();ctx.setLineDash([]);
+ renderCtx.strokeStyle=color;renderCtx.setLineDash(dash);
+ renderCtx.stroke();renderCtx.setLineDash([]);
 }
 function bboxAll(){if(!selected.length)return null;let p=selected.flatMap(i=>objects[i]?.pts||[]);return bounds({pts:p})}
 function handles(r){let x=r.x,y=r.y,w=r.w,h=r.h;return[{kind:'tl',x,y},{kind:'tr',x:x+w,y},{kind:'br',x:x+w,y:y+h},{kind:'bl',x,y:y+h},{kind:'rot',x:x+w/2,y:y-33/Math.max(zoom,.001)}]}
+function clearLiveInk(){
+ if(liveCanvas.width&&liveCanvas.height){
+  liveCtx.setTransform(1,0,0,1,0,0);
+  liveCtx.clearRect(0,0,liveCanvas.width,liveCanvas.height);
+ }
+}
+function drawLiveInk(){
+ liveInkFrame=0;
+ clearLiveInk();
+ if(!holding||tool!=='pen'||!liveCanvas.width)return;
+ const d=liveCanvas.width/Math.max(1,liveCanvas.clientWidth);
+ liveCtx.setTransform(d,0,0,d,0,0);
+ liveCtx.save();liveCtx.translate(pan.x,pan.y);liveCtx.scale(zoom,zoom);
+ const dot=holding.pressDot&&!preview?{kind:'dot',pts:[holding.pts[0]],
+  radius:growingDotRadius(holding.pressDot),color:holding.color,strokeStyle:holding.strokeStyle}:null;
+ lineObj(preview||dot||{pts:holding.pts,color:holding.color,strokeStyle:holding.strokeStyle},
+  !!preview,liveCtx);
+ liveCtx.restore();
+}
+function requestLiveInk(){
+ if(!liveInkFrame)liveInkFrame=requestAnimationFrame(drawLiveInk);
+}
 function repaint(){
+ // Live drawing never invalidates the static saved canvas.
+ if(holding&&tool==='pen'&&!drag){requestLiveInk();return}
+ if(liveInkFrame){cancelAnimationFrame(liveInkFrame);liveInkFrame=0}
+ clearLiveInk();
  if(!canvas.width||!canvas.height)return;
  const d=canvas.width/Math.max(1,canvas.clientWidth);
  ctx.setTransform(d,0,0,d,0,0);
@@ -939,10 +986,7 @@ function repaint(){
   // Preserve the object's own color and solid/dashed stroke style.
   lineObj(o,false);
  });
- if(holding){
-  const activeDot=holding.pressDot&&!preview?{kind:'dot',pts:[holding.pts[0]],radius:growingDotRadius(holding.pressDot),color:holding.color,strokeStyle:holding.strokeStyle}:null;
-  lineObj(preview||activeDot||{pts:holding.pts,color:holding.color,strokeStyle:holding.strokeStyle},!!preview);
- }
+
  if(drag?.kind==='forced')lineObj(drag.preview,true);
  ctx.restore();
  // Bounding boxes, selection handles and marquee use SCREEN pixels.
@@ -1392,7 +1436,7 @@ area.addEventListener('pointerdown',e=>{
  dotShiftHeld=!!e.shiftKey;
  holding.pressDot={startScreen:eventScreen(e),radiusPx:PRESS_DOT_INITIAL_PX,lastGrowthAt:now,stepElapsedMs:0};
  stopDotGrowth();
- dotGrowthFrame=requestAnimationFrame(tickDotGrowth);
+ scheduleDotGrowth();
  repaint();
 });
 area.addEventListener('pointermove',e=>{
@@ -1469,8 +1513,9 @@ $('clear').onclick=()=>{clearPending();cancelRightForce();cancelLongDot();stopDo
 // Shift affects both the dot-growth mode and a held resize immediately.
 document.addEventListener('keydown',e=>{
  if(e.key==='Shift'){
-  if(holding?.pressDot)advanceDotGrowth(holding.pressDot);
+  if(holding?.pressDot){advanceDotGrowth(holding.pressDot);stopDotGrowth()}
   dotShiftHeld=true;
+  if(holding?.pressDot){repaint();scheduleDotGrowth()}
  }
  if(e.key==='Shift'&&drag?.kind==='handle'&&drag.handle.kind!=='rot'){
   stretchSelected(drag,drag.last||drag.start,true);repaint();
@@ -1478,8 +1523,9 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('keyup',e=>{
  if(e.key==='Shift'){
-  if(holding?.pressDot)advanceDotGrowth(holding.pressDot);
+  if(holding?.pressDot){advanceDotGrowth(holding.pressDot);stopDotGrowth()}
   dotShiftHeld=false;
+  if(holding?.pressDot){repaint();scheduleDotGrowth()}
  }
  if(e.key==='Shift'&&drag?.kind==='handle'&&drag.handle.kind!=='rot'){
   stretchSelected(drag,drag.last||drag.start,false);repaint();
