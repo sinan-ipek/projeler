@@ -1341,6 +1341,8 @@ function updateEraserCursor(e){
  }
  const visible=(eraserPointerInside||drag?.kind==='erase')&&eraserPointerPosition;
  eraserCursor.style.display=visible?'block':'none';
+ // The custom ring replaces the native cursor only while actually visible.
+ area.style.cursor=visible?'none':'';
  if(visible)eraserCursor.style.transform='translate('+eraserPointerPosition.x+'px,'+eraserPointerPosition.y+'px) translate(-50%,-50%)';
 }
 area.addEventListener('pointerenter',e=>updateEraserCursor(e));
