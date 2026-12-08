@@ -1335,7 +1335,13 @@ function finish(e,cancel=false){
    }
    drag=null;repaint();return;
   }
-  if(drag.kind==='marquee'){
+  if(drag.kind==='right-move'){
+    const changed=!!drag.moved;
+    drag=null;
+    if(changed)saveBoard();
+    repaint();return;
+   }
+   if(drag.kind==='marquee'){
    if(cancel||!drag.moved)selected=drag.base.slice();
    drag=null;repaint();return;
   }
@@ -1481,12 +1487,12 @@ area.addEventListener('pointerdown',e=>{
  activePointers.set(e.pointerId,eventScreen(e));let p=point(e);
  if(tool==='eraser')updateEraserCursor(e);
  if(e.button===2){
-  const touched=tool==='pen'&&!holding?hit(p):-1;
-  const target=touched>=0&&objects[touched]?.kind==='ink'?touched:-1;
-  if(target>=0){
-   drag={kind:'right-pending',target,
-    startScreen:eventScreen(e),startWorld:{...p},pointerId:e.pointerId};
-   armRightForce(drag);
+  // v1.44.37: Right click on any object temporarily moves it;
+  // the active pen/select/eraser tool is never switched.
+  const target=hit(p);
+  if(target>=0&&!holding){
+   drag={kind:'right-move',target,prev:{...p},pointerId:e.pointerId};
+   repaint();
   }else if(tool==='pen'){
    drag={kind:'dot-pending',startScreen:eventScreen(e),
     startWorld:{...p},brush:brushSnapshot(),ready:false};
@@ -1539,6 +1545,15 @@ area.addEventListener('pointermove',e=>{
   const control={x:endpoint.x+p.x-origin.x,y:endpoint.y+p.y-origin.y};
   drag.preview=drag.lock?{...lockedShape(drag.lock,control),color:objects[drag.target]?.color,strokeStyle:objects[drag.target]?.strokeStyle}:drag.preview;
   repaint();return;
+ }
+ if(drag?.kind==='right-move'){
+  const obj=objects[drag.target];
+  if(obj){
+   const dx=p.x-drag.prev.x,dy=p.y-drag.prev.y;
+   if(dx||dy){for(const pt of obj.pts||[]){pt.x+=dx;pt.y+=dy}drag.moved=true}
+   drag.prev={...p};repaint();
+  }
+  return;
  }
  if(drag?.kind==='pan'){pan.x+=cur.x-drag.last.x;pan.y+=cur.y-drag.last.y;drag.last=cur;repaint();return}
  if(drag?.kind==='erase'){erasePointerPath(e);return}
