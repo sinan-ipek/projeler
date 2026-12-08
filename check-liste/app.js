@@ -1284,7 +1284,7 @@ function armRightForce(down){
  cancelRightForce();
  rightForceTimer=setTimeout(()=>{
   rightForceTimer=null;
-  if(drag!==down||down.kind!=='right-pending'||tool!=='pen')return;
+  if(drag!==down||down.kind!=='right-pending')return;
   const ink=objects[down.target];
   if(!ink||ink.kind!=='ink')return;
   const candidate=nearestShape(ink.pts);
@@ -1487,11 +1487,18 @@ area.addEventListener('pointerdown',e=>{
  activePointers.set(e.pointerId,eventScreen(e));let p=point(e);
  if(tool==='eraser')updateEraserCursor(e);
  if(e.button===2){
-  // v1.44.37: Right click on any object temporarily moves it;
+  // v1.44.38: Right drag moves objects; stationary hold recognizes ink;
   // the active pen/select/eraser tool is never switched.
   const target=hit(p);
   if(target>=0&&!holding){
-   drag={kind:'right-move',target,prev:{...p},pointerId:e.pointerId};
+   if(objects[target]?.kind==='ink'){
+    // A stationary hold recognizes this freehand stroke after 700 ms.
+    drag={kind:'right-pending',target,startScreen:eventScreen(e),
+     startWorld:{...p},pointerId:e.pointerId};
+    armRightForce(drag);
+   }else{
+    drag={kind:'right-move',target,prev:{...p},pointerId:e.pointerId};
+   }
    repaint();
   }else if(tool==='pen'){
    drag={kind:'dot-pending',startScreen:eventScreen(e),
@@ -1532,11 +1539,24 @@ area.addEventListener('pointermove',e=>{
  if(drag?.kind==='right-pending'||drag?.kind==='dot-pending'){
   if(length(cur,drag.startScreen)>RIGHT_MOVE_TOLERANCE){
    cancelRightForce();cancelLongDot();
-   const start=drag.startScreen;
-   drag={kind:'pan',last:start};
-   area.classList.add('pan');
-   pan.x+=cur.x-start.x;pan.y+=cur.y-start.y;
-   drag.last=cur;repaint();
+   if(drag.kind==='right-pending'){
+    // Movement before recognition switches to object drag, not canvas pan.
+    const pending=drag;
+    drag={kind:'right-move',target:pending.target,prev:{...pending.startWorld},pointerId:pending.pointerId};
+    const obj=objects[drag.target];
+    if(obj){
+     const dx=p.x-drag.prev.x,dy=p.y-drag.prev.y;
+     if(dx||dy){for(const pt of obj.pts||[]){pt.x+=dx;pt.y+=dy}drag.moved=true}
+     drag.prev={...p};
+    }
+    repaint();
+   }else{
+    const start=drag.startScreen;
+    drag={kind:'pan',last:start};
+    area.classList.add('pan');
+    pan.x+=cur.x-start.x;pan.y+=cur.y-start.y;
+    drag.last=cur;repaint();
+   }
   }
   return;
  }
