@@ -112,9 +112,8 @@ body{
     <option value="en">İngilizce</option>
    </select>
   </label>
-  <button class="help" id="help" type="button" aria-expanded="false" title="Help" aria-label="Help">?</button>
+
  </nav>
- <p class="help-text" id="helpText" hidden></p>
  <div class="page">
   <section class="grid" aria-label="Öğrenci çalışmaları">
    <div class="choice" id="grade7Choice">
@@ -152,7 +151,7 @@ body{
   </section>
  </div>
 </main>
-<div class="version">v1.44.36 · Übungsblatt 8, dokuz açıklamalı çözüm</div>
+<div class="version">v1.44.37 · Sağ tıkla nesne taşı; yardım kaldırıldı</div>
 <script src="./zip-import.js?v=1.20.0"></script>
 <script>
 (function(){
@@ -160,18 +159,15 @@ body{
  const $=id=>document.getElementById(id);
  const dictionary={
   tr:{label:'Dil',grade:'7. sınıf',open:'Çalışmayı aç',upload:'Yükle',
-      help:'Bir öğrenci düğmesine bas. Çalışması açılır.',
       loading:'ZIP paketi açılıyor…',error:'Yüklenemedi: ',done:'Çalışma açılıyor…'},
   de:{label:'Sprache',grade:'7. Klasse',open:'Übungen öffnen',upload:'Hochladen',
-      help:'Klicke auf einen Namen. Die Übungen öffnen sich.',
       loading:'ZIP-Paket wird geöffnet…',error:'Fehler: ',done:'Übungen werden geöffnet…'},
   en:{label:'Language',grade:'Grade 7',open:'Open exercises',upload:'Upload',
-      help:'Click a student name to open the exercises.',
       loading:'Opening ZIP package…',error:'Could not upload: ',done:'Opening exercises…'}
  };
  const select=$('language'),menu=$('grade7Menu'),toggle=$('grade7Toggle');
  const upload=$('grade7Upload'),fileInput=$('grade7File'),start=$('grade7Start');
- const status=$('grade7Status'),help=$('help'),helpText=$('helpText');
+  const status=$('grade7Status');
  const t=()=>dictionary[select.value]||dictionary.tr;
  function language(){
   document.documentElement.lang=select.value;
@@ -179,7 +175,6 @@ body{
   toggle.textContent=t().grade;
   start.textContent=t().open;
   upload.textContent=t().upload;
-  helpText.textContent=t().help;
  }
  try{
   const previous=localStorage.getItem('check-liste:hub-language');
@@ -189,10 +184,6 @@ body{
  select.addEventListener('change',()=>{
   language();
   try{localStorage.setItem('check-liste:hub-language',select.value)}catch(_){}
- });
- help.addEventListener('click',()=>{
-  helpText.hidden=!helpText.hidden;
-  help.setAttribute('aria-expanded',String(!helpText.hidden));
  });
  function showMenu(show){
   menu.hidden=!show;
