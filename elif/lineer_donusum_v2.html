@@ -15,9 +15,20 @@ function inKernel(v){return Math.hypot(...map(v))<1e-8}
 function record(){trail.push(p.slice());if(trail.length>2600)trail.shift()}
 function setRun(v){running=v;$('play').textContent=v?'Durdur':'Otomatik tara'}
 function select(m){mode=m;p=Array(n()).fill(0);trail=[];let [k,r]=kr();for(let b of $('functions').children)b.classList.toggle('active',b.textContent===m);
-$('dims').textContent='dim Kern('+m+') = '+k+'    ·    dim Bild('+m+') = '+r;
+$('dims').textContent='dim(Kern('+m+')) = '+k+'  ve  dim(Bild('+m+')) = '+r;
 $('domain').textContent='Tanım uzayı: ℝ'+['⁰','¹','²','³','⁴','⁵','⁶'][n()]+(n()>3?' (ilk 3 koordinatın gösterimi)':'');
-$('arrowname').textContent=m;$('formula').textContent=m+'(x₁,…,x'+['₀','₁','₂','₃','₄','₅','₆'][n()]+') = '+(r?C[0].map((_,j)=>Array.from({length:r},(_,i)=>{let a=C[i][j];return a===0?'':(a<0?' − ':' + ')+(Math.abs(a)===1?'':Math.abs(a))+'x'+['₀','₁','₂','₃','₄','₅','₆'][k+i+1]}).join('').replace(/^ \+ /,'').replace(/^ − /,'−')||'0').join(', '):'0, 0, 0');
+$('arrowname').textContent=m;
+const subs=['₀','₁','₂','₃','₄','₅','₆'];
+const vars=Array.from({length:n()},(_,i)=>'x'+subs[i+1]).join(', ');
+const rhs=[0,1,2].map(j=>{
+  let terms='';
+  for(let i=0;i<r;i++){
+    const a=C[i][j];if(!a)continue;
+    terms+=(terms?(a<0?' − ':' + '):(a<0?'−':''))+(Math.abs(a)===1?'':Math.abs(a))+'x'+subs[k+i+1];
+  }
+  return terms||'0';
+}).join(', ');
+$('formula').textContent=m+'('+vars+') = ('+rhs+')';
 $('sliders').replaceChildren();sliders=[];for(let i=0;i<n();i++){let l=document.createElement('label');l.innerHTML='x'+['₀','₁','₂','₃','₄','₅','₆'][i+1]+' <input type="range" min="-2" max="2" step="0.01"><span></span>';$('sliders').append(l);let s=l.querySelector('input');sliders.push([s,l.querySelector('span')]);s.oninput=()=>{setRun(false);p[i]=+s.value;if($('only').checked)p=snap(p);record()}}record()}
 for(let m of Object.keys(examples)){let b=document.createElement('button');b.textContent=m;b.title='Kern '+examples[m][0]+', Bild '+examples[m][1];b.onclick=()=>select(m);$('functions').append(b)}
 $('play').onclick=()=>setRun(!running);$('clear').onclick=()=>trail=[];$('reset').onclick=()=>{for(const cam of cameras){cam.az=-.78;cam.el=.49}};$('snap').onclick=()=>{setRun(false);p=snap(p);record()};$('only').onchange=()=>{if($('only').checked){p=snap(p);record();setRun(true)}};$('projection').onclick=()=>{perspective=!perspective;projectionLabel()};function projectionLabel(){$('projection').textContent=perspective?'Perspektif → Ortogonal':'Ortogonal → Perspektif'}projectionLabel();select(mode);
