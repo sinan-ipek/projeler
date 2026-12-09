@@ -11,7 +11,7 @@ const trPiece=(x,form)=>{const n={piyon:["piyonu","piyonuna","piyonun"],at:["at�
 
 const L={
 tr:{names:{p:"piyon",n:"at",b:"fil",r:"kale",q:"vezir",k:"şah"},
- mate:n=>`Zorunlu mat var: ${n} hamlede mat verebilirsin.`,
+ mate:n=>`Zorunlu mat var: ${n} hamlede mat edebilirsin.`,
  mateDef:n=>`Rakibin ${n} hamlede mat tehdidi var; bu hamle en iyi savunma.`,
  check:"Şah çekiyor ve rakibi cevap vermeye zorluyor.",
  capFree:x=>`Rakibin korumasız ${trPiece(x,0)} bedavaya alıyor.`,
