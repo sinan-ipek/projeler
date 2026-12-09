@@ -212,9 +212,10 @@ if(target&&side(target)!==player)return safeText("bestCapture",target);
 if(a){const king=findKing(a,player==="w"?"b":"w");if(king&&attackers(a,king,player).length)return T().bestCheck;}
 if(attackers(b,from,player==="w"?"b":"w").length&&a&&!attackers(a,to,player==="w"?"b":"w").length)return safeText("bestSafe",piece);
 return null;}
-let lastKey=null,busy=false,pending=false,request=0,shown=null,open=true;
+let lastKey=null,busy=false,pending=false,request=0,shown=null,open=false;
 function linePlayback(fen,pv){const seq=[fen];for(const uci of pv.slice(0,6)){const next=api.nextFen(seq.at(-1),uci);if(!next)break;seq.push(next);}if(seq.length<2)return;const token=++request;let i=0;const tick=()=>{if(token!==request)return;renderBoard(seq[i],i? [{sq:pv[i-1].slice(0,2),type:"hint"},{sq:pv[i-1].slice(2,4),type:"hint"}]:[]);if(++i<seq.length)setTimeout(tick,800);};tick();}
 async function analyze(){
+ if(!open)return;
  if(api.isSetup?.())return;
  if(busy){pending=true;return;}
  const moves=api.moves(),positions=api.positions(),i=moves.length-1,key=moves.map(x=>x.uci).join(","),player=document.getElementById("playerSide")?.value||"w";
@@ -253,7 +254,7 @@ async function analyze(){
  }finally{busy=false;if(pending){pending=false;setTimeout(analyze,20);}}
 }
 const observer=new MutationObserver(()=>{if(!open)return;const key=api.moves().map(x=>x.uci).join(",");if(!api.isSetup?.()&&api.positions().at(-1)+"|"+key+"|"+(document.getElementById("playerSide")?.value||"w")+"|"+lang()!==lastKey)analyze();});observer.observe(movesEl,{childList:true,characterData:true,subtree:true});
-document.getElementById("simpleAnalysis")?.addEventListener("click",()=>{open=true;lastKey=null;analyze();});
+window.ChessLiveAnalysis={open(){open=true;lastKey=null;analyze();}};
 document.getElementById("playerSide")?.addEventListener("change",()=>{lastKey=null;analyze();});
 document.getElementById("simpleLang")?.addEventListener("change",()=>{if(open){lastKey=null;analyze();}});
 for(const id of ["simpleBoard","simpleSave","simpleLoad","simplePower","simpleSetup"])document.getElementById(id)?.addEventListener("click",()=>{open=false;request++;});
