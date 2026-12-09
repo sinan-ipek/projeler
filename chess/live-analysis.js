@@ -254,7 +254,7 @@ async function analyze(){
  }finally{busy=false;if(pending){pending=false;setTimeout(analyze,20);}}
 }
 const observer=new MutationObserver(()=>{if(!open)return;const key=api.moves().map(x=>x.uci).join(",");if(!api.isSetup?.()&&api.positions().at(-1)+"|"+key+"|"+(document.getElementById("playerSide")?.value||"w")+"|"+lang()!==lastKey)analyze();});observer.observe(movesEl,{childList:true,characterData:true,subtree:true});
-window.ChessLiveAnalysis={open(){open=true;lastKey=null;analyze();}};
+window.ChessLiveAnalysis={open(){open=true;lastKey=null;analyze();},close(){open=false;request++;extra.classList.remove("open");},toggle(){if(open)this.close();else this.open();}};
 document.getElementById("playerSide")?.addEventListener("change",()=>{lastKey=null;analyze();});
 document.getElementById("simpleLang")?.addEventListener("change",()=>{if(open){lastKey=null;analyze();}});
 for(const id of ["simpleBoard","simpleSave","simpleLoad","simplePower","simpleSetup"])document.getElementById(id)?.addEventListener("click",()=>{open=false;request++;});
