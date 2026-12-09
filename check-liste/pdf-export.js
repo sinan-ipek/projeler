@@ -26,12 +26,15 @@ function safeTitle(s){
  return String(s||'Check-Liste').normalize('NFD').replace(/[\u0300-\u036f]/g,'')
  .replace(/[^a-zA-Z0-9-]+/g,'-').replace(/^-|-$/g,'').slice(0,56)||'Check-Liste';
 }
-function savedObjects(q){
+async function savedObjects(q){
  const k=['dotem-checkliste-v2',pack.id||'check-liste-default',profile,'board:'+q.id].join(':');
  try{
-  const v=JSON.parse(localStorage.getItem(k)||'{}');
+  // Wait for pending stroke writes before exporting; IndexedDB is authoritative.
+  const text=window.CheckListeBoardStorage?
+   await window.CheckListeBoardStorage.read(k):localStorage.getItem(k);
+  const v=JSON.parse(text||'{}');
   return Array.isArray(v.objects)?v.objects:[];
- }catch(_){return[]}
+ }catch(error){console.warn('PDF çözüm alanı okunamadı:',q.id,error);return[]}
 }
 function startPage(q,index,continued){
  if(canvas)finishPage();
@@ -214,7 +217,7 @@ async function renderAll(){
   heading('TÜRKÇE · ÇEVİRİ');paragraph(q.turkish,'#355a42');
   if(q.calculatorNote)paragraph(q.calculatorNote,q.calculatorAllowed?'#356f43':'#8d5637');
   await drawExerciseImage(q);
-  await drawSolutionBoard(savedObjects(q));
+  await drawSolutionBoard(await savedObjects(q));
   if(Array.isArray(q.choices)&&q.choices.length){
    heading('YANIT KONTROLÜ · ÇOKTAN SEÇMELİ');
    const marked=selectedAnswers[q.id]||null;
