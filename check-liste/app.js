@@ -497,19 +497,122 @@ function undoBoard(){
  saveBoard({recordUndo:false});repaint();
 }
 function cancelRightForce(){if(rightForceTimer!==null){clearTimeout(rightForceTimer);rightForceTimer=null}}
+/* v1.44.39 — Large solution boards are stored in IndexedDB (not the
+ * roughly 5 MB localStorage shared by every question). Never remove the
+ * legacy copy until the database transaction has committed successfully.
+ * Key is unchanged: set + profile + question ID, so work stays isolated.
+ */
+const BOARD_DB_NAME='check-liste-solution-boards-v1';
+let boardDbPromise=null,boardWriteQueue=Promise.resolve(),boardLoadToken=0,boardLoading=false;
 function boardKey(){return key('board:'+qs[current].id)}
-function saveBoard({recordUndo=true}={}){
- try{localStorage.setItem(boardKey(),JSON.stringify({objects,pan,zoom}));
-  if(recordUndo)rememberChange();else savedObjectsSnapshot=objectSnapshot();
-  return true}
- catch(error){
-  const status=$('exportStatus');
-  if(status)status.textContent='Çizim kaydedilemedi. Resim çok büyük olabilir; daha küçük bir resim deneyin.';
-  console.error('Çözüm panosu kaydedilemedi:',error);
-  return false;
- }
+function openBoardDb(){
+ if(boardDbPromise)return boardDbPromise;
+ boardDbPromise=new Promise((resolve,reject)=>{
+  if(!('indexedDB' in window)){reject(new Error('IndexedDB desteklenmiyor'));return}
+  const request=indexedDB.open(BOARD_DB_NAME,1);
+  request.onupgradeneeded=()=>{
+   const db=request.result;
+   if(!db.objectStoreNames.contains('boards'))db.createObjectStore('boards');
+  };
+  request.onsuccess=()=>{const db=request.result;db.onversionchange=()=>db.close();resolve(db)};
+  request.onerror=()=>reject(request.error||new Error('Veritabanı açılamadı'));
+  request.onblocked=()=>reject(new Error('Veritabanı başka sekmede kilitli'));
+ }).catch(err=>{boardDbPromise=null;throw err});
+ return boardDbPromise;
 }
-window.loadBoard=function(){cancelRightForce();cancelLongDot();latestInkIndex=-1;holding=null;preview=null;shapeLock=null;drag=null;selected=[];clearTimeout(holdTimer);try{let v=JSON.parse(localStorage.getItem(boardKey())||'{}');objects=Array.isArray(v.objects)?v.objects:[];pan=v.pan||{x:0,y:0};zoom=Number.isFinite(v.zoom)?Math.max(.001,Math.min(4,v.zoom)):1}catch{objects=[];pan={x:0,y:0};zoom=1}undoHistory=[];savedObjectsSnapshot=objectSnapshot();updateZoomUI();repaint()};
+async function boardDbOperation(mode,keyName,value){
+ const db=await openBoardDb();
+ return new Promise((resolve,reject)=>{
+  const tx=db.transaction('boards',mode);
+  const store=tx.objectStore('boards');
+  let result;
+  const request=mode==='readonly'?store.get(keyName):store.put(value,keyName);
+  request.onsuccess=()=>{result=request.result};
+  tx.oncomplete=()=>resolve(result);
+  tx.onerror=()=>reject(tx.error||new Error('Çizim veritabanı işlemi başarısız'));
+  tx.onabort=()=>reject(tx.error||new Error('Çizim kaydı iptal edildi'));
+ });
+}
+function localBoard(keyName){
+ try{return localStorage.getItem(keyName)}catch{return null}
+}
+function reportBoardError(error){
+ console.error('Çözüm panosu kaydı başarısız:',error);
+ const status=$('exportStatus');
+ if(status)status.textContent='UYARI: Çizim kaydedilemedi. Bu sekmeyi kapatmayın; tarayıcı depolama izinlerini kontrol edin.';
+}
+function queueBoardWrite(keyName,payload){
+ // Capture the complete JSON now; later question changes cannot alter it.
+ const task=boardWriteQueue.catch(()=>{}).then(async()=>{
+  try{
+   await boardDbOperation('readwrite',keyName,payload);
+   // The former localStorage copy must only be deleted AFTER a durable write.
+   try{localStorage.removeItem(keyName)}catch{}
+  }catch(error){
+   // Private browsing / restricted environments: retain legacy fallback.
+   try{localStorage.setItem(keyName,payload)}
+   catch(localError){reportBoardError(localError);throw error}
+  }
+ });
+ boardWriteQueue=task;
+ task.catch(reportBoardError);
+ return task;
+}
+async function readBoardPayload(keyName){
+ await boardWriteQueue.catch(()=>{});
+ try{
+  const saved=await boardDbOperation('readonly',keyName);
+  if(typeof saved==='string')return saved;
+ }catch(error){console.warn('IndexedDB okunamadı; eski kayıt deneniyor:',error)}
+ const legacy=localBoard(keyName);
+ if(legacy!==null){
+  // Migrate old boards safely and free their localStorage quota.
+  await queueBoardWrite(keyName,legacy).catch(()=>{});
+ }
+ return legacy;
+}
+window.CheckListeBoardStorage={
+ read:readBoardPayload,
+ flush:()=>boardWriteQueue.catch(()=>{})
+};
+function saveBoard({recordUndo=true}={}){
+ let payload;
+ try{payload=JSON.stringify({objects,pan,zoom})}catch(error){reportBoardError(error);return false}
+ if(recordUndo)rememberChange();else savedObjectsSnapshot=objectSnapshot();
+ void queueBoardWrite(boardKey(),payload);
+ return true;
+}
+function applyBoardPayload(payload){
+ try{
+  const v=JSON.parse(payload||'{}');
+  objects=Array.isArray(v.objects)?v.objects:[];
+  pan=v.pan||{x:0,y:0};
+  zoom=Number.isFinite(v.zoom)?Math.max(.001,Math.min(4,v.zoom)):1;
+ }catch(error){
+  console.warn('Çözüm kaydı okunamadı; kayıt silinmedi:',error);
+  objects=[];pan={x:0,y:0};zoom=1;
+ }
+ undoHistory=[];savedObjectsSnapshot=objectSnapshot();updateZoomUI();repaint();
+}
+window.loadBoard=function(){
+ cancelRightForce();cancelLongDot();latestInkIndex=-1;
+ holding=null;preview=null;shapeLock=null;drag=null;selected=[];
+ clearTimeout(holdTimer);
+ const token=++boardLoadToken,keyName=boardKey();
+ boardLoading=true;
+ // Immediate preview from existing legacy data (if any).
+ applyBoardPayload(localBoard(keyName));
+ void readBoardPayload(keyName).then(payload=>{
+  if(token!==boardLoadToken||keyName!==boardKey())return;
+  applyBoardPayload(payload);
+ }).catch(error=>{
+  console.error('Çözüm yüklenemedi:',error);
+  const status=$('exportStatus');
+  if(status)status.textContent='Çizimler yüklenemedi; eski kayıtlar korunuyor.';
+ }).finally(()=>{
+  if(token===boardLoadToken)boardLoading=false;
+ });
+};
 /* v1.40.1 — Pano görseli: tek bir seçilebilir / taşınabilir / ölçeklenebilir nesne. */
 const boardImageCache=new Map();
 function imageForBoard(src){
@@ -1483,6 +1586,7 @@ area.addEventListener('pointerleave',()=>{eraserPointerInside=false;updateEraser
 
 area.addEventListener('contextmenu',e=>e.preventDefault());
 area.addEventListener('pointerdown',e=>{
+ if(boardLoading){e.preventDefault();return}
  if(e.button!==0&&e.button!==2)return;e.preventDefault();canvas.setPointerCapture(e.pointerId);
  activePointers.set(e.pointerId,eventScreen(e));let p=point(e);
  if(tool==='eraser')updateEraserCursor(e);
