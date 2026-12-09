@@ -215,16 +215,17 @@ return null;}
 let lastKey=null,busy=false,pending=false,request=0,shown=null,open=true;
 function linePlayback(fen,pv){const seq=[fen];for(const uci of pv.slice(0,6)){const next=api.nextFen(seq.at(-1),uci);if(!next)break;seq.push(next);}if(seq.length<2)return;const token=++request;let i=0;const tick=()=>{if(token!==request)return;renderBoard(seq[i],i? [{sq:pv[i-1].slice(0,2),type:"hint"},{sq:pv[i-1].slice(2,4),type:"hint"}]:[]);if(++i<seq.length)setTimeout(tick,800);};tick();}
 async function analyze(){
+ if(api.isSetup?.())return;
  if(busy){pending=true;return;}
  const moves=api.moves(),positions=api.positions(),i=moves.length-1,key=moves.map(x=>x.uci).join(","),player=document.getElementById("playerSide")?.value||"w";
- const fen=positions[i+1],turn=fen.split(" ")[1],cacheKey=key+"|"+player+"|"+lang();
+ const fen=positions[i+1],turn=fen.split(" ")[1],cacheKey=fen+"|"+key+"|"+player+"|"+lang();
  if(cacheKey===lastKey)return;
  lastKey=cacheKey;const token=++request;panel();
  const status=document.getElementById("teacherStatus"),detail=document.getElementById("liveDetail");
  const lastMove=i>=0?moves[i]:null;
  const found=i>=0?facts(positions[i],fen,lastMove,player):{out:[],marks:[]};
  renderBoard(fen,found.marks);
- if(i<0){status.textContent=T().wait;return;}
+ if(i<0&&!api.isCustom?.()){status.textContent=T().wait;return;}
  if(found.out.length)para(detail,T().threat,found.out.join(" "));
  else if(turn===player)para(detail,T().threat,T().unknown);
  if(turn!==player){status.textContent=lang()==="tr"?"Rakibin hamlesi bekleniyor.":lang()==="de"?"Warte auf den gegnerischen Zug.":"Waiting for the opponent.";return;}
@@ -232,7 +233,7 @@ async function analyze(){
  try{
   await engine.init();
   const current=await engine.analyze(fen,12);
-  if(token!==request||api.moves().map(x=>x.uci).join(",")!==key)return;
+  if(token!==request||api.isSetup?.()||api.positions().at(-1)!==fen||api.moves().map(x=>x.uci).join(",")!==key)return;
   status.textContent=lang()==="tr"?"Sıra sende · "+T().title:lang()==="de"?"Du bist am Zug":"Your turn";
   para(detail,T().score,scoreText(current,fen));
   const suggestion=current.best&&current.best!=="(none)"?current.best:null;
@@ -251,10 +252,10 @@ async function analyze(){
   if(token===request){status.textContent=T().error+": "+e.message;const btn=document.createElement("button");btn.textContent=T().retry;btn.onclick=()=>{lastKey=null;analyze();};detail.append(btn);lastKey=null;}
  }finally{busy=false;if(pending){pending=false;setTimeout(analyze,20);}}
 }
-const observer=new MutationObserver(()=>{if(!open)return;const key=api.moves().map(x=>x.uci).join(",");if(key+"|"+(document.getElementById("playerSide")?.value||"w")+"|"+lang()!==lastKey)analyze();});observer.observe(movesEl,{childList:true,characterData:true,subtree:true});
+const observer=new MutationObserver(()=>{if(!open)return;const key=api.moves().map(x=>x.uci).join(",");if(!api.isSetup?.()&&api.positions().at(-1)+"|"+key+"|"+(document.getElementById("playerSide")?.value||"w")+"|"+lang()!==lastKey)analyze();});observer.observe(movesEl,{childList:true,characterData:true,subtree:true});
 document.getElementById("simpleAnalysis")?.addEventListener("click",()=>{open=true;lastKey=null;analyze();});
 document.getElementById("playerSide")?.addEventListener("change",()=>{lastKey=null;analyze();});
 document.getElementById("simpleLang")?.addEventListener("change",()=>{if(open){lastKey=null;analyze();}});
-for(const id of ["simpleBoard","simpleSave","simpleLoad","simplePower"])document.getElementById(id)?.addEventListener("click",()=>{open=false;request++;});
+for(const id of ["simpleBoard","simpleSave","simpleLoad","simplePower","simpleSetup"])document.getElementById(id)?.addEventListener("click",()=>{open=false;request++;});
 analyze();
 })();
