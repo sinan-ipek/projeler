@@ -726,7 +726,16 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 @keyframes threatArrowFade{0%{opacity:0}10%,85%{opacity:.93}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){#board .chess-threat-arrow-layer{animation:none;opacity:.93}}
 </style>
-</head>
+<style>
+.simpleNav{align-items:center}
+.navMenu{position:relative}
+.navMenu summary{list-style:none;cursor:pointer;padding:9px;border:1px solid #c8c8c8;border-radius:8px;background:#f5f5f5;white-space:nowrap}
+.navMenu summary::-webkit-details-marker{display:none}
+.navDropdown{position:absolute;top:calc(100% + 5px);left:0;z-index:1000;min-width:170px;padding:6px;display:grid;gap:5px;background:white;border:1px solid #ccc;border-radius:9px;box-shadow:0 6px 20px #0002}
+.navDropdown button{text-align:left;white-space:nowrap}
+body:not(.igor-mode) .boardToolbar{display:flex!important;gap:8px;justify-content:flex-end;margin-bottom:8px}
+body.igor-mode .boardToolbar{display:none!important}
+</style></head>
 
 <body>
 
@@ -735,14 +744,14 @@ body.igor-mode #chessPlaybackControls{display:none!important}
   <a class="homeLink" href="../index.html">← Home</a>
 </div>
 
-<div class="simpleNav"><button class="home" onclick="location.href='../index.html'">⌂</button><button id="simpleHelp">?</button><button id="simpleSetup" type="button">Dizme</button><button id="boardColorBtn" type="button" title="Tahta rengini değiştir">🎨 Tahta Rengi</button><button id="pieceThemeBtn" type="button" title="Taş tasarımını değiştir">♞ Tasarım</button><button id="simpleSave">Kaydet</button><button id="simpleLoad">Yükle</button><button id="simplePower">Oyun</button><button id="sNew">Yeni Oyun</button><button id="sUndo">Geri Al</button><button id="sFlip">Tahtayı Döndür</button><button id="sAnalysis">Analiz</button></div><div id="simpleExtra" class="simpleExtra"></div><div class="wrap">
+<div class="simpleNav"><button class="home" onclick="location.href='../index.html'" title="Ana sayfa">⌂</button><button id="simpleHelp">?</button><button id="sNew">Yeni Oyun</button><button id="sAnalysis">Analiz</button><button id="simpleSetup" type="button">Konum Diz</button><details class="navMenu"><summary>Dosya ▾</summary><div class="navDropdown"><button id="simpleSave">Kaydet</button><button id="simpleLoad">Yükle</button></div></details><details class="navMenu"><summary>Ayarlar ▾</summary><div class="navDropdown"><button id="simplePower">Motor gücü</button><button id="boardColorBtn" type="button" title="Tahta rengini değiştir">Tahta rengi</button><button id="pieceThemeBtn" type="button" title="Taş tasarımını değiştir">Taş tasarımı</button></div></details></div><div id="simpleExtra" class="simpleExtra"></div><div class="wrap">
   <!-- BOARD + STATUS / CAPTURED / COACH -->
   <div class="card">
     <div class="body">
       <div class="playArea">
         <div class="boardColumn">
           <div class="boardToolbar">
-            <button id="btnFlip" class="btn">Tahtayı Döndür</button>
+            <button id="btnFlip" class="btn">Tahtayı Döndür</button><button id="sUndo" class="btn">Geri Al</button>
           </div>
           <div class="boardWrap">
             <div id="board" class="board"></div>
@@ -3968,7 +3977,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
       if(!igorActive||e.target.closest("#simpleIgor"))return;
       const button=e.target.closest("button");
       if(!button||button.classList.contains("home"))return;
-      if(button.id==="boardColorBtn"||button.id==="pieceThemeBtn")return;
+      if(["boardColorBtn","pieceThemeBtn","simpleHelp"].includes(button.id))return;
       igorExit();
     },true);
     const panel=document.createElement("section");
@@ -4072,7 +4081,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 
   function setupPanel(){
     const lang=document.getElementById("simpleLang")?.value||"tr";
-    const t=({tr:["Dizme","Sil","Boşalt","Başlangıç dizilimi","Beyaz","Siyah","Oyna","Analiz","İki şah olmalı; piyon son sırada olamaz ve sıra bekleyen şah tehdit altında olamaz.","Hamle sırası"],de:["Aufstellen","Löschen","Leeren","Grundstellung","Weiß","Schwarz","Spielen","Analyse","Ungültige Stellung: Könige, Bauern oder Schach prüfen.","Am Zug"],en:["Setup","Erase","Clear","Initial position","White","Black","Play","Analyze","Invalid position: check kings, pawns and side not to move.","Side to move"]})[lang];
+    const t=({tr:["Konum Diz","Sil","Boşalt","Başlangıç dizilimi","Beyaz","Siyah","Oyna","Analiz","İki şah olmalı; piyon son sırada olamaz ve sıra bekleyen şah tehdit altında olamaz.","Hamle sırası"],de:["Aufstellen","Löschen","Leeren","Grundstellung","Weiß","Schwarz","Spielen","Analyse","Ungültige Stellung: Könige, Bauern oder Schach prüfen.","Am Zug"],en:["Setup","Erase","Clear","Initial position","White","Black","Play","Analyze","Invalid position: check kings, pawns and side not to move.","Side to move"]})[lang];
     document.getElementById("simpleSetup").textContent=t[0];
     document.getElementById("setupPanel")?.remove();
     if(!setupMode)return;
@@ -4133,5 +4142,5 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 <script defer src="three-loader.js?v=3.11.1"></script>
 <script defer src="rabbit3d.js?v=3.11.4"></script>
 <script src="/projeler/shared-ui.js?v=20261018-home"></script>
-<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=3.13.5"></script><script src="board-colors.js?v=1.7.4"></script><script defer src="threat-fx.js?v=3.12.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=3.13.4"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.13.5 · Oyun düğmeleri üst menüye taşındı</div></body>
+<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=3.14.0"></script><script src="board-colors.js?v=1.7.4"></script><script defer src="threat-fx.js?v=3.12.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=3.14.0"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.14.0 · Sade menüler ve bağlamsal tahta kontrolleri</div></body>
 </html>
