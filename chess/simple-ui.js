@@ -15,8 +15,13 @@ $("simpleLoad").onclick=()=>{show("<div id='sGames'></div><button id='sRefresh'>
 $("simplePower").onclick=()=>{window.ChessLiveAnalysis?.close();show("<label>Motor gücü: <input id='sSkill' type='range' min='0' max='20' value='"+$("skill").value+"'> <span id='sValue'>"+$("skill").value+"</span>/20</label>");$("sSkill").oninput=e=>{$("skill").value=e.target.value;$("skillVal").textContent=e.target.value;$("sValue").textContent=e.target.value;};};
 $("sNew").onclick=()=>$("btnNew").click();
 $("sUndo").onclick=()=>$("btnUndo").click();
-$("sFlip").onclick=()=>$("btnFlip").click();
+
 $("sAnalysis").onclick=()=>window.ChessLiveAnalysis?.open();
 
 sync();
+$("simplePower").textContent="Motor gücü";
+const menus=[...document.querySelectorAll(".navMenu")];
+for(const menu of menus){menu.addEventListener("toggle",()=>{if(menu.open)for(const other of menus)if(other!==menu)other.open=false;});menu.addEventListener("click",e=>{if(e.target.closest("button"))menu.open=false;});}
+document.addEventListener("click",e=>{for(const menu of menus)if(!menu.contains(e.target))menu.open=false;});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")for(const menu of menus)menu.open=false;});
 })();
