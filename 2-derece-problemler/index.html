@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bahçenin maksimum alanı</title>
+<style>
+:root{color-scheme:light;--ink:#242a30;--muted:#68717a;--blue:#2269b3;--green:#287748;--paper:#fff}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:16px system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}main{max-width:1250px;margin:0 auto;padding:24px 24px 32px}header{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;margin-bottom:16px}h1{font-size:clamp(20px,3vw,30px);margin:0;font-weight:650;letter-spacing:-.03em}.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}button{background:#fff;border:1px solid #d5d9db;border-radius:8px;padding:8px 13px;font:inherit;font-size:14px;color:var(--ink);cursor:pointer}button:hover{background:#f0f3f5}button:focus-visible,#handle:focus-visible{outline:3px solid #2269b3;outline-offset:3px}.stage{display:grid;grid-template-columns:1.55fr 1fr;gap:12px;align-items:start}.panel{background:transparent;border:0;border-radius:0;overflow:visible;min-width:0}svg{display:block;width:100%;height:auto;overflow:visible}svg text{font-family:inherit;fill:var(--ink);font-variant-numeric:tabular-nums;user-select:none;pointer-events:none}.dim{font-size:16px;fill:#414b54}.corner{font-size:17px;font-weight:650}.hint{font-size:12px;fill:var(--muted)}.axis-label{font-size:13px;font-weight:600}.tick{font-size:11px;fill:var(--muted)}#handle{cursor:grab;touch-action:none;outline-offset:4px}#handle.dragging{cursor:grabbing}#gardenSvg{touch-action:none}.status{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:15px 3px 0;font-size:14px;color:var(--muted)}#maxStatus{font-weight:650;color:var(--green);min-height:1.4em}.formula{font-size:19px;font-weight:600;letter-spacing:-.015em}#areaText{font-size:15px;font-weight:650;fill:#23543a}#areaOutside{font-size:15px;font-weight:650;fill:#23543a}.pulse{animation:pulse .48s ease-out}@keyframes pulse{0%{opacity:1}100%{opacity:0;r:25px}}@media(max-width:780px){main{padding:14px 12px}.stage{grid-template-columns:1fr}.graph-panel{max-width:530px;width:100%;justify-self:center}}@media(prefers-reduced-motion:reduce){.pulse{animation:none}}
+</style>
+</head>
+<body><main>
+<header><h1>Bahçenin maksimum alanı</h1><div class="controls"><button id="sound" aria-pressed="false">Ses: kapalı</button><button id="reset">Başa dön</button></div></header>
+<div class="stage">
+<section class="panel" aria-label="Sürüklenebilir dikdörtgen bahçe">
+<svg id="gardenSvg" viewBox="0 0 640 460" role="group" aria-label="A köşesi sabit, C köşesini sürükleyerek bahçenin şeklini değiştirin">
+<defs>
+<pattern id="dots" width="13" height="13" patternUnits="userSpaceOnUse" x="90" y="76"><circle cx="6.5" cy="6.5" r="1.65" fill="#618b70" opacity=".8"/></pattern>
+<pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M-2 2 L2 -2 M0 8 L8 0 M6 10 L10 6" stroke="#555b60" stroke-width="1.25"/></pattern>
+<clipPath id="gardenClip"><rect id="clipRect" x="90" y="76" width="0" height="0"/></clipPath>
+</defs>
+<text x="320" y="25" text-anchor="middle" class="hint">C köşesini sürükle</text>
+<rect id="areaFill" x="90" y="76" fill="#eef5ee"/>
+<rect id="areaDots" x="90" y="76" fill="url(#dots)"/>
+<rect id="wallHatch" x="90" y="63" height="13" fill="url(#hatch)"/>
+<line id="wallLine" x1="90" y1="76" y2="76" stroke="#303438" stroke-width="2.5"/>
+<path id="fence" fill="none" stroke="#333a40" stroke-width="4.8" stroke-linejoin="miter" stroke-linecap="square"/>
+<text id="labelA" class="corner" x="77" y="69" text-anchor="end">A</text><text id="labelB" class="corner" y="69">B</text><text id="labelC" class="corner">C</text><text id="labelD" class="corner" x="77" text-anchor="end">D</text>
+<text id="wallLabel" class="hint" y="51" text-anchor="middle">Duvar</text>
+<text id="yLabel" class="dim" text-anchor="middle"/>
+<text id="xLeft" class="dim" text-anchor="middle"/>
+<text id="xRight" class="dim" text-anchor="middle"/>
+<g id="areaInside"><rect id="areaBg" fill="#fff" fill-opacity=".94" rx="5"/><text id="areaText" text-anchor="middle" dominant-baseline="middle"/></g>
+<text id="areaOutside" x="320" y="400" text-anchor="middle" visibility="hidden"/>
+<circle id="snapRing" r="12" fill="none" stroke="#29814e" stroke-width="2" opacity="0" pointer-events="none"/>
+<g id="handle" tabindex="0" role="slider" aria-label="Bahçenin x uzunluğu" aria-valuemin="0.1" aria-valuemax="5.9" aria-valuenow="2.3" aria-orientation="vertical">
+<circle r="20" fill="transparent"/><circle id="handleHalo" r="11" fill="#2269b3" opacity=".17"/><circle id="handleDot" r="6" fill="#2269b3" stroke="white" stroke-width="1.6"/>
+</g>
+<text id="fenceTotal" x="320" y="432" text-anchor="middle" class="formula">2x + y = 12 m</text>
+</svg></section>
+<section class="panel graph-panel" aria-label="Alan fonksiyonunun grafiği">
+<svg id="graphSvg" viewBox="0 0 420 460" role="img" aria-label="A(x) = 12x eksi 2x kare parabolü">
+<defs><marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0 L8 4 L0 8" fill="#343b42"/></marker></defs>
+<text x="210" y="25" class="formula" text-anchor="middle">A(x) = 12x − 2x²</text>
+<g id="grid"></g><path d="M52 45 V365 H391" fill="none" stroke="#343b42" stroke-width="1.5"/>
+<path d="M52 57 V42 M380 365 H395" fill="none" stroke="#343b42" stroke-width="1.5" marker-end="url(#arrow)"/>
+<text x="52" y="37" class="axis-label" text-anchor="middle">A(x) [m²]</text><text x="391" y="393" class="axis-label" text-anchor="end">x [m]</text>
+<path id="maximumGuide" fill="none" stroke="#29814e" stroke-dasharray="5 5" stroke-width="1.2" opacity=".65"/>
+<path id="parabola" stroke="#2269b3" fill="none" stroke-width="2.7"/>
+<circle id="maxMarker" r="4" fill="#fff" stroke="#29814e" stroke-width="1.8"/><text id="maxLabel" font-size="12" fill="#287748" text-anchor="middle">M(3; 18)</text>
+<path id="pGuide" fill="none" stroke="#2269b3" stroke-width="1.25" stroke-dasharray="4 4" opacity=".65"/>
+<circle id="pHalo" r="11" fill="#2269b3" opacity=".15"/><circle id="pDot" r="5.8" fill="#2269b3" stroke="#fff" stroke-width="1.5"/><text id="pLabel" font-size="13" font-weight="650" fill="#2269b3"/>
+<text id="graphReadout" x="210" y="432" class="formula" text-anchor="middle"/>
+</svg></section></div>
+<div class="status"><span>Çit uzunluğu sabit: <strong>12 m</strong> · C köşesi ok tuşlarıyla da hareket ettirilebilir.</span><span id="maxStatus" role="status" aria-live="polite"></span></div>
+</main>
+<script>
+'use strict';
+const $ = id => document.getElementById(id);
+const set = (id, attrs) => {const e=$(id);for(const [k,v] of Object.entries(attrs))e.setAttribute(k,v);};
+const fmt=(n,d=1)=>n.toLocaleString('tr-TR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const ax=90, ay=76, scale=42, startX=2.3;
+const gx=52, gy=365, sx=53, sy=15.4;
+const gX=x=>gx+sx*x, gY=a=>gy-sy*a, area=x=>x*(12-2*x);
+const MIN=.1, MAX=5.9, SNAP_IN=.085, SNAP_OUT=.19;
+let x=startX, snapped=false, dragging=false, pointerId=null, soundOn=false, audio=null, pointerOffset={x:0,y:0};
+const ns='http://www.w3.org/2000/svg';
+function svgEl(tag,attrs,content){const el=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))el.setAttribute(k,v);if(content!==undefined)el.textContent=content;return el;}
+for(let i=0;i<=6;i++){
+ const p=gX(i); $('grid').append(svgEl('line',{x1:p,x2:p,y1:gY(20),y2:gy,stroke:'#e9edf0'}));
+ $('grid').append(svgEl('text',{x:p,y:gy+17,'text-anchor':'middle',class:'tick'},i));
+}
+for(const i of [3,6,9,12,15,18]){
+ const p=gY(i);$('grid').append(svgEl('line',{x1:gx,x2:gX(6),y1:p,y2:p,stroke:'#e9edf0'}));
+ $('grid').append(svgEl('text',{x:gx-9,y:p+4,'text-anchor':'end',class:'tick'},i));
+}
+// Quadratic Bezier represents this parabola exactly.
+set('parabola',{d:`M${gX(0)} ${gY(0)} Q${gX(3)} ${gY(36)} ${gX(6)} ${gY(0)}`});
+set('maximumGuide',{d:`M${gX(3)} ${gy} V${gY(18)} H${gx}`});
+set('maxMarker',{cx:gX(3),cy:gY(18)});set('maxLabel',{x:gX(3),y:gY(18)-13});
+function render(){
+ const y=12-2*x, a=area(x), w=y*scale,h=x*scale, cx=ax+w,cy=ay+h, mx=ax+w/2,my=ay+h/2;
+ for(const id of ['areaFill','areaDots','clipRect'])set(id,{width:w,height:h});
+ set('wallHatch',{width:w});set('wallLine',{x2:cx});
+ set('fence',{d:`M${ax} ${ay} V${cy} H${cx} V${ay}`});
+ set('labelB',{x:cx+10});set('labelC',{x:cx+12,y:cy+19});set('labelD',{y:cy+19});
+ set('wallLabel',{x:mx});
+ set('yLabel',{x:mx,y:cy+31});$('yLabel').textContent=`y = ${fmt(y)} m`;
+ const lx=ax-29,rx=cx+30;
+ set('xLeft',{x:lx,y:my,transform:`rotate(-90 ${lx} ${my})`});$('xLeft').textContent=`x = ${fmt(x)} m`;
+ set('xRight',{x:rx,y:my,transform:`rotate(90 ${rx} ${my})`});$('xRight').textContent=`x = ${fmt(x)} m`;
+ const txt=`A(x) = ${fmt(x)} · ${fmt(y)} = ${fmt(a,2)} m²`;
+ $('areaText').textContent=txt;$('areaOutside').textContent=txt;set('areaText',{x:mx,y:my});
+ // Keep the text inside whenever it physically fits; move it below at extreme shapes.
+ const tw=$('areaText').getComputedTextLength()+18, inside=w>=tw+8 && h>=32;
+ set('areaInside',{visibility:inside?'visible':'hidden'});set('areaOutside',{visibility:inside?'hidden':'visible'});
+ set('areaBg',{x:mx-tw/2,y:my-13,width:tw,height:26});
+ set('handle',{transform:`translate(${cx} ${cy})`,'aria-valuenow':x,'aria-valuetext':`${fmt(x)} metre, alan ${fmt(a,2)} metrekare`});
+ set('snapRing',{cx,cy});
+ const px=gX(x),py=gY(a), atMax=x===3, color=atMax?'#29814e':'#2269b3';
+ set('pGuide',{d:`M${px} ${gy} V${py} H${gx}`,stroke:color,opacity:atMax?0:.65});
+ set('pDot',{cx:px,cy:py,fill:color});set('pHalo',{cx:px,cy:py,fill:color});
+ set('pLabel',{x:px+(x>4.9?-10:11),y:py+18,'text-anchor':x>4.9?'end':'start'});$('pLabel').textContent='P';
+ set('handleDot',{fill:color});set('handleHalo',{fill:color});
+ $('graphReadout').textContent=`P(${fmt(x)}; ${fmt(a,2)})`;
+ $('maxStatus').textContent=atMax?'Maksimum alan: 18 m²':'';
+}
+function playTone(){if(!soundOn)return;try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;audio??=new AC();audio.resume().catch(()=>{});const t=audio.currentTime,osc=audio.createOscillator(),gain=audio.createGain();osc.type='sine';osc.frequency.setValueAtTime(660,t);osc.frequency.setValueAtTime(880,t+.08);gain.gain.setValueAtTime(.0001,t);gain.gain.exponentialRampToValueAtTime(.12,t+.025);gain.gain.exponentialRampToValueAtTime(.0001,t+.22);osc.connect(gain);gain.connect(audio.destination);osc.start(t);osc.stop(t+.23);}catch(e){/* Sound is optional. */}}
+function snapEffect(){const ring=$('snapRing');ring.classList.remove('pulse');void ring.getBoundingClientRect();ring.classList.add('pulse');playTone();}
+function update(raw,useSnap=true){
+ raw=Math.max(MIN,Math.min(MAX,raw));const wasMax=x===3;
+ if(useSnap){if(snapped&&Math.abs(raw-3)>SNAP_OUT)snapped=false;if(!snapped&&Math.abs(raw-3)<=SNAP_IN)snapped=true;}else snapped=false;
+ x=snapped?3:Math.round(raw*10)/10;render();if(x===3&&!wasMax)snapEffect();
+}
+function localPoint(ev){const svg=$('gardenSvg'),p=svg.createSVGPoint();p.x=ev.clientX;p.y=ev.clientY;return p.matrixTransform(svg.getScreenCTM().inverse());}
+$('handle').addEventListener('pointerdown',ev=>{if(dragging||ev.button!==0)return;ev.preventDefault();const p=localPoint(ev);pointerOffset={x:p.x-(ax+(12-2*x)*scale),y:p.y-(ay+x*scale)};dragging=true;pointerId=ev.pointerId;$('handle').classList.add('dragging');$('handle').setPointerCapture(pointerId);});
+$('handle').addEventListener('pointermove',ev=>{if(!dragging||ev.pointerId!==pointerId)return;const p=localPoint(ev),u=(p.x-pointerOffset.x-ax)/scale,v=(p.y-pointerOffset.y-ay)/scale;
+ // C = (12-2x, x). Project pointer orthogonally onto this one-dimensional constraint.
+ update((2*(12-u)+v)/5);
+});
+function endDrag(ev){if(ev.pointerId!==pointerId)return;dragging=false;pointerId=null;$('handle').classList.remove('dragging');}
+for(const evt of ['pointerup','pointercancel','lostpointercapture'])$('handle').addEventListener(evt,endDrag);
+$('handle').addEventListener('keydown',ev=>{let next=x;switch(ev.key){case 'ArrowRight':case 'ArrowUp':next+=.1;break;case 'ArrowLeft':case 'ArrowDown':next-=.1;break;case 'Home':next=MIN;break;case 'End':next=MAX;break;default:return;}ev.preventDefault();update(next,false);});
+$('reset').addEventListener('click',()=>update(startX,false));
+$('sound').addEventListener('click',()=>{soundOn=!soundOn;$('sound').textContent=`Ses: ${soundOn?'açık':'kapalı'}`;$('sound').setAttribute('aria-pressed',String(soundOn));if(soundOn){try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){audio??=new AC();audio.resume().catch(()=>{});}}catch(e){}}});
+render();
+</script></body></html>
