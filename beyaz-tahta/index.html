@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Beyaz Tahta v19.18</title>
+<title>Beyaz Tahta v19.19</title>
 <style>
   :root{
     --bg:#f6f7f9;
@@ -1347,7 +1347,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <div id="appVersion" class="app-version" aria-label="Sürüm">v19.18 · Orantılı nokta ve uzun doğru toleransı · checkpoint: v19.00</div>
+  <div id="appVersion" class="app-version" aria-label="Sürüm">v19.19 · Eksen kilitli taşıma ve doğru transformasyon tekrarı · checkpoint: v19.00</div>
 
   <button id="creatorSignature"
           class="creator-signature"
@@ -9463,7 +9463,7 @@
       : {x:p.x,y:p.y,snapped:false};
   }
 
-  function snapWholeObjectMove(snapshot,dx,dy,excludeIndex=-1){
+  function snapWholeObjectMove(snapshot,dx,dy,excludeIndex=-1,axis=null){
     if(!pointSnapEnabled || !snapshot){
       return {dx,dy,snapped:false};
     }
@@ -9494,6 +9494,8 @@
       const moved={x:mp.x+dx,y:mp.y+dy};
 
       for(const tp of targetPoints){
+        if((axis==='x' && Math.abs(tp.y-moved.y)>1e-7) ||
+           (axis==='y' && Math.abs(tp.x-moved.x)>1e-7)) continue;
         const d=Math.hypot(tp.x-moved.x,tp.y-moved.y);
         if(d<=threshold && d<bestD){
           bestD=d;
@@ -9511,7 +9513,7 @@
       : {dx,dy,snapped:false};
   }
 
-  function snapGroupMove(groupSnapshots,dx,dy,selectedSet){
+  function snapGroupMove(groupSnapshots,dx,dy,selectedSet,axis=null){
     if(!pointSnapEnabled || !Array.isArray(groupSnapshots) || !groupSnapshots.length){
       return {dx,dy,snapped:false};
     }
@@ -9550,6 +9552,8 @@
       const moved={x:mp.x+dx,y:mp.y+dy};
 
       for(const tp of targetPoints){
+        if((axis==='x' && Math.abs(tp.y-moved.y)>1e-7) ||
+           (axis==='y' && Math.abs(tp.x-moved.x)>1e-7)) continue;
         const d=Math.hypot(tp.x-moved.x,tp.y-moved.y);
         if(d<=threshold && d<bestD){
           bestD=d;
@@ -9874,7 +9878,7 @@
     return best;
   }
 
-  function snapShape3DMove(snapshot,dx,dy,excludeIndex=-1){
+  function snapShape3DMove(snapshot,dx,dy,excludeIndex=-1,axis=null){
     if(!pointSnapEnabled || !snapshot || snapshot.kind!=='shape3d'){
       return {dx,dy,dz:0,snapped:false};
     }
@@ -9910,6 +9914,9 @@
       const ms=shape3DProjectedSnapPoint(mv.world);
 
       for(const tv of targets){
+        if(axis && (Math.abs(tv.world.z-mv.world.z)>1e-7 ||
+          (axis==='x' && Math.abs(tv.world.y-mv.world.y)>1e-7) ||
+          (axis==='y' && Math.abs(tv.world.x-mv.world.x)>1e-7))) continue;
         const d=Math.hypot(tv.screen.x-ms.x,tv.screen.y-ms.y);
         if(d<=threshold && d<bestD){
           bestD=d;
@@ -9929,7 +9936,7 @@
     return best || {dx,dy,dz:0,snapped:false};
   }
 
-  function snapShape3DGroupMove(snapshots,dx,dy,selectedSet){
+  function snapShape3DGroupMove(snapshots,dx,dy,selectedSet,axis=null){
     if(
       !pointSnapEnabled ||
       !Array.isArray(snapshots) ||
@@ -9975,6 +9982,9 @@
       const ms=shape3DProjectedSnapPoint(mv.world);
 
       for(const tv of targets){
+        if(axis && (Math.abs(tv.world.z-mv.world.z)>1e-7 ||
+          (axis==='x' && Math.abs(tv.world.y-mv.world.y)>1e-7) ||
+          (axis==='y' && Math.abs(tv.world.x-mv.world.x)>1e-7))) continue;
         const d=Math.hypot(tv.screen.x-ms.x,tv.screen.y-ms.y);
         if(d<=threshold && d<bestD){
           bestD=d;
@@ -11676,8 +11686,14 @@
     if(!indices.length) return false;
 
     if(transform.type==='move'){
+      const dx=transform.axis==='y'?0:(Number(transform.dx)||0);
+      const dy=transform.axis==='x'?0:(Number(transform.dy)||0);
+      const dz=transform.axis?0:(Number(transform.dz)||0);
       for(const i of indices){
-        if(objects[i]) translateObject(objects[i],transform.dx,transform.dy);
+        if(objects[i]) applyShape3DWorldMove(objects[i],dx,dy,dz);
+      }
+      if(selectionPivot){
+        selectionPivot={x:selectionPivot.x+dx,y:selectionPivot.y+dy};
       }
 
     }else if(transform.type==='rotate'){
@@ -17590,6 +17606,7 @@
       if(selectAction==='groupMove'){
         if(!groupSnapshots) return;
         const rawDx=p.x-selectStart.x,rawDy=p.y-selectStart.y;
+        const axis=e.shiftKey?(Math.abs(rawDx)>=Math.abs(rawDy)?'x':'y'):null;
         let d=constrainMoveDelta(rawDx,rawDy,e.shiftKey);
 
         const selectedSet=new Set(
@@ -17610,7 +17627,7 @@
             groupSnapshots,
             d.dx,
             d.dy,
-            selectedSet
+            selectedSet,axis
           );
 
           if(snappedGroup3D.snapped){
@@ -17626,7 +17643,7 @@
             groupSnapshots,
             d.dx,
             d.dy,
-            selectedSet
+            selectedSet,axis
           );
 
           if(snappedGroup.snapped){
@@ -17635,9 +17652,12 @@
           }
         }
 
-        if(Math.hypot(d.dx,d.dy)>1e-5 || Math.abs(dz)>1e-5){
-          pendingRepeatTransform={type:'move',dx:d.dx,dy:d.dy};
-        }
+        // Apply the same exact axis-constrained vector to geometry and repeat memory.
+        if(axis==='x'){d.dy=0;dz=0;}
+        if(axis==='y'){d.dx=0;dz=0;}
+        pendingRepeatTransform=(Math.hypot(d.dx,d.dy)>1e-5 || Math.abs(dz)>1e-5)
+          ? {type:'move',dx:d.dx,dy:d.dy,dz,axis}
+          : null;
 
         for(const item of groupSnapshots){
           objects[item.index]=cloneObject(item.object);
@@ -17665,6 +17685,7 @@
 
       if(selectAction==='move'){
         const rawDx=p.x-selectStart.x,rawDy=p.y-selectStart.y;
+        const axis=e.shiftKey?(Math.abs(rawDx)>=Math.abs(rawDy)?'x':'y'):null;
         let d=constrainMoveDelta(rawDx,rawDy,e.shiftKey);
         let dz=0;
         shape3DSnapCue=null;
@@ -17674,7 +17695,7 @@
             selectSnapshot,
             d.dx,
             d.dy,
-            selectedIndex
+            selectedIndex,axis
           );
 
           if(snapped3D.snapped){
@@ -17690,7 +17711,7 @@
             selectSnapshot,
             d.dx,
             d.dy,
-            selectedIndex
+            selectedIndex,axis
           );
 
           if(snappedMove.snapped){
@@ -17699,9 +17720,12 @@
           }
         }
 
-        if(Math.hypot(d.dx,d.dy)>1e-5 || Math.abs(dz)>1e-5){
-          pendingRepeatTransform={type:'move',dx:d.dx,dy:d.dy};
-        }
+        // Apply the same exact axis-constrained vector to geometry and repeat memory.
+        if(axis==='x'){d.dy=0;dz=0;}
+        if(axis==='y'){d.dx=0;dz=0;}
+        pendingRepeatTransform=(Math.hypot(d.dx,d.dy)>1e-5 || Math.abs(dz)>1e-5)
+          ? {type:'move',dx:d.dx,dy:d.dy,dz,axis}
+          : null;
         objects[selectedIndex]=JSON.parse(JSON.stringify(selectSnapshot));
         applyShape3DWorldMove(objects[selectedIndex],d.dx,d.dy,dz);
 
@@ -18239,6 +18263,9 @@
         ['move','rotate','scale','lineEndpoint'].includes(pendingRepeatTransform.type)
       ){
         lastRepeatTransform=cloneObject(pendingRepeatTransform);
+
+        // A new manual transform supersedes a previously recorded Ctrl chain.
+        if(!ctrlTransformRecording) ctrlTransformSequence=[];
 
         if(['move','rotate'].includes(pendingRepeatTransform.type)){
           appendCtrlTransformStep(pendingRepeatTransform);
