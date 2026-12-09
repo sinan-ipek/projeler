@@ -2538,6 +2538,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 
   // ===================== SQUARE CLICK =====================
   async function onSquareClick(e){
+    if(setupMode){game.setPiece(e.currentTarget.dataset.sq,setupPiece);render();return;}
     ensureAudio();
     if (engineThinking || (igorActive && activeMoveAnimation) || (igorActive && (igorMate2Defending || igorMate2Locked))) return;
 
@@ -4080,7 +4081,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
     const palette=[];
     for(const p of "KQRBNPkqrbnp"){
       const b=button("",()=>{setupPiece=p;palette.forEach(x=>x.style.outline=x===b?"3px solid #e6b800":"");});
-      b.innerHTML=chessPieceHTML(p);b.style.cssText="width:44px;height:44px;padding:3px";palette.push(b);if(setupPiece===p)b.style.outline="3px solid #e6b800";
+      b.innerHTML=chessPieceHTML(p);b.draggable=true;b.style.cssText="width:44px;height:44px;padding:3px;cursor:grab";b.addEventListener("dragstart",e=>{setupPiece=p;e.dataTransfer.setData("text/plain",p);e.dataTransfer.effectAllowed="copy";});palette.push(b);if(setupPiece===p)b.style.outline="3px solid #e6b800";
     }
     const erase=button(t[1],()=>{setupPiece=null;palette.forEach(x=>x.style.outline="");erase.style.outline="3px solid #e6b800";});
     button(t[2],()=>{game.loadFEN("8/8/8/8/8/8/8/8 w - - 0 1");render();});
@@ -4104,6 +4105,8 @@ body.igor-mode #chessPlaybackControls{display:none!important}
     stopEngine();if(activeMoveAnimation)activeMoveAnimation();setupMode=true;loadedReviewMode=true;
     game.loadFEN(game.fenPieces()+" "+game.turn+" - - 0 1");setupStartFen=null;selectedSq=null;legalFromSelected=[];clearHighlights();render();setupPanel();
   });
+  elBoard.addEventListener("dragover",e=>{if(setupMode&&e.target.closest(".sq")){e.preventDefault();e.dataTransfer.dropEffect="copy";}});
+  elBoard.addEventListener("drop",e=>{if(!setupMode)return;const sq=e.target.closest(".sq");const p=e.dataTransfer.getData("text/plain");if(!sq||! /^[KQRBNPkqrbnp]$/.test(p))return;e.preventDefault();game.setPiece(sq.dataset.sq,p);render();});
   document.getElementById("simpleLang").addEventListener("change",setupPanel);
   boot();
 })();
@@ -4111,5 +4114,5 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 <script defer src="three-loader.js?v=3.11.1"></script>
 <script defer src="rabbit3d.js?v=3.11.4"></script>
 <script src="/projeler/shared-ui.js?v=20261018-home"></script>
-<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.4"></script><script defer src="threat-fx.js?v=3.12.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=3.13.0"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.13.0 · Dizme modu ve özel konum analizi</div></body>
+<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.4"></script><script defer src="threat-fx.js?v=3.12.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=3.13.0"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.13.1 · Dizme modunda tıklama ve sürükle bırak</div></body>
 </html>
