@@ -12,6 +12,11 @@ $("simpleHelp").onclick=()=>alert(t(15));
 
 $("simpleSave").onclick=()=>$("btnSaveGame").click();
 $("simpleLoad").onclick=()=>{show("<div id='sGames'></div><button id='sRefresh'>"+t(12)+"</button>");const original=$("gamesList"),target=$("sGames");function update(){target.innerHTML=original.innerHTML;}update();const observer=new MutationObserver(update);observer.observe(original,{childList:true,subtree:true});target.onclick=e=>{const btn=e.target.closest("button");if(!btn)return;const all=[...target.querySelectorAll("button")],idx=all.indexOf(btn),src=original.querySelectorAll("button")[idx];src?.click();};$("sRefresh").onclick=()=>$("btnRefreshGames").click();$("btnRefreshGames").click();setTimeout(()=>observer.disconnect(),120000);};
-$("simplePower").onclick=()=>{show("<label>"+t(4)+": <input id='sSkill' type='range' min='0' max='20' value='"+$("skill").value+"'> <span id='sValue'>"+$("skill").value+"</span>/20</label><p><button id='sNew'>"+t(6)+"</button> <button id='sUndo'>"+t(7)+"</button> <button id='sFlip'>"+t(8)+"</button> <button id='sAnalysis'>"+t(1)+"</button></p>");$("sSkill").oninput=e=>{$("skill").value=e.target.value;$("skillVal").textContent=e.target.value;$("sValue").textContent=e.target.value;};$("sNew").onclick=()=>$("btnNew").click();$("sUndo").onclick=()=>$("btnUndo").click();$("sFlip").onclick=()=>$("btnFlip").click();$("sAnalysis").onclick=()=>window.ChessLiveAnalysis?.open();};
+$("simplePower").onclick=()=>{window.ChessLiveAnalysis?.close();show("<label>Motor gücü: <input id='sSkill' type='range' min='0' max='20' value='"+$("skill").value+"'> <span id='sValue'>"+$("skill").value+"</span>/20</label>");$("sSkill").oninput=e=>{$("skill").value=e.target.value;$("skillVal").textContent=e.target.value;$("sValue").textContent=e.target.value;};};
+$("sNew").onclick=()=>$("btnNew").click();
+$("sUndo").onclick=()=>$("btnUndo").click();
+$("sFlip").onclick=()=>$("btnFlip").click();
+$("sAnalysis").onclick=()=>window.ChessLiveAnalysis?.open();
+
 sync();
 })();
