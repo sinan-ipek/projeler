@@ -735,7 +735,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
   <a class="homeLink" href="../index.html">← Home</a>
 </div>
 
-<div class="simpleNav"><button class="home" onclick="location.href='../index.html'">⌂</button><select id="simpleLang"><option value="tr">Türkçe</option><option value="de">Deutsch</option><option value="en">English</option></select><button id="simpleHelp">?</button><button id="simpleBoard">Tahta</button><button id="simpleAnalysis">Analiz</button><button id="boardColorBtn" type="button" title="Tahta rengini değiştir">🎨 Tahta Rengi</button><button id="pieceThemeBtn" type="button" title="Taş tasarımını değiştir">♞ Tasarım</button><button id="simpleSave">Kaydet</button><button id="simpleLoad">Yükle</button><button id="simplePower">Rakip Motor Gücü</button></div><div id="simpleExtra" class="simpleExtra"></div><div class="wrap">
+<div class="simpleNav"><button class="home" onclick="location.href='../index.html'">⌂</button><select id="simpleLang"><option value="tr">Türkçe</option><option value="de">Deutsch</option><option value="en">English</option></select><button id="simpleHelp">?</button><button id="simpleBoard">Tahta</button><button id="simpleAnalysis">Analiz</button><button id="simpleSetup" type="button">Dizme</button><button id="boardColorBtn" type="button" title="Tahta rengini değiştir">🎨 Tahta Rengi</button><button id="pieceThemeBtn" type="button" title="Taş tasarımını değiştir">♞ Tasarım</button><button id="simpleSave">Kaydet</button><button id="simpleLoad">Yükle</button><button id="simplePower">Rakip Motor Gücü</button></div><div id="simpleExtra" class="simpleExtra"></div><div class="wrap">
   <!-- BOARD + STATUS / CAPTURED / COACH -->
   <div class="card">
     <div class="body">
@@ -2147,6 +2147,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
   }
 
   function updateStatus(){
+    if(setupMode){setStatus("Dizme / Setup","");return;}
     const st = game.gameStatus();
     if (st.over){
       if (st.type==="mate"){
@@ -2317,7 +2318,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 
   let loadedReviewMode=false;
   async function maybeEngineMove(){
-    if(igorActive||loadedReviewMode||engineThinking||!window.ChessOpponent)return;
+    if(setupMode||igorActive||loadedReviewMode||engineThinking||!window.ChessOpponent)return;
     if(game.gameStatus().over||isPlayersTurn())return;
     const id=++opponentRequest;
     const fen=game.getFEN();
@@ -2674,6 +2675,7 @@ body.igor-mode #chessPlaybackControls{display:none!important}
   // ===================== BUTTONS =====================
   document.getElementById("btnNew").addEventListener("click", ()=>{
     loadedReviewMode=false;
+    setupMode=false;setupStartFen=null;document.getElementById("setupPanel")?.remove();
     ensureAudio();
     stopEngine();
     game.reset();
@@ -3092,9 +3094,15 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 
 
   // Post-game analysis: evaluate each recorded move without modifying the live board.
+  let setupMode=false,setupPiece="K";
+  const initialFen=()=>game.history.length?(game.history[0].beforeFen||setupStartFen||new ChessGame().getFEN()):game.getFEN();
+  let setupStartFen=null;
   window.ChessReview = {
+    isSetup:()=>setupMode,
+    isCustom:()=>!!setupStartFen,
     exportPGN(){return game.getPGN();},
     importPGN(pgn){
+      setupMode=false;setupStartFen=null;document.getElementById("setupPanel")?.remove();
       stopEngine();
       const candidate=new ChessGame();
       if(!candidate.loadPGN(pgn))return false;
@@ -3106,12 +3114,12 @@ body.igor-mode #chessPlaybackControls{display:none!important}
       return true;
     },
     nextFen(fen,uci){const g=new ChessGame();g.loadFEN(fen);const m=g.generateLegalMoves().find(x=>moveToUCI(x)===uci);if(!m)return null;g.makeMove(m,true);return g.getFEN();},
-    positions(){const replay=new ChessGame(),out=[replay.getFEN()];for(const u of game.history){replay.makeMove(u.m,true);out.push(replay.getFEN());}return out;},
+    positions(){const replay=new ChessGame();if(setupStartFen)replay.loadFEN(setupStartFen);const out=[replay.getFEN()];for(const u of game.history){replay.makeMove(u.m,true);out.push(replay.getFEN());}return out;},
     moves(){return game.history.map((u,i)=>({san:u.san||moveToUCI(u.m),uci:moveToUCI(u.m),number:Math.floor(i/2)+1,color:u.turn}));},
     analyze(i){
       const history=game.history;
       if(i<0||i>=history.length)return null;
-      const replay=new ChessGame();
+      const replay=new ChessGame();if(setupStartFen)replay.loadFEN(setupStartFen);
       for(let j=0;j<i;j++)replay.makeMove(history[j].m,true);
       const move=history[i].m;
       const side=replay.turn;
@@ -4059,11 +4067,49 @@ body.igor-mode #chessPlaybackControls{display:none!important}
   igorLoadVolumeEight();
   // ===== end Igor =====
 
+
+  function setupPanel(){
+    const lang=document.getElementById("simpleLang")?.value||"tr";
+    const t=({tr:["Dizme","Sil","Boşalt","Başlangıç dizilimi","Beyaz","Siyah","Oyna","Analiz","İki şah olmalı; piyon son sırada olamaz ve sıra bekleyen şah tehdit altında olamaz.","Hamle sırası"],de:["Aufstellen","Löschen","Leeren","Grundstellung","Weiß","Schwarz","Spielen","Analyse","Ungültige Stellung: Könige, Bauern oder Schach prüfen.","Am Zug"],en:["Setup","Erase","Clear","Initial position","White","Black","Play","Analyze","Invalid position: check kings, pawns and side not to move.","Side to move"]})[lang];
+    document.getElementById("simpleSetup").textContent=t[0];
+    document.getElementById("setupPanel")?.remove();
+    if(!setupMode)return;
+    const panel=document.createElement("div");panel.id="setupPanel";panel.style.cssText="display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px";
+    document.getElementById("simpleExtra").after(panel);
+    const button=(label,fn)=>{const b=document.createElement("button");b.type="button";b.className="btn";b.textContent=label;b.onclick=fn;panel.append(b);return b;};
+    const palette=[];
+    for(const p of "KQRBNPkqrbnp"){
+      const b=button("",()=>{setupPiece=p;palette.forEach(x=>x.style.outline=x===b?"3px solid #e6b800":"");});
+      b.innerHTML=chessPieceHTML(p);b.style.cssText="width:44px;height:44px;padding:3px";palette.push(b);if(setupPiece===p)b.style.outline="3px solid #e6b800";
+    }
+    const erase=button(t[1],()=>{setupPiece=null;palette.forEach(x=>x.style.outline="");erase.style.outline="3px solid #e6b800";});
+    button(t[2],()=>{game.loadFEN("8/8/8/8/8/8/8/8 w - - 0 1");render();});
+    button(t[3],()=>{game.reset();render();});
+    const label=document.createElement("label");label.textContent=t[9]+" ";const turn=document.createElement("select");for(const [v,n] of [["w",t[4]],["b",t[5]]]){const o=document.createElement("option");o.value=v;o.textContent=n;turn.append(o);}turn.value=game.turn;turn.onchange=()=>{game.turn=turn.value;};label.append(turn);panel.append(label);
+    const msg=document.createElement("span");
+    function finish(analysis){
+      const flat=game.board.flat(),side=turn.value;
+      if(flat.filter(p=>p==="K").length!==1||flat.filter(p=>p==="k").length!==1||[...game.board[0],...game.board[7]].some(p=>p==="P"||p==="p")||game.inCheck(side==="w"?"b":"w")){msg.textContent=t[8];return;}
+      const fen=game.fenPieces()+" "+side+" - - 0 1";
+      game.loadFEN(fen);setupStartFen=fen;setupMode=false;loadedReviewMode=analysis;panel.remove();
+      playerSide=side;orientation=side;document.getElementById("playerSide").value=side;
+      selectedSq=null;legalFromSelected=[];coachReset();clearHighlights();render();
+      if(analysis)document.getElementById("simpleAnalysis").click();
+    }
+    button(t[6],()=>finish(false));button(t[7],()=>finish(true));panel.append(msg);
+  }
+  document.getElementById("simpleSetup").addEventListener("click",()=>{
+    if(igorActive)igorExit();
+    if(setupMode){setupPanel();return;}
+    stopEngine();if(activeMoveAnimation)activeMoveAnimation();setupMode=true;loadedReviewMode=true;
+    game.loadFEN(game.fenPieces()+" "+game.turn+" - - 0 1");setupStartFen=null;selectedSq=null;legalFromSelected=[];clearHighlights();render();setupPanel();
+  });
+  document.getElementById("simpleLang").addEventListener("change",setupPanel);
   boot();
 })();
 </script>
 <script defer src="three-loader.js?v=3.11.1"></script>
 <script defer src="rabbit3d.js?v=3.11.4"></script>
 <script src="/projeler/shared-ui.js?v=20261018-home"></script>
-<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.4"></script><script defer src="threat-fx.js?v=3.12.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=1.9.1"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.12.3 · Tehditlerde taşların altında kırmızı ok; tabanca ve ses kaldırıldı</div></body>
+<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=1.8.0"></script><script src="board-colors.js?v=1.7.4"></script><script defer src="threat-fx.js?v=3.12.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=3.13.0"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.13.0 · Dizme modu ve özel konum analizi</div></body>
 </html>
