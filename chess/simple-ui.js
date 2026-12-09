@@ -1,7 +1,7 @@
 (()=>{"use strict";
 const $=id=>document.getElementById(id),extra=$("simpleExtra");
 // Keep all controls and their event handlers; relocate the shared detail panel to the right column.
-const side=document.querySelector(".playArea .sideInfo");if(side)side.insertBefore(extra,side.firstChild);
+const side=document.querySelector(".playArea .sideInfo");if(side){side.prepend(extra);side.prepend(document.querySelector(".simpleNav"));}
 const tr={tr:["Tahta","Analiz","Kaydet","Yükle","Oyun","Alınan Taşlar","Yeni Oyun","Geri Al","Tahtayı Döndür","Hamleler","Kopyala","İndir","Yenile","Beyazın aldıkları","Siyahın aldıkları","Bu sayfada satranç oynarsın. Analiz hamleleri gösterir. Kaydet ve Yükle oyunları saklar ve açar."],de:["Brett","Analyse","Speichern","Laden","Spiel","Geschlagene Figuren","Neues Spiel","Zurück","Brett drehen","Züge","Kopieren","Download","Aktualisieren","Weiß schlägt","Schwarz schlägt","Hier spielst du Schach. Analyse zeigt die Züge. Speichern und Laden verwalten Partien."],en:["Board","Analysis","Save","Load","Game","Captured pieces","New game","Undo","Flip board","Moves","Copy","Download","Refresh","White captured","Black captured","Play chess here. Analysis shows moves. Save and Load store and open games."]};
 let lang="tr";if(!tr[lang])lang="tr";
 const names=["simpleBoard","simpleAnalysis","simpleSave","simpleLoad","simplePower"];
@@ -15,8 +15,9 @@ $("simpleLoad").onclick=()=>{show("<div id='sGames'></div><button id='sRefresh'>
 $("simplePower").onclick=()=>{window.ChessLiveAnalysis?.close();show("<label>Motor gücü: <input id='sSkill' type='range' min='0' max='20' value='"+$("skill").value+"'> <span id='sValue'>"+$("skill").value+"</span>/20</label>");$("sSkill").oninput=e=>{$("skill").value=e.target.value;$("skillVal").textContent=e.target.value;$("sValue").textContent=e.target.value;};};
 $("sNew").onclick=()=>$("btnNew").click();
 $("sUndo").onclick=()=>$("btnUndo").click();
+$("sFlip").onclick=()=>$("btnFlip").click();
 
-$("sAnalysis").onclick=()=>window.ChessLiveAnalysis?.open();
+$("sAnalysis").onclick=()=>window.ChessLiveAnalysis?.toggle();
 
 sync();
 $("simplePower").textContent="Motor gücü";
