@@ -56,7 +56,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #3c88e7}
 <button id="clear">Çemberi sil</button>
 <button id="new" class="primary">Yeni soru</button>
 </div>
-<div id="version">v1.8 · Ödül ses/tavşan kutuları düğme satırında; sarı çerçeve kaldırıldı.</div>
+<div id="version">v1.9 · Truck sonrası orbit görünüm kaydırmasını korur; z ve eğim sabit.</div>
 <div id="helpOverlay"><div id="helpBox"><button id="helpClose">Tamam</button><h2 id="helpHeading">Nasıl oynanır?</h2><p id="helpText"></p></div></div>
 <div id="loadError">3B görüntü yüklenemedi. İnternet bağlantısını ve WebGL desteğini kontrol et.</div>
 </div>
@@ -175,12 +175,15 @@ if(e.button!==0)return;
 if(phase==='place'&&near(p,a,47)){const v=ground(e);gesture={type:'place',last:v};return;}
 if(phase==='radius'&&near(p,b,48)){gesture={type:'radius'};$('measurement').classList.add('show');return;}
 if((phase==='ready'||phase==='draw')&&near(p,b,54)){const v=ground(e);gesture={type:'rotate',last:v?Math.atan2(v.y-center.y,v.x-center.x):null};phase='draw';showText();startStroke();return;}
-// Kamera Z ekseni etrafında ve değişmeyen (0,0,0) orijinine göre dolaşır.
-// x² + y² = R², z=z0, alfa=atan2(z0,R).
-const z0=camera.position.z;
-const orbitRadius=Math.hypot(camera.position.x,camera.position.y);
-const phi=Math.atan2(camera.position.y,camera.position.x);
-gesture={type:'orbit',last:p,z0,orbitRadius,phi};
+// Dünya orijini sabittir; truck yalnız kamera/odak çifti üzerinde ofset oluşturur.
+// Orbit sırasında o ofset korunur. Sahne/çizim düzlemi yer değiştirmez.
+// Kamera hedefinin etrafında: dx²+dy²=R², dz sabit => eğim sabit.
+const pivot=viewTarget.clone();
+const relative=camera.position.clone().sub(pivot);
+const dz=relative.z;
+const orbitRadius=Math.hypot(relative.x,relative.y);
+const phi=Math.atan2(relative.y,relative.x);
+gesture={type:'orbit',last:p,pivot,dz,orbitRadius,phi};
 }
 function onMove(e){if(!gesture||e.pointerId!==pointerId)return;e.preventDefault();const p=mouse(e);
 if(gesture.type==='pan'){
@@ -197,9 +200,13 @@ if(gesture.type==='orbit'){
  const g=gesture;
  g.phi-=(p.x-g.last.x)*.008;
  g.last=p;
- camera.position.set(g.orbitRadius*Math.cos(g.phi),g.orbitRadius*Math.sin(g.phi),g.z0);
- viewTarget.copy(worldOrigin);
- camera.lookAt(worldOrigin);
+ camera.position.set(
+  g.pivot.x+g.orbitRadius*Math.cos(g.phi),
+  g.pivot.y+g.orbitRadius*Math.sin(g.phi),
+  g.pivot.z+g.dz
+ );
+ // Truck ile kaydırılan hedefi sıfırlama.
+ camera.lookAt(g.pivot);
  return;
 }
 const v=ground(e);if(!v)return;
