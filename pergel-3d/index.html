@@ -21,7 +21,6 @@ button:focus-visible,select:focus-visible{outline:3px solid #3c88e7}
 #targetR{position:absolute;top:calc(106px + env(safe-area-inset-top));right:16px;z-index:5;font-weight:900;font-size:clamp(23px,4vw,36px);color:#934a05;background:linear-gradient(180deg,#fff8d8,#ffeba7);border:2px solid #f4ba4e;border-radius:15px;white-space:nowrap;padding:9px 22px;box-shadow:0 8px 21px #7650171a}
 #measurement{position:absolute;top:calc(130px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:5;font-weight:750;background:#fffbea;border:1px solid #e7c366;border-radius:11px;padding:6px 12px;white-space:nowrap;opacity:0;transition:opacity .25s}
 #measurement.show{opacity:1}
-#cameraDebug{position:absolute;z-index:5;left:12px;top:calc(68px + env(safe-area-inset-top));padding:8px 11px;background:#ffffffed;border:1px solid #cad6e5;border-radius:10px;font:12px/1.5 ui-monospace,Consolas,monospace;color:#344760;white-space:pre;pointer-events:none;box-shadow:0 2px 6px #0001}
 #step{position:absolute;z-index:5;bottom:calc(87px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#fffffff4;border:1px solid #d5e0ed;border-radius:14px;padding:11px 16px;text-align:center;max-width:calc(100vw - 20px);min-width:min(310px,calc(100vw - 20px));font-size:14px;font-weight:650;pointer-events:none}
 #status{position:absolute;z-index:6;left:50%;top:43%;transform:translate(-50%,-50%) scale(.94);font-size:clamp(20px,4vw,30px);font-weight:850;white-space:nowrap;max-width:95vw;background:#f0fff4;border:2px solid #8ad2a7;color:#187344;padding:15px 23px;border-radius:20px;opacity:0;pointer-events:none;transition:opacity .9s,transform .28s}
 #status.show{opacity:1;transform:translate(-50%,-50%) scale(1)}
@@ -32,7 +31,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #3c88e7}
 #helpBox{width:min(440px,100%);background:white;border-radius:18px;padding:22px;box-shadow:0 17px 45px #14253c35}
 #helpBox h2{margin:0 0 12px;font-size:20px}#helpBox p{line-height:1.6}#helpClose{float:right}
 #loadError{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:30;background:#fff9;padding:30px;text-align:center}
-@media(max-width:720px){.top{gap:6px}.title{order:6;width:100%;margin-left:0;max-width:unset;padding:6px 10px}.title small{display:none}#targetR{top:calc(149px + env(safe-area-inset-top));right:9px;font-size:23px;padding:7px 12px}#measurement{top:calc(160px + env(safe-area-inset-top))}#cameraDebug{top:calc(78px + env(safe-area-inset-top));font-size:10px}#step{font-size:12px;bottom:calc(115px + env(safe-area-inset-bottom))}.bottom{bottom:calc(20px + env(safe-area-inset-bottom));max-width:100%;right:8px;left:8px}.bottom button{font-size:11px;padding:6px 8px;min-height:35px}}
+@media(max-width:720px){.top{gap:6px}.title{order:6;width:100%;margin-left:0;max-width:unset;padding:6px 10px}.title small{display:none}#targetR{top:calc(149px + env(safe-area-inset-top));right:9px;font-size:23px;padding:7px 12px}#measurement{top:calc(160px + env(safe-area-inset-top))}#step{font-size:12px;bottom:calc(115px + env(safe-area-inset-bottom))}.bottom{bottom:calc(20px + env(safe-area-inset-bottom));max-width:100%;right:8px;left:8px}.bottom button{font-size:11px;padding:6px 8px;min-height:35px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js"}}</script>
 <script src="../shared/odul-3d-loader.js?v=1.0"></script>
@@ -48,7 +47,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #3c88e7}
 <button id="help" title="Help" aria-label="Help">?</button>
 <div class="title"><b id="heading">Pergel — 3D</b><small id="subtitle">A sivri uç • B kalem ucu • O menteşe</small></div>
 </header>
-<div id="targetR">r = 3 cm</div><div id="measurement">r = 1,0 cm</div><div id="cameraDebug" aria-live="off"></div>
+<div id="targetR">r = 3 cm</div><div id="measurement">r = 1,0 cm</div>
 <div id="status" role="status" aria-live="polite"></div>
 <div id="step" aria-live="polite">A noktasını kırmızı hedefe taşı.</div>
 <div class="bottom">
@@ -56,7 +55,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #3c88e7}
 <button id="clear">Çemberi sil</button>
 <button id="new" class="primary">Yeni soru</button>
 </div>
-<div id="version">v2.2.2 · Tek konik formda keskin ahşap-siyah renk geçişi.</div>
+<div id="version">v2.2.3 · Kamera koordinatları bilgi paneli kaldırıldı.</div>
 <div id="helpOverlay"><div id="helpBox"><button id="helpClose">Tamam</button><h2 id="helpHeading">Nasıl oynanır?</h2><p id="helpText"></p></div></div>
 <div id="loadError">3B görüntü yüklenemedi. İnternet bağlantısını ve WebGL desteğini kontrol et.</div>
 </div>
@@ -266,15 +265,7 @@ function fitAll(){camDistance=24;azimuth=.25;elevation=.92;viewTarget.copy(world
 $('fit').onclick=fitAll;$('new').onclick=reset;
 $('clear').onclick=()=>{clearDraw();if(phase==='done'||phase==='draw'){phase='ready';rulerFadeStart=performance.now()-850;}showText();};
 $('language').onchange=e=>{language=e.target.value;showText()};$('help').onclick=()=>{$('helpOverlay').style.display='flex'};$('helpClose').onclick=()=>{$('helpOverlay').style.display='none'};$('helpOverlay').addEventListener('pointerdown',e=>{if(e.target===$('helpOverlay'))$('helpOverlay').style.display='none'});
-function updateCameraDebug(){
- const {x,y,z}=camera.position;
- const horizontal=Math.hypot(x,y);
- const alpha=Math.atan2(z,horizontal)*180/Math.PI;
- $('cameraDebug').textContent='Z ORBIT · O=(0,0,0)\n' +
-  'x='+x.toFixed(2)+'  y='+y.toFixed(2)+'  z='+z.toFixed(2)+'\n' +
-  'r='+horizontal.toFixed(2)+'   α='+alpha.toFixed(1)+'°';
-}
-function animate(){requestAnimationFrame(animate);updateCameraDebug();if(burstAt&&performance.now()-burstAt>1900){$('status').classList.remove('show');burstAt=0;}redDot.material.color.setHex(phase==='place'&&Math.sin(performance.now()*.012)<0?0xffb0b7:0xf23a58);updateMeshes();renderer.render(scene,camera)}
+function animate(){requestAnimationFrame(animate);if(burstAt&&performance.now()-burstAt>1900){$('status').classList.remove('show');burstAt=0;}redDot.material.color.setHex(phase==='place'&&Math.sin(performance.now()*.012)<0?0xffb0b7:0xf23a58);updateMeshes();renderer.render(scene,camera)}
 function resized(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/h;camera.updateProjectionMatrix();renderer.setSize(w,h);}
 new ResizeObserver(resized).observe(host);
 reset();animate();
