@@ -51,12 +51,11 @@ button:focus-visible,select:focus-visible{outline:3px solid #3c88e7}
 <div id="status" role="status" aria-live="polite"></div>
 <div id="step" aria-live="polite">A noktasını kırmızı hedefe taşı.</div>
 <div class="bottom">
-<button id="cameraMode">Kamerayı döndür</button>
 <button id="fit">Tümünü göster</button>
 <button id="clear">Çemberi sil</button>
 <button id="new" class="primary">Yeni soru</button>
 </div>
-<div id="version">v1.0 · Three.js 3D pergel — A/B/O, ölçüm ve ödül kodu.</div>
+<div id="version">v1.1 · B ile çember çizimi; boş alanda sol sürükleme ile kamera orbit.</div>
 <div id="helpOverlay"><div id="helpBox"><button id="helpClose">Tamam</button><h2 id="helpHeading">Nasıl oynanır?</h2><p id="helpText"></p></div></div>
 <div id="loadError">3B görüntü yüklenemedi. İnternet bağlantısını ve WebGL desteğini kontrol et.</div>
 </div>
@@ -112,7 +111,7 @@ for(let i=0;i<=60;i++){const mat=new THREE.LineBasicMaterial({color:0x6a532d,tra
 const MAX_LEG=7.6, CM=1, SNAP_CENTER=.18,SNAP_RADIUS=.07;
 let task=0,goalRadius=3,phase='place',success=false;
 const center=new THREE.Vector3(-3,-.4,.045),target=new THREE.Vector3(0,0,.045);
-let r=1,theta=-.55,rulerFadeStart=0,burstAt=0,gesture=null,cameraMode=false;
+let r=1,theta=-.55,rulerFadeStart=0,burstAt=0,gesture=null;
 let pointerId=null,strokePaths=[],activeStroke=null,drawCoverage=new Uint8Array(360),drawCount=0;
 const raycaster=new THREE.Raycaster(),groundPlane=new THREE.Plane(new THREE.Vector3(0,0,1),-.045),p3=new THREE.Vector3();
 const V=(x,y,z)=>new THREE.Vector3(x,y,z);
@@ -124,13 +123,13 @@ function beep(freq=690,duration=.06){try{audio??=new (window.AudioContext||windo
 function chirp(){beep(840,.08);setTimeout(()=>beep(1100,.11),110);setTimeout(()=>beep(1400,.14),230)}
 function nearbyBeep(strength){if(strength<=0)return;const now=performance.now();if(now-lastBeep>820-730*strength){beep(460+650*strength,.035);lastBeep=now}}
 const dict={
- tr:{heading:'Pergel — 3D',sub:'A sivri uç · B kalem ucu · O menteşe',place:'1. A sivri ucunu kırmızı noktaya taşı.',radius:'2. B kalem ucunu aç. İstenen yarıçapı ayarla.',ready:'Harika! Yarıçap doğru. Şimdi O menteşesini döndür.',draw:'3. O menteşesini tut ve tam bir çember çiz.',done:'Çember tamam! Yeni soruyu deneyebilirsin.',camera:'Kamerayı döndür',operate:'Pergeli kullan',fit:'Tümünü göster',clear:'Çemberi sil',new:'Yeni soru',help:'Nasıl oynanır?',helpText:'A sivri uçtur. B kalem ucudur. Önce A noktasını kırmızı noktaya taşı. Sonra B ucuyla yarıçapı ayarla. Son olarak O noktasını döndür. Sağ tuşla taşı, tekerle yakınlaştır. Kamera düğmesiyle 3B görünümü döndür.',ok:'Harika! Yarıçap doğru!',loading:'3B model yüklenemedi.'},
- de:{heading:'Zirkel — 3D',sub:'A Metallspitze · B Bleistift · O Gelenk',place:'1. Setze A auf den roten Punkt.',radius:'2. Öffne B und stelle den Radius ein.',ready:'Super! Der Radius stimmt. Drehe jetzt O.',draw:'3. Drehe das Gelenk O und zeichne einen Kreis.',done:'Der Kreis ist fertig!',camera:'Kamera drehen',operate:'Zirkel bedienen',fit:'Alles zeigen',clear:'Kreis löschen',new:'Neue Aufgabe',help:'Wie geht das?',helpText:'A ist die Spitze. B ist der Bleistift. Setze A auf den roten Punkt. Stelle mit B den Radius ein. Drehe dann O. Rechts ziehen: verschieben. Mausrad: Zoom. Kamera: drehen.',ok:'Super! Der Radius stimmt!',loading:'3D-Modell konnte nicht geladen werden.'},
- en:{heading:'Compass — 3D',sub:'A metal point · B pencil tip · O hinge',place:'1. Place tip A on the red target.',radius:'2. Open tip B to set the required radius.',ready:'Great! Radius is correct. Now rotate hinge O.',draw:'3. Rotate hinge O to draw a whole circle.',done:'Circle complete!',camera:'Rotate camera',operate:'Use compass',fit:'Show all',clear:'Erase circle',new:'New task',help:'How to play?',helpText:'A is the needle. B is the pencil. Move A to the red point. Set the radius using B. Then rotate O. Right drag: pan. Mouse wheel: zoom. Camera button: rotate.',ok:'Great! Radius is correct!',loading:'3D model failed to load.'}
+ tr:{heading:'Pergel — 3D',sub:'A sivri uç · B kalem ucu · O menteşe',place:'1. A sivri ucunu kırmızı noktaya taşı.',radius:'2. B kalem ucunu aç. İstenen yarıçapı ayarla.',ready:'Harika! Yarıçap doğru. Şimdi B noktasını tutup döndür.',draw:'3. B noktasını sürükle ve tam bir çember çiz.',done:'Çember tamam! Yeni soruyu deneyebilirsin.',camera:'Kamerayı döndür',operate:'Pergeli kullan',fit:'Tümünü göster',clear:'Çemberi sil',new:'Yeni soru',help:'Nasıl oynanır?',helpText:'A sivri uçtur. B kalem ucudur. Önce A noktasını kırmızı noktaya taşı. Sonra B ucuyla yarıçapı ayarla. Son olarak B noktasını tutup döndür. Boş alanda sol tuşla kamerayı döndür. Sağ tuşla görüntüyü kaydır, tekerlekle yakınlaştır.',ok:'Harika! Yarıçap doğru!',loading:'3B model yüklenemedi.'},
+ de:{heading:'Zirkel — 3D',sub:'A Metallspitze · B Bleistift · O Gelenk',place:'1. Setze A auf den roten Punkt.',radius:'2. Öffne B und stelle den Radius ein.',ready:'Super! Der Radius stimmt. Drehe jetzt Punkt B.',draw:'3. Ziehe Punkt B und zeichne einen Kreis.',done:'Der Kreis ist fertig!',camera:'Kamera drehen',operate:'Zirkel bedienen',fit:'Alles zeigen',clear:'Kreis löschen',new:'Neue Aufgabe',help:'Wie geht das?',helpText:'A ist die Spitze. B ist der Bleistift. Setze A auf den roten Punkt. Stelle mit B den Radius ein. Drehe dann B. Links auf einer freien Fläche ziehen: Kamera drehen. Rechts ziehen: verschieben. Mausrad: Zoom.',ok:'Super! Der Radius stimmt!',loading:'3D-Modell konnte nicht geladen werden.'},
+ en:{heading:'Compass — 3D',sub:'A metal point · B pencil tip · O hinge',place:'1. Place tip A on the red target.',radius:'2. Open tip B to set the required radius.',ready:'Great! Radius is correct. Now rotate point B.',draw:'3. Drag point B to draw a whole circle.',done:'Circle complete!',camera:'Rotate camera',operate:'Use compass',fit:'Show all',clear:'Erase circle',new:'New task',help:'How to play?',helpText:'A is the needle. B is the pencil. Move A to the red point. Set the radius using B. Then drag B to rotate. Left-drag empty space: orbit camera. Right-drag: pan. Mouse wheel: zoom.',ok:'Great! Radius is correct!',loading:'3D model failed to load.'}
 };
 let language='tr';const t=()=>dict[language];
 function fmt(x){return x.toFixed(1).replace('.',language==='en'?'.':',')}
-function showText(){const z=t();$('heading').textContent=z.heading;$('subtitle').textContent=z.sub;$('targetR').textContent='r = '+String(goalRadius).replace('.',language==='en'?'.':',')+' cm';$('measurement').textContent='r = '+fmt(r)+' cm';$('step').textContent=z[phase];$('cameraMode').textContent=cameraMode?z.operate:z.camera;$('cameraMode').classList.toggle('selected',cameraMode);$('fit').textContent=z.fit;$('clear').textContent=z.clear;$('new').textContent=z.new;$('helpHeading').textContent=z.help;$('helpText').textContent=z.helpText;$('helpClose').textContent=language==='tr'?'Tamam':'OK';}
+function showText(){const z=t();$('heading').textContent=z.heading;$('subtitle').textContent=z.sub;$('targetR').textContent='r = '+String(goalRadius).replace('.',language==='en'?'.':',')+' cm';$('measurement').textContent='r = '+fmt(r)+' cm';$('step').textContent=z[phase];$('fit').textContent=z.fit;$('clear').textContent=z.clear;$('new').textContent=z.new;$('helpHeading').textContent=z.help;$('helpText').textContent=z.helpText;$('helpClose').textContent=language==='tr'?'Tamam':'OK';}
 function B(){return V(center.x+r*Math.cos(theta),center.y+r*Math.sin(theta),.045)}
 function O(){const b=B(),dz=Math.sqrt(Math.max(.1,MAX_LEG*MAX_LEG-r*r*.25));return V((center.x+b.x)*.5,(center.y+b.y)*.5,dz)}
 function alignPart(obj,p,q){const d=q.clone().sub(p);obj.position.copy(p).add(q).multiplyScalar(.5);obj.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize());obj.scale.y=d.length();}
@@ -159,13 +158,14 @@ function mouse(e){const rect=host.getBoundingClientRect();return{x:e.clientX-rec
 function ground(e){const rect=host.getBoundingClientRect();const ndc=new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-((e.clientY-rect.top)/rect.height*2-1));raycaster.setFromCamera(ndc,camera);const out=raycaster.ray.intersectPlane(groundPlane,new THREE.Vector3());return out?out.clone():null;}
 function near(p,q,tol){return Math.hypot(p.x-q.x,p.y-q.y)<tol;}
 function onDown(e){e.preventDefault();host.setPointerCapture?.(e.pointerId);pointerId=e.pointerId;
-const p=mouse(e),a=project(center),b=project(B()),o=project(O());
+const p=mouse(e),a=project(center),b=project(B());
 if(e.button===2){gesture={type:'pan',last:p};return;}
 if(e.button!==0)return;
-if(cameraMode){gesture={type:'orbit',last:p};return;}
 if(phase==='place'&&near(p,a,47)){const v=ground(e);gesture={type:'place',last:v};return;}
 if(phase==='radius'&&near(p,b,48)){gesture={type:'radius'};$('measurement').classList.add('show');return;}
-if((phase==='ready'||phase==='draw')&&near(p,o,54)){const v=ground(e);gesture={type:'rotate',last:v?Math.atan2(v.y-center.y,v.x-center.x):null};phase='draw';showText();startStroke();return;}
+if((phase==='ready'||phase==='draw')&&near(p,b,54)){const v=ground(e);gesture={type:'rotate',last:v?Math.atan2(v.y-center.y,v.x-center.x):null};phase='draw';showText();startStroke();return;}
+// Sol tuşla boş alanda sürükleme her aşamada kamerayı döndürür.
+gesture={type:'orbit',last:p};
 }
 function onMove(e){if(!gesture||e.pointerId!==pointerId)return;e.preventDefault();const p=mouse(e);
 if(gesture.type==='pan'){const dx=p.x-gesture.last.x,dy=p.y-gesture.last.y;const right=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0);const up=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1);const factor=camDistance*.0015;viewTarget.addScaledVector(right,-dx*factor).addScaledVector(up,dy*factor);gesture.last=p;positionCamera();return;}
@@ -180,7 +180,7 @@ host.addEventListener('pointerdown',onDown);host.addEventListener('pointermove',
 host.addEventListener('contextmenu',e=>e.preventDefault());
 host.addEventListener('wheel',e=>{e.preventDefault();camDistance=clamp(camDistance*Math.exp(e.deltaY*.001),8,42);positionCamera();},{passive:false});
 function fitAll(){camDistance=24;azimuth=.25;elevation=.92;viewTarget.set(target.x,target.y,.25);positionCamera();}
-$('fit').onclick=fitAll;$('new').onclick=reset;$('cameraMode').onclick=()=>{cameraMode=!cameraMode;showText()};
+$('fit').onclick=fitAll;$('new').onclick=reset;
 $('clear').onclick=()=>{clearDraw();if(phase==='done'||phase==='draw'){phase='ready';rulerFadeStart=performance.now()-850;}showText();};
 $('language').onchange=e=>{language=e.target.value;showText()};$('help').onclick=()=>{$('helpOverlay').style.display='flex'};$('helpClose').onclick=()=>{$('helpOverlay').style.display='none'};$('helpOverlay').addEventListener('pointerdown',e=>{if(e.target===$('helpOverlay'))$('helpOverlay').style.display='none'});
 function animate(){requestAnimationFrame(animate);if(burstAt&&performance.now()-burstAt>1900){$('status').classList.remove('show');burstAt=0;}redDot.material.color.setHex(phase==='place'&&Math.sin(performance.now()*.012)<0?0xffb0b7:0xf23a58);updateMeshes();renderer.render(scene,camera)}
