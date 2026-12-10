@@ -8,7 +8,7 @@ const names=["simpleBoard","simpleAnalysis","simpleSave","simpleLoad","simplePow
 const t=n=>tr[lang][n],show=html=>{extra.innerHTML=html;extra.classList.add("open");},close=()=>extra.classList.remove("open");
 function sync(){names.forEach((id,i)=>{if($(id))$(id).textContent=t(i);});if($("simpleLang"))$("simpleLang").value=lang;}
 if($("simpleLang"))$("simpleLang").onchange=e=>{lang=e.target.value;localStorage.setItem("projeler_lang",lang);sync();};
-$("simpleHelp").onclick=()=>alert(t(15));
+
 
 $("simpleSave").onclick=()=>$("btnSaveGame").click();
 $("simpleLoad").onclick=()=>{show("<div id='sGames'></div><button id='sRefresh'>"+t(12)+"</button>");const original=$("gamesList"),target=$("sGames");function update(){target.innerHTML=original.innerHTML;}update();const observer=new MutationObserver(update);observer.observe(original,{childList:true,subtree:true});target.onclick=e=>{const btn=e.target.closest("button");if(!btn)return;const all=[...target.querySelectorAll("button")],idx=all.indexOf(btn),src=original.querySelectorAll("button")[idx];src?.click();};$("sRefresh").onclick=()=>$("btnRefreshGames").click();$("btnRefreshGames").click();setTimeout(()=>observer.disconnect(),120000);};
