@@ -55,7 +55,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #3c88e7}
 <button id="clear">Çemberi sil</button>
 <button id="new" class="primary">Yeni soru</button>
 </div>
-<div id="version">v1.3 · Pergel merkezli sabit yükseklik/eğim orbit; sağ truck ve tekerlek zoom.</div>
+<div id="version">v1.4 · O merkezli XY çember orbit; Z ve alfa sabit, sağ truck, tekerlek zoom.</div>
 <div id="helpOverlay"><div id="helpBox"><button id="helpClose">Tamam</button><h2 id="helpHeading">Nasıl oynanır?</h2><p id="helpText"></p></div></div>
 <div id="loadError">3B görüntü yüklenemedi. İnternet bağlantısını ve WebGL desteğini kontrol et.</div>
 </div>
@@ -167,20 +167,37 @@ if(e.button!==0)return;
 if(phase==='place'&&near(p,a,47)){const v=ground(e);gesture={type:'place',last:v};return;}
 if(phase==='radius'&&near(p,b,48)){gesture={type:'radius'};$('measurement').classList.add('show');return;}
 if((phase==='ready'||phase==='draw')&&near(p,b,54)){const v=ground(e);gesture={type:'rotate',last:v?Math.atan2(v.y-center.y,v.x-center.x):null};phase='draw';showText();startStroke();return;}
-// Pergelin sivri ucu (center), Z düşey eksenli orbitin sabit merkezidir.
-// Sol tık anındaki kamera konumundan gerçek yarıçap ve yükseklik hesaplanır:
-// sadece azimuth değişecek; eğim, yüksekliği ve merkeze uzaklık sabit kalacak.
-const pivot=center.clone();
-const offset=camera.position.clone().sub(pivot);
-camDistance=offset.length();
-azimuth=Math.atan2(offset.x,-offset.y);
-elevation=Math.atan2(offset.z,Math.hypot(offset.x,offset.y));
-viewTarget.copy(pivot);
-gesture={type:'orbit',last:p};
+// Matematiksel orbit: O menteşesi başlangıç/orijin kabul edilir.
+// x = Ox + r*cos(phi), y = Oy + r*sin(phi), z = z0 (SABİT).
+// r sabit ve z0-Oz sabit => alfa = atan2(z0-Oz,r) da sabit.
+const origin=O().clone();
+const relative=camera.position.clone().sub(origin);
+const orbitRadius=Math.max(.001,Math.hypot(relative.x,relative.y));
+const phi=Math.atan2(relative.y,relative.x);
+const z0=camera.position.z;
+gesture={type:'orbit',last:p,origin,orbitRadius,phi,z0};
+viewTarget.copy(origin);
 }
 function onMove(e){if(!gesture||e.pointerId!==pointerId)return;e.preventDefault();const p=mouse(e);
 if(gesture.type==='pan'){const dx=p.x-gesture.last.x,dy=p.y-gesture.last.y;const right=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0);const up=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1);const factor=camDistance*.0015;viewTarget.addScaledVector(right,-dx*factor).addScaledVector(up,dy*factor);gesture.last=p;positionCamera();return;}
-if(gesture.type==='orbit'){azimuth-=(p.x-gesture.last.x)*.008;gesture.last=p;positionCamera();return;}
+if(gesture.type==='orbit'){
+  const g=gesture;
+  g.phi-=(p.x-g.last.x)*.008;
+  g.last=p;
+  camera.position.set(
+    g.origin.x+g.orbitRadius*Math.cos(g.phi),
+    g.origin.y+g.orbitRadius*Math.sin(g.phi),
+    g.z0
+  );
+  camera.lookAt(g.origin);
+  // Normal zoom/truck kontrolü için kameranın küresel parametrelerini eşitle.
+  viewTarget.copy(g.origin);
+  const dz=g.z0-g.origin.z;
+  camDistance=Math.hypot(g.orbitRadius,dz);
+  azimuth=Math.atan2(camera.position.x-g.origin.x,-(camera.position.y-g.origin.y));
+  elevation=Math.atan2(dz,g.orbitRadius);
+  return;
+}
 const v=ground(e);if(!v)return;
 if(gesture.type==='place'){const old=gesture.last;if(!old){gesture.last=v;return;}center.x+=v.x-old.x;center.y+=v.y-old.y;gesture.last=v;const dist=dist2(center,target);nearbyBeep(clamp(1-dist/2,0,1));if(dist<=SNAP_CENTER){center.x=target.x;center.y=target.y;phase='radius';gesture=null;chirp();showText();}return;}
 if(gesture.type==='radius'){r=clamp(dist2(v,center),.45,5.8);theta=Math.atan2(v.y-center.y,v.x-center.x);const err=Math.abs(r-goalRadius);nearbyBeep(clamp(1-err/2.5,0,1));showText();$('measurement').classList.add('show');if(err<=SNAP_RADIUS){r=goalRadius;phase='ready';gesture=null;rulerFadeStart=performance.now();$('measurement').classList.remove('show');chirp();showText();statusMessage(t().ok);}return;}
@@ -190,7 +207,7 @@ function onUp(e){if(e.pointerId===pointerId){gesture=null;activeStroke=null;poin
 host.addEventListener('pointerdown',onDown);host.addEventListener('pointermove',onMove);host.addEventListener('pointerup',onUp);host.addEventListener('pointercancel',onUp);
 host.addEventListener('contextmenu',e=>e.preventDefault());
 host.addEventListener('wheel',e=>{e.preventDefault();camDistance=clamp(camDistance*Math.exp(e.deltaY*.001),8,42);positionCamera();},{passive:false});
-function fitAll(){camDistance=24;azimuth=.25;elevation=.92;viewTarget.copy(center);positionCamera();}
+function fitAll(){camDistance=24;azimuth=.25;elevation=.92;viewTarget.copy(O());positionCamera();}
 $('fit').onclick=fitAll;$('new').onclick=reset;
 $('clear').onclick=()=>{clearDraw();if(phase==='done'||phase==='draw'){phase='ready';rulerFadeStart=performance.now()-850;}showText();};
 $('language').onchange=e=>{language=e.target.value;showText()};$('help').onclick=()=>{$('helpOverlay').style.display='flex'};$('helpClose').onclick=()=>{$('helpOverlay').style.display='none'};$('helpOverlay').addEventListener('pointerdown',e=>{if(e.target===$('helpOverlay'))$('helpOverlay').style.display='none'});
