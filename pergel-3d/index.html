@@ -91,6 +91,20 @@ const aCone=mesh(new THREE.ConeGeometry(.095,.36,20),materials.silver),bCone=mes
 const oJoint=mesh(new THREE.SphereGeometry(.28,24,16),materials.dark),oBolt=mesh(new THREE.SphereGeometry(.16,20,12),materials.gold);scene.add(oJoint,oBolt);
 const crossScrew=cylinder(.055,materials.silver),screwKnob=mesh(new THREE.SphereGeometry(.12,20,12),materials.gold);scene.add(screwKnob);
 const redMat=new THREE.MeshBasicMaterial({color:0xf23a58});const redDot=mesh(new THREE.SphereGeometry(.105,20,12),redMat);redDot.castShadow=false;scene.add(redDot);
+// Point labels follow the exact physical tips A, B and the joint O.
+function makePointLabel(letter,color){
+ const surface=document.createElement('canvas');surface.width=128;surface.height=128;
+ const pen=surface.getContext('2d');
+ pen.fillStyle='#ffffffed';pen.beginPath();pen.arc(64,64,43,0,Math.PI*2);pen.fill();
+ pen.lineWidth=7;pen.strokeStyle=color;pen.stroke();
+ pen.font='bold 66px Arial';pen.textAlign='center';pen.textBaseline='middle';
+ pen.fillStyle=color;pen.fillText(letter,64,69);
+ const texture=new THREE.CanvasTexture(surface);texture.colorSpace=THREE.SRGBColorSpace;
+ const sprite=new THREE.Sprite(new THREE.SpriteMaterial({map:texture,depthTest:false,transparent:true}));
+ sprite.scale.set(.85,.85,1);scene.add(sprite);return sprite;
+}
+const labelA=makePointLabel('A','#ad3047'),labelB=makePointLabel('B','#165a96'),labelO=makePointLabel('O','#7f630d');
+
 const radiusCue=new THREE.Group();scene.add(radiusCue);
 const rulerBody=new THREE.Mesh(new THREE.BoxGeometry(1,.38,.06),new THREE.MeshBasicMaterial({color:0xffe6a3,transparent:true,opacity:.85,depthWrite:false}));radiusCue.add(rulerBody);
 const rulerMarks=[];
@@ -129,7 +143,7 @@ const metalBase=a.clone().lerp(o,.055);alignPart(legA,shoulderA,o);alignPart(leg
 alignPart(aNeedle,metalBase,shoulderA);alignPart(pencil,b.clone().lerp(o,.045),b.clone().lerp(o,.15));alignPart(pencilCore,b.clone().lerp(o,.004),b.clone().lerp(o,.042));
 pointCone(aCone,a.clone().lerp(o,.05),a);pointCone(bCone,b.clone().lerp(o,.032),b);
 oJoint.position.copy(o);oBolt.position.copy(o).add(V(0,-.045,.21));const mid=a.clone().lerp(b,.5);alignPart(crossScrew,o.clone().lerp(mid,.25),o.clone().lerp(mid,.66));screwKnob.position.copy(o.clone().lerp(mid,.68));
-redDot.position.copy(target);redDot.position.z=.11;applyRuler();}
+redDot.position.copy(target);redDot.position.z=.11;labelA.position.copy(a).add(V(-.31,-.15,.42));labelB.position.copy(b).add(V(.30,-.15,.42));labelO.position.copy(o).add(V(0,0,.58));applyRuler();}
 function clearDraw(){for(const line of strokePaths){scene.remove(line);line.geometry.dispose();line.material.dispose()}strokePaths=[];activeStroke=null;drawCoverage.fill(0);drawCount=0;success=false;}
 function startStroke(){const mat=new THREE.LineBasicMaterial({color:0x009d65,linewidth:3});const geo=new THREE.BufferGeometry();const line=new THREE.Line(geo,mat);line.frustumCulled=false;scene.add(line);strokePaths.push(line);activeStroke={line,points:[]};}
 function drawArc(from,delta){if(!activeStroke)startStroke();const n=Math.max(2,Math.ceil(Math.abs(delta)*180/Math.PI));for(let i=0;i<=n;i++){const angle=from+delta*i/n;activeStroke.points.push(V(center.x+r*Math.cos(angle),center.y+r*Math.sin(angle),.10));const sector=((Math.floor(angle*180/Math.PI)%360)+360)%360;if(!drawCoverage[sector]){drawCoverage[sector]=1;drawCount++;}}activeStroke.line.geometry.setFromPoints(activeStroke.points);}
@@ -174,6 +188,5 @@ function resized(){const w=host.clientWidth,h=host.clientHeight;camera.aspect=w/
 new ResizeObserver(resized).observe(host);
 reset();animate();
 </script>
-<script src="/projeler/analytics.js?v=20261114-auto"></script>
 </body>
 </html>
