@@ -18,7 +18,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #3c88e7}
 #language{width:104px}#help{width:42px;min-width:42px;font-size:23px;font-weight:800;padding:3px}
 .title{background:#ffffffeb;border:1px solid #e0e6f0;border-radius:13px;padding:9px 14px;max-width:min(400px,100%);margin-left:auto;line-height:1.35;box-shadow:0 2px 9px #0001}
 .title b{font-size:15px;display:block}.title small{font-size:12px;color:#64758b}
-#targetR{position:absolute;top:calc(78px + env(safe-area-inset-top));right:16px;z-index:5;font-weight:900;font-size:clamp(23px,4vw,36px);color:#934a05;background:linear-gradient(180deg,#fff8d8,#ffeba7);border:2px solid #f4ba4e;border-radius:15px;white-space:nowrap;padding:9px 22px;box-shadow:0 8px 21px #7650171a}
+#targetR{position:absolute;top:calc(106px + env(safe-area-inset-top));right:16px;z-index:5;font-weight:900;font-size:clamp(23px,4vw,36px);color:#934a05;background:linear-gradient(180deg,#fff8d8,#ffeba7);border:2px solid #f4ba4e;border-radius:15px;white-space:nowrap;padding:9px 22px;box-shadow:0 8px 21px #7650171a}
 #measurement{position:absolute;top:calc(130px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:5;font-weight:750;background:#fffbea;border:1px solid #e7c366;border-radius:11px;padding:6px 12px;white-space:nowrap;opacity:0;transition:opacity .25s}
 #measurement.show{opacity:1}
 #step{position:absolute;z-index:5;bottom:calc(87px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);background:#fffffff4;border:1px solid #d5e0ed;border-radius:14px;padding:11px 16px;text-align:center;max-width:calc(100vw - 20px);min-width:min(310px,calc(100vw - 20px));font-size:14px;font-weight:650;pointer-events:none}
@@ -31,12 +31,12 @@ button:focus-visible,select:focus-visible{outline:3px solid #3c88e7}
 #helpBox{width:min(440px,100%);background:white;border-radius:18px;padding:22px;box-shadow:0 17px 45px #14253c35}
 #helpBox h2{margin:0 0 12px;font-size:20px}#helpBox p{line-height:1.6}#helpClose{float:right}
 #loadError{position:absolute;inset:0;display:none;align-items:center;justify-content:center;z-index:30;background:#fff9;padding:30px;text-align:center}
-@media(max-width:720px){.top{gap:6px}.title{order:6;width:100%;margin-left:0;max-width:unset;padding:6px 10px}.title small{display:none}#targetR{top:calc(121px + env(safe-area-inset-top));right:9px;font-size:23px;padding:7px 12px}#measurement{top:calc(160px + env(safe-area-inset-top))}#step{font-size:12px;bottom:calc(115px + env(safe-area-inset-bottom))}.bottom{bottom:calc(20px + env(safe-area-inset-bottom));max-width:100%;right:8px;left:8px}.bottom button{font-size:11px;padding:6px 8px;min-height:35px}}
+@media(max-width:720px){.top{gap:6px}.title{order:6;width:100%;margin-left:0;max-width:unset;padding:6px 10px}.title small{display:none}#targetR{top:calc(149px + env(safe-area-inset-top));right:9px;font-size:23px;padding:7px 12px}#measurement{top:calc(160px + env(safe-area-inset-top))}#step{font-size:12px;bottom:calc(115px + env(safe-area-inset-bottom))}.bottom{bottom:calc(20px + env(safe-area-inset-bottom));max-width:100%;right:8px;left:8px}.bottom button{font-size:11px;padding:6px 8px;min-height:35px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js"}}</script>
 <script src="../shared/odul-3d-loader.js?v=1.0"></script>
 <script src="../shared/odul-tavsan-3d.js?v=1.0"></script>
-<script src="../shared/odul-kodu.js?v=1.0"></script>
+<script src="../shared/odul-kodu.js?v=1.1"></script>
 </head>
 <body>
 <div id="app">
@@ -55,7 +55,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #3c88e7}
 <button id="clear">Çemberi sil</button>
 <button id="new" class="primary">Yeni soru</button>
 </div>
-<div id="version">v1.4 · O merkezli XY çember orbit; Z ve alfa sabit, sağ truck, tekerlek zoom.</div>
+<div id="version">v1.5 · Sabit dünya orijini çevresinde X-orbit denemesi; ödül ses/tavşan seçimleri.</div>
 <div id="helpOverlay"><div id="helpBox"><button id="helpClose">Tamam</button><h2 id="helpHeading">Nasıl oynanır?</h2><p id="helpText"></p></div></div>
 <div id="loadError">3B görüntü yüklenemedi. İnternet bağlantısını ve WebGL desteğini kontrol et.</div>
 </div>
@@ -73,8 +73,15 @@ host.appendChild(renderer.domElement);
 const scene=new THREE.Scene();scene.background=new THREE.Color(0xf6faff);
 const camera=new THREE.PerspectiveCamera(42,host.clientWidth/host.clientHeight,.1,150);
 let azimuth=.25,elevation=.83,camDistance=23;
-const viewTarget=new THREE.Vector3(0,0,.4);
-function positionCamera(){const xy=camDistance*Math.cos(elevation);camera.position.set(viewTarget.x+xy*Math.sin(azimuth),viewTarget.y-xy*Math.cos(azimuth),viewTarget.z+camDistance*Math.sin(elevation));camera.lookAt(viewTarget);}
+// Orijin sabit: kamera kontrolü pergeli, hedefi veya menteşeyi izleyerek değiştirmez.
+const worldOrigin=new THREE.Vector3(0,0,0);
+const viewTarget=worldOrigin.clone();
+camera.up.set(0,0,1);
+function positionCamera(){
+ const xy=camDistance*Math.cos(elevation);
+ camera.position.set(viewTarget.x+xy*Math.sin(azimuth),viewTarget.y-xy*Math.cos(azimuth),viewTarget.z+camDistance*Math.sin(elevation));
+ camera.lookAt(viewTarget);
+}
 positionCamera();
 const hemi=new THREE.HemisphereLight(0xffffff,0xa7bad4,2.4);scene.add(hemi);
 const key=new THREE.DirectionalLight(0xffffff,2.65);key.position.set(-5,-6,16);key.castShadow=true;key.shadow.mapSize.set(2048,2048);key.shadow.camera.left=-16;key.shadow.camera.right=16;key.shadow.camera.top=16;key.shadow.camera.bottom=-16;scene.add(key);
@@ -122,9 +129,9 @@ function beep(freq=690,duration=.06){try{audio??=new (window.AudioContext||windo
 function chirp(){beep(840,.08);setTimeout(()=>beep(1100,.11),110);setTimeout(()=>beep(1400,.14),230)}
 function nearbyBeep(strength){if(strength<=0)return;const now=performance.now();if(now-lastBeep>820-730*strength){beep(460+650*strength,.035);lastBeep=now}}
 const dict={
- tr:{heading:'Pergel — 3D',sub:'A sivri uç · B kalem ucu · O menteşe',place:'1. A sivri ucunu kırmızı noktaya taşı.',radius:'2. B kalem ucunu aç. İstenen yarıçapı ayarla.',ready:'Harika! Yarıçap doğru. Şimdi B noktasını tutup döndür.',draw:'3. B noktasını sürükle ve tam bir çember çiz.',done:'Çember tamam! Yeni soruyu deneyebilirsin.',camera:'Kamerayı döndür',operate:'Pergeli kullan',fit:'Tümünü göster',clear:'Çemberi sil',new:'Yeni soru',help:'Nasıl oynanır?',helpText:'A sivri uçtur. B kalem ucudur. Önce A noktasını kırmızı noktaya taşı. Sonra B ucuyla yarıçapı ayarla. Son olarak B noktasını tutup döndür. Boş alanda sol tuşla kamerayı yalnız düşey eksende döndür. Sağ tuşla kamerayı truck yap (kaydır), tekerlekle yakınlaştır.',ok:'Harika! Yarıçap doğru!',loading:'3B model yüklenemedi.'},
- de:{heading:'Zirkel — 3D',sub:'A Metallspitze · B Bleistift · O Gelenk',place:'1. Setze A auf den roten Punkt.',radius:'2. Öffne B und stelle den Radius ein.',ready:'Super! Der Radius stimmt. Drehe jetzt Punkt B.',draw:'3. Ziehe Punkt B und zeichne einen Kreis.',done:'Der Kreis ist fertig!',camera:'Kamera drehen',operate:'Zirkel bedienen',fit:'Alles zeigen',clear:'Kreis löschen',new:'Neue Aufgabe',help:'Wie geht das?',helpText:'A ist die Spitze. B ist der Bleistift. Setze A auf den roten Punkt. Stelle mit B den Radius ein. Drehe dann B. Links auf freier Fläche ziehen: nur horizontal um die Hochachse drehen. Rechts ziehen: Kamera verschieben. Mausrad: Zoom.',ok:'Super! Der Radius stimmt!',loading:'3D-Modell konnte nicht geladen werden.'},
- en:{heading:'Compass — 3D',sub:'A metal point · B pencil tip · O hinge',place:'1. Place tip A on the red target.',radius:'2. Open tip B to set the required radius.',ready:'Great! Radius is correct. Now rotate point B.',draw:'3. Drag point B to draw a whole circle.',done:'Circle complete!',camera:'Rotate camera',operate:'Use compass',fit:'Show all',clear:'Erase circle',new:'New task',help:'How to play?',helpText:'A is the needle. B is the pencil. Move A to the red point. Set the radius using B. Then drag B to rotate. Left-drag empty space: orbit around the vertical axis only. Right-drag: truck (pan) camera. Mouse wheel: zoom.',ok:'Great! Radius is correct!',loading:'3D model failed to load.'}
+ tr:{heading:'Pergel — 3D',sub:'A sivri uç · B kalem ucu · O menteşe',place:'1. A sivri ucunu kırmızı noktaya taşı.',radius:'2. B kalem ucunu aç. İstenen yarıçapı ayarla.',ready:'Harika! Yarıçap doğru. Şimdi B noktasını tutup döndür.',draw:'3. B noktasını sürükle ve tam bir çember çiz.',done:'Çember tamam! Yeni soruyu deneyebilirsin.',camera:'Kamerayı döndür',operate:'Pergeli kullan',fit:'Tümünü göster',clear:'Çemberi sil',new:'Yeni soru',help:'Nasıl oynanır?',helpText:'A sivri uçtur. B kalem ucudur. Önce A noktasını kırmızı noktaya taşı. Sonra B ucuyla yarıçapı ayarla. Son olarak B noktasını tutup döndür. Boş alanda sol tuşla kamerayı sabit orijin çevresinde X ekseninde döndür. Sağ tuşla kamerayı truck yap (kaydır), tekerlekle yakınlaştır.',ok:'Harika! Yarıçap doğru!',loading:'3B model yüklenemedi.'},
+ de:{heading:'Zirkel — 3D',sub:'A Metallspitze · B Bleistift · O Gelenk',place:'1. Setze A auf den roten Punkt.',radius:'2. Öffne B und stelle den Radius ein.',ready:'Super! Der Radius stimmt. Drehe jetzt Punkt B.',draw:'3. Ziehe Punkt B und zeichne einen Kreis.',done:'Der Kreis ist fertig!',camera:'Kamera drehen',operate:'Zirkel bedienen',fit:'Alles zeigen',clear:'Kreis löschen',new:'Neue Aufgabe',help:'Wie geht das?',helpText:'A ist die Spitze. B ist der Bleistift. Setze A auf den roten Punkt. Stelle mit B den Radius ein. Drehe dann B. Links auf freier Fläche ziehen: um die feste X-Achse drehen. Rechts ziehen: Kamera verschieben. Mausrad: Zoom.',ok:'Super! Der Radius stimmt!',loading:'3D-Modell konnte nicht geladen werden.'},
+ en:{heading:'Compass — 3D',sub:'A metal point · B pencil tip · O hinge',place:'1. Place tip A on the red target.',radius:'2. Open tip B to set the required radius.',ready:'Great! Radius is correct. Now rotate point B.',draw:'3. Drag point B to draw a whole circle.',done:'Circle complete!',camera:'Rotate camera',operate:'Use compass',fit:'Show all',clear:'Erase circle',new:'New task',help:'How to play?',helpText:'A is the needle. B is the pencil. Move A to the red point. Set the radius using B. Then drag B to rotate. Left-drag empty space: orbit around the fixed X axis. Right-drag: truck (pan) camera. Mouse wheel: zoom.',ok:'Great! Radius is correct!',loading:'3D model failed to load.'}
 };
 let language='tr';const t=()=>dict[language];
 function fmt(x){return x.toFixed(1).replace('.',language==='en'?'.':',')}
@@ -167,36 +174,32 @@ if(e.button!==0)return;
 if(phase==='place'&&near(p,a,47)){const v=ground(e);gesture={type:'place',last:v};return;}
 if(phase==='radius'&&near(p,b,48)){gesture={type:'radius'};$('measurement').classList.add('show');return;}
 if((phase==='ready'||phase==='draw')&&near(p,b,54)){const v=ground(e);gesture={type:'rotate',last:v?Math.atan2(v.y-center.y,v.x-center.x):null};phase='draw';showText();startStroke();return;}
-// Matematiksel orbit: O menteşesi başlangıç/orijin kabul edilir.
-// x = Ox + r*cos(phi), y = Oy + r*sin(phi), z = z0 (SABİT).
-// r sabit ve z0-Oz sabit => alfa = atan2(z0-Oz,r) da sabit.
-const origin=O().clone();
-const relative=camera.position.clone().sub(origin);
-const orbitRadius=Math.max(.001,Math.hypot(relative.x,relative.y));
-const phi=Math.atan2(relative.y,relative.x);
-const z0=camera.position.z;
-gesture={type:'orbit',last:p,origin,orbitRadius,phi,z0};
-viewTarget.copy(origin);
+// X ekseni test sürümü. Dünya orijini O=(0,0,0) sabittir.
+// Kamera: x=x0; y=R*cos(phi); z=R*sin(phi), y²+z²=R².
+const x0=camera.position.x;
+const orbitRadius=Math.hypot(camera.position.y,camera.position.z);
+const phi=Math.atan2(camera.position.z,camera.position.y);
+gesture={type:'orbit',last:p,x0,orbitRadius,phi};
 }
 function onMove(e){if(!gesture||e.pointerId!==pointerId)return;e.preventDefault();const p=mouse(e);
-if(gesture.type==='pan'){const dx=p.x-gesture.last.x,dy=p.y-gesture.last.y;const right=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0);const up=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1);const factor=camDistance*.0015;viewTarget.addScaledVector(right,-dx*factor).addScaledVector(up,dy*factor);gesture.last=p;positionCamera();return;}
+if(gesture.type==='pan'){
+ const dx=p.x-gesture.last.x,dy=p.y-gesture.last.y;
+ camera.updateMatrix();
+ const right=new THREE.Vector3().setFromMatrixColumn(camera.matrix,0);
+ const up=new THREE.Vector3().setFromMatrixColumn(camera.matrix,1);
+ const factor=camera.position.distanceTo(viewTarget)*.0015;
+ const shift=right.multiplyScalar(-dx*factor).addScaledVector(up,dy*factor);
+ camera.position.add(shift);viewTarget.add(shift);
+ gesture.last=p;camera.lookAt(viewTarget);return;
+}
 if(gesture.type==='orbit'){
-  const g=gesture;
-  g.phi-=(p.x-g.last.x)*.008;
-  g.last=p;
-  camera.position.set(
-    g.origin.x+g.orbitRadius*Math.cos(g.phi),
-    g.origin.y+g.orbitRadius*Math.sin(g.phi),
-    g.z0
-  );
-  camera.lookAt(g.origin);
-  // Normal zoom/truck kontrolü için kameranın küresel parametrelerini eşitle.
-  viewTarget.copy(g.origin);
-  const dz=g.z0-g.origin.z;
-  camDistance=Math.hypot(g.orbitRadius,dz);
-  azimuth=Math.atan2(camera.position.x-g.origin.x,-(camera.position.y-g.origin.y));
-  elevation=Math.atan2(dz,g.orbitRadius);
-  return;
+ const g=gesture;
+ g.phi-=(p.x-g.last.x)*.008;
+ g.last=p;
+ camera.position.set(g.x0,g.orbitRadius*Math.cos(g.phi),g.orbitRadius*Math.sin(g.phi));
+ viewTarget.copy(worldOrigin);
+ camera.lookAt(worldOrigin);
+ return;
 }
 const v=ground(e);if(!v)return;
 if(gesture.type==='place'){const old=gesture.last;if(!old){gesture.last=v;return;}center.x+=v.x-old.x;center.y+=v.y-old.y;gesture.last=v;const dist=dist2(center,target);nearbyBeep(clamp(1-dist/2,0,1));if(dist<=SNAP_CENTER){center.x=target.x;center.y=target.y;phase='radius';gesture=null;chirp();showText();}return;}
@@ -206,8 +209,16 @@ if(gesture.type==='rotate'){const angle=Math.atan2(v.y-center.y,v.x-center.x);if
 function onUp(e){if(e.pointerId===pointerId){gesture=null;activeStroke=null;pointerId=null;}}
 host.addEventListener('pointerdown',onDown);host.addEventListener('pointermove',onMove);host.addEventListener('pointerup',onUp);host.addEventListener('pointercancel',onUp);
 host.addEventListener('contextmenu',e=>e.preventDefault());
-host.addEventListener('wheel',e=>{e.preventDefault();camDistance=clamp(camDistance*Math.exp(e.deltaY*.001),8,42);positionCamera();},{passive:false});
-function fitAll(){camDistance=24;azimuth=.25;elevation=.92;viewTarget.copy(O());positionCamera();}
+host.addEventListener('wheel',e=>{
+ e.preventDefault();
+ const offset=camera.position.clone().sub(viewTarget);
+ const oldDistance=offset.length();
+ const newDistance=clamp(oldDistance*Math.exp(e.deltaY*.001),8,42);
+ camera.position.copy(viewTarget).addScaledVector(offset,newDistance/oldDistance);
+ camDistance=newDistance;
+ camera.lookAt(viewTarget);
+},{passive:false});
+function fitAll(){camDistance=24;azimuth=.25;elevation=.92;viewTarget.copy(worldOrigin);positionCamera();}
 $('fit').onclick=fitAll;$('new').onclick=reset;
 $('clear').onclick=()=>{clearDraw();if(phase==='done'||phase==='draw'){phase='ready';rulerFadeStart=performance.now()-850;}showText();};
 $('language').onchange=e=>{language=e.target.value;showText()};$('help').onclick=()=>{$('helpOverlay').style.display='flex'};$('helpClose').onclick=()=>{$('helpOverlay').style.display='none'};$('helpOverlay').addEventListener('pointerdown',e=>{if(e.target===$('helpOverlay'))$('helpOverlay').style.display='none'});
