@@ -1,4 +1,4 @@
-/* Check Liste v1.44.42 — Tek ortak ders yükleyicisi.
+/* Check Liste v1.44.44 — Tek ortak ders yükleyicisi.
    Yalnızca ders veri kaynağı değişir: aynı HTML, çizim motoru ve PDF oluşturucu. */
 (function(){
  'use strict';
@@ -24,6 +24,7 @@
   'egemen-1':{data:'./sets/egemen-1/data.js',pack:'egemen-1-test72-2026',name:'Egemen 1'},
   'kerem-1':{data:'./sets/kerem-1-fractions-2026/data.js',pack:'kerem-1-fractions-2026',name:'Kerem 1'},
   'ecrin-1':{data:'./sets/ecrin-1/data.js',pack:'ecrin-1-zuordnungen-2026',name:'Ecrin 1'},
+  'ecrin-2':{data:'./sets/ecrin-2/data.js',pack:'ecrin-2-proportionale-zuordnungen-2026',name:'Ecrin 2'},
   'cinar-1':{data:'./sets/cinar-1/data.js',pack:'cinar-1-page30-2026',name:'Çınar 1'},
   'miray-1':{data:'./sets/miray-1/data.js',pack:'miray-1-daten-2026',name:'Miray 1'},
   'miray-2':{data:'./sets/miray-2/data.js',pack:'miray-2-boxplots-2026',name:'Miray 2'},
@@ -133,7 +134,7 @@
     if(!available)return;
     filterLambacherMenuPages(window.CHECKLIST_PACK);
    }else{
-    await load(selected.data+'?v='+(id==='atilla-1'?'1.44.42':((id==='uebungsblatt-8'||id==='mirac-2')?'1.44.40':'1.44.18')));
+    await load(selected.data+'?v='+(id==='ecrin-2'?'1.44.44':(id==='atilla-1'?'1.44.42':((id==='uebungsblatt-8'||id==='mirac-2')?'1.44.40':'1.44.18'))));
     if(!window.CHECKLIST_PACK||
        window.CHECKLIST_PACK.id!==selected.pack||
        !Array.isArray(window.CHECKLIST_PACK.questions))
