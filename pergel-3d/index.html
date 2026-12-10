@@ -56,7 +56,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #3c88e7}
 <button id="clear">Çemberi sil</button>
 <button id="new" class="primary">Yeni soru</button>
 </div>
-<div id="version">v2.1 · Bitişik uzun metal iğne; bitişik ahşap kalem ve siyah grafit uç.</div>
+<div id="version">v2.2 · İnceltilmiş metal iğne, tek parça renk geçişli ahşap-grafit kalem.</div>
 <div id="helpOverlay"><div id="helpBox"><button id="helpClose">Tamam</button><h2 id="helpHeading">Nasıl oynanır?</h2><p id="helpText"></p></div></div>
 <div id="loadError">3B görüntü yüklenemedi. İnternet bağlantısını ve WebGL desteğini kontrol et.</div>
 </div>
@@ -94,24 +94,44 @@ function mesh(geometry,material){const m=new THREE.Mesh(geometry,material);m.cas
 const cylBase=new THREE.CylinderGeometry(1,1,1,16);
 function cylinder(radius,mat){const o=mesh(new THREE.CylinderGeometry(radius,radius,1,16),mat);scene.add(o);return o;}
 const legA=cylinder(.12,materials.silver),legB=cylinder(.12,materials.blue);
-// Uçlar bacaklara bitişik. Metal iğne uzun, hafif kütleşen bir konik profil;
-// kalem ahşap gövde + ahşap koni + siyah grafit koniden oluşur.
+// İnce metal iğne bacağın hemen altında, tek parça ve sürekli daralan bir profil.
 const pencil=cylinder(.112,materials.wood);
 const pencilFerrule=cylinder(.126,materials.gold);
 const metalTipProfile=[
- new THREE.Vector2(.116,-.5),
- new THREE.Vector2(.108,-.37),
- new THREE.Vector2(.093,-.17),
- new THREE.Vector2(.073,.07),
- new THREE.Vector2(.052,.27),
- new THREE.Vector2(.030,.41),
- new THREE.Vector2(.012,.49),
- new THREE.Vector2(.010,.5)
+ new THREE.Vector2(.068,-.5),
+ new THREE.Vector2(.064,-.38),
+ new THREE.Vector2(.051,-.12),
+ new THREE.Vector2(.033,.15),
+ new THREE.Vector2(.018,.36),
+ new THREE.Vector2(.006,.48),
+ new THREE.Vector2(.004,.5)
 ];
 const aCone=mesh(new THREE.LatheGeometry(metalTipProfile,32),materials.silver);
-const bCone=mesh(new THREE.ConeGeometry(.112,1,24),materials.wood);
-const pencilLeadCone=mesh(new THREE.ConeGeometry(.025,1,20),materials.graphite);
-scene.add(aCone,bCone,pencilLeadCone);
+
+// Ahşap ve siyah uç TEK geometridedir: aynı konik yüzeyin renk bölgeleri.
+// İki ayrı koni kullanmak yerine tek LatheGeometry'nin uç yüzleri boyanır.
+const pencilTipProfile=[
+ new THREE.Vector2(.112,-.5),  // ahşap gövdenin devamı
+ new THREE.Vector2(.112,-.22),
+ new THREE.Vector2(.087,0),
+ new THREE.Vector2(.055,.20),
+ new THREE.Vector2(.028,.35), // siyah renk burada başlar
+ new THREE.Vector2(.014,.425),
+ new THREE.Vector2(0,.5)
+];
+const pencilTipGeometry=new THREE.LatheGeometry(pencilTipProfile,32).toNonIndexed();
+const tipPositions=pencilTipGeometry.getAttribute('position');
+const tipColors=new Float32Array(tipPositions.count*3);
+const woodColor=new THREE.Color(0xc38f48),graphiteColor=new THREE.Color(0x20232b);
+for(let i=0;i<tipPositions.count;i+=3){
+ const midY=(tipPositions.getY(i)+tipPositions.getY(i+1)+tipPositions.getY(i+2))/3;
+ const color=midY>=.35-1e-5?graphiteColor:woodColor;
+ for(let j=0;j<3;j++){const k=(i+j)*3;tipColors[k]=color.r;tipColors[k+1]=color.g;tipColors[k+2]=color.b;}
+}
+pencilTipGeometry.setAttribute('color',new THREE.BufferAttribute(tipColors,3));
+const pencilTipMaterial=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.03,roughness:.7,side:THREE.DoubleSide});
+const bCone=mesh(pencilTipGeometry,pencilTipMaterial);
+scene.add(aCone,bCone);
 const oJoint=mesh(new THREE.SphereGeometry(.28,24,16),materials.dark);
 const oBolt=mesh(new THREE.SphereGeometry(.16,20,12),materials.gold);
 scene.add(oJoint,oBolt);
@@ -164,10 +184,8 @@ const woodBottom=b.clone().lerp(o,.095);
 alignPart(pencil,woodTop,woodBottom);
 // Bilezik gövdenin üzerinde kalır; araya boşluk eklemez.
 alignPart(pencilFerrule,woodTop.clone().lerp(woodBottom,.08),woodTop.clone().lerp(woodBottom,.24));
-// Koni uçlar, birbirinin başlangıcına bitişir.
-const graphiteBase=b.clone().lerp(o,.018);
-pointCone(bCone,woodBottom.clone().lerp(woodTop,.012),graphiteBase);
-pointCone(pencilLeadCone,graphiteBase.clone().lerp(woodBottom,.03),b);
+// Ahşap ile siyah uçta ek parça, kopukluk veya üst üste binme yoktur.
+pointCone(bCone,woodBottom.clone().lerp(woodTop,.012),b);
 oJoint.position.copy(o);oBolt.position.copy(o).add(V(0,-.045,.21));
 redDot.position.copy(target);redDot.position.z=.11;applyRuler();}
 function clearDraw(){for(const line of strokePaths){scene.remove(line);line.geometry.dispose();line.material.dispose()}strokePaths=[];activeStroke=null;drawCoverage.fill(0);drawCount=0;success=false;}
