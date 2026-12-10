@@ -55,7 +55,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #3c88e7}
 <button id="clear">Çemberi sil</button>
 <button id="new" class="primary">Yeni soru</button>
 </div>
-<div id="version">v1.2 · B ile çizim, sayılı mezura; sol orbit, sağ truck, tekerlek zoom.</div>
+<div id="version">v1.3 · Pergel merkezli sabit yükseklik/eğim orbit; sağ truck ve tekerlek zoom.</div>
 <div id="helpOverlay"><div id="helpBox"><button id="helpClose">Tamam</button><h2 id="helpHeading">Nasıl oynanır?</h2><p id="helpText"></p></div></div>
 <div id="loadError">3B görüntü yüklenemedi. İnternet bağlantısını ve WebGL desteğini kontrol et.</div>
 </div>
@@ -167,7 +167,15 @@ if(e.button!==0)return;
 if(phase==='place'&&near(p,a,47)){const v=ground(e);gesture={type:'place',last:v};return;}
 if(phase==='radius'&&near(p,b,48)){gesture={type:'radius'};$('measurement').classList.add('show');return;}
 if((phase==='ready'||phase==='draw')&&near(p,b,54)){const v=ground(e);gesture={type:'rotate',last:v?Math.atan2(v.y-center.y,v.x-center.x):null};phase='draw';showText();startStroke();return;}
-// Sol tuşla boş alanda sürükleme her aşamada kamerayı döndürür.
+// Pergelin sivri ucu (center), Z düşey eksenli orbitin sabit merkezidir.
+// Sol tık anındaki kamera konumundan gerçek yarıçap ve yükseklik hesaplanır:
+// sadece azimuth değişecek; eğim, yüksekliği ve merkeze uzaklık sabit kalacak.
+const pivot=center.clone();
+const offset=camera.position.clone().sub(pivot);
+camDistance=offset.length();
+azimuth=Math.atan2(offset.x,-offset.y);
+elevation=Math.atan2(offset.z,Math.hypot(offset.x,offset.y));
+viewTarget.copy(pivot);
 gesture={type:'orbit',last:p};
 }
 function onMove(e){if(!gesture||e.pointerId!==pointerId)return;e.preventDefault();const p=mouse(e);
@@ -182,7 +190,7 @@ function onUp(e){if(e.pointerId===pointerId){gesture=null;activeStroke=null;poin
 host.addEventListener('pointerdown',onDown);host.addEventListener('pointermove',onMove);host.addEventListener('pointerup',onUp);host.addEventListener('pointercancel',onUp);
 host.addEventListener('contextmenu',e=>e.preventDefault());
 host.addEventListener('wheel',e=>{e.preventDefault();camDistance=clamp(camDistance*Math.exp(e.deltaY*.001),8,42);positionCamera();},{passive:false});
-function fitAll(){camDistance=24;azimuth=.25;elevation=.92;viewTarget.set(target.x,target.y,.25);positionCamera();}
+function fitAll(){camDistance=24;azimuth=.25;elevation=.92;viewTarget.copy(center);positionCamera();}
 $('fit').onclick=fitAll;$('new').onclick=reset;
 $('clear').onclick=()=>{clearDraw();if(phase==='done'||phase==='draw'){phase='ready';rulerFadeStart=performance.now()-850;}showText();};
 $('language').onchange=e=>{language=e.target.value;showText()};$('help').onclick=()=>{$('helpOverlay').style.display='flex'};$('helpClose').onclick=()=>{$('helpOverlay').style.display='none'};$('helpOverlay').addEventListener('pointerdown',e=>{if(e.target===$('helpOverlay'))$('helpOverlay').style.display='none'});
