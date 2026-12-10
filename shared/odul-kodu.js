@@ -1,4 +1,4 @@
-/* Ortak Ödül Kodu v1.1 — Satranç Igor kutlamasından ayrıştırıldı.
+/* Ortak Ödül Kodu v1.2 — Satranç Igor kutlamasından ayrıştırıldı.
    Kullanım: OdulKodu.kutla();   OdulKodu.temizle();
    Havai fişek, konfeti görünümlü parçacıklar, rastgele kılıklı 3B tavşan.
    Üç boyutlu tavşan yüklenemezse satrançtaki SVG tavşan kullanılır.
@@ -162,29 +162,83 @@ function prepareRewardControls(){
  box.id="odul-tercih-kutulari";
  box.setAttribute("role","group");
  box.setAttribute("aria-label","Ödül tercihleri");
- box.style.cssText="position:fixed;z-index:10039;right:14px;bottom:14px;background:#fffef4;border:1px solid #d6ba68;border-radius:12px;padding:9px 13px;box-shadow:0 6px 24px #2223;display:flex;align-items:center;gap:14px;font:600 14px system-ui,Arial,sans-serif;color:#29364a";
+ // No yellow container: two plain inline options.
+ box.style.cssText="display:none;align-items:center;gap:12px;padding:4px 6px;font:600 14px system-ui,Arial,sans-serif;color:#29364a;box-sizing:border-box;white-space:nowrap";
  for(const [key,name] of [["sound","Ses"],["rabbit","Tavşan"]]){
-   const label=document.createElement("label");
-   label.style.cssText="display:flex;gap:6px;align-items:center;cursor:pointer;white-space:nowrap";
-   const input=document.createElement("input");input.type="checkbox";input.checked=rewardPreferences[key];
-   input.dataset.rewardOption=key;
-   input.style.cssText="width:17px;height:17px;accent-color:#2874c6";
-   input.addEventListener("change",()=>{
-     rewardPreferences[key]=input.checked;
-     try{localStorage.setItem(preferenceKey,JSON.stringify(rewardPreferences))}catch(e){}
-     if(key==="sound"&&!input.checked){victorySound?.pause();}
-     if(key==="rabbit"&&!input.checked){igorRabbitCleanup?.();window.Reward3DRabbit?.stop();}
-   });
-   label.append(input,document.createTextNode(name));box.appendChild(label);
+  const label=document.createElement("label");
+  label.style.cssText="display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap";
+  const input=document.createElement("input");
+  input.type="checkbox";
+  input.checked=!!rewardPreferences[key];
+  input.dataset.rewardOption=key;
+  input.style.cssText="width:17px;height:17px;margin:0;accent-color:#2874c6;cursor:pointer";
+  input.addEventListener("change",()=>{
+   rewardPreferences[key]=input.checked;
+   try{localStorage.setItem(preferenceKey,JSON.stringify(rewardPreferences))}catch(e){}
+   if(key==="sound"&&!input.checked)victorySound?.pause();
+   if(key==="rabbit"&&!input.checked){igorRabbitCleanup?.();window.Reward3DRabbit?.stop();}
+  });
+  label.append(input,document.createTextNode(name));
+  box.appendChild(label);
  }
- document.body.appendChild(box);rewardControls=box;return box;
+ // Place options IN an existing button toolbar so they never cover the buttons.
+ const toolbar=document.querySelector(".bottom");
+ if(toolbar){
+  box.style.position="static";
+  box.style.flex="0 0 auto";
+  box.style.background="transparent";
+  box.style.border="0";
+  box.style.boxShadow="none";
+  toolbar.insertBefore(box,toolbar.firstChild);
+ }else{
+  // Other activities: separate lightweight control positioned in free viewport space.
+  box.style.position="fixed";
+  box.style.zIndex="10039";
+  box.style.background="white";
+  box.style.border="0";
+  box.style.borderRadius="8px";
+  box.style.boxShadow="0 2px 8px #0002";
+  document.body.appendChild(box);
+ }
+ rewardControls=box;
+ return box;
+}
+function placeRewardControls(){
+ const box=rewardControls;
+ if(!box||box.style.position!=="fixed")return;
+ // Prefer top-right; never cover an existing button, select, or visible toolbar.
+ const margin=12,rect=box.getBoundingClientRect(),width=rect.width,height=rect.height;
+ const maxX=Math.max(margin,innerWidth-width-margin);
+ const maxY=Math.max(margin,innerHeight-height-margin);
+ const xs=[maxX,margin,Math.max(margin,(innerWidth-width)/2)];
+ const ys=[margin,Math.max(margin,innerHeight-height-margin),Math.max(margin,(innerHeight-height)/2)];
+ const obstacles=[...document.querySelectorAll("button,select,.top,.bottom,#targetR,#cameraDebug")]
+  .filter(el=>el!==box&&!box.contains(el))
+  .map(el=>el.getBoundingClientRect())
+  .filter(r=>r.width>0&&r.height>0);
+ let best={x:xs[0],y:ys[0],score:Infinity};
+ for(const y of ys)for(const x of xs){
+  const overlap=obstacles.reduce((sum,r)=>{
+   const w=Math.max(0,Math.min(x+width,r.right)-Math.max(x,r.left));
+   const h=Math.max(0,Math.min(y+height,r.bottom)-Math.max(y,r.top));
+   return sum+w*h;
+  },0);
+  const score=overlap+(x===maxX?0:1)+(y===margin?0:1);
+  if(score<best.score)best={x,y,score};
+ }
+ box.style.left=best.x+"px";
+ box.style.top=best.y+"px";
+ box.style.right="auto";
+ box.style.bottom="auto";
 }
 function showRewardControls(){
  const box=prepareRewardControls();
  box.style.display="flex";
+ placeRewardControls();
  clearTimeout(hidePreferencesTimer);
  hidePreferencesTimer=setTimeout(()=>{if(box.isConnected)box.style.display="none"},10000);
 }
+window.addEventListener("resize",()=>{if(rewardControls?.style.display==="flex")placeRewardControls()});
 const rewardScriptUrl=document.currentScript?.src||document.baseURI;
 let victorySound=null;
 function playSound(){
@@ -207,5 +261,5 @@ function kutla(options={}){
 function temizle(){
  igorFireworksCleanup?.();igorRabbitCleanup?.();window.Reward3DRabbit?.stop();
 }
-window.OdulKodu=Object.freeze({kutla,temizle,version:"1.1"});
+window.OdulKodu=Object.freeze({kutla,temizle,version:"1.2"});
 })();
