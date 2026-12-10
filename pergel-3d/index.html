@@ -56,7 +56,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #3c88e7}
 <button id="clear">Çemberi sil</button>
 <button id="new" class="primary">Yeni soru</button>
 </div>
-<div id="version">v2.2.1 · Kalemin siyah grafit uç bölümü biraz uzatıldı.</div>
+<div id="version">v2.2.2 · Tek konik formda keskin ahşap-siyah renk geçişi.</div>
 <div id="helpOverlay"><div id="helpBox"><button id="helpClose">Tamam</button><h2 id="helpHeading">Nasıl oynanır?</h2><p id="helpText"></p></div></div>
 <div id="loadError">3B görüntü yüklenemedi. İnternet bağlantısını ve WebGL desteğini kontrol et.</div>
 </div>
@@ -110,27 +110,27 @@ const aCone=mesh(new THREE.LatheGeometry(metalTipProfile,32),materials.silver);
 
 // Ahşap ve siyah uç TEK geometridedir: aynı konik yüzeyin renk bölgeleri.
 // İki ayrı koni kullanmak yerine tek LatheGeometry'nin uç yüzleri boyanır.
-const pencilTipProfile=[
- new THREE.Vector2(.112,-.5),  // ahşap gövdenin devamı
+// Ahşap ve grafit tek kesintisiz koni formu üzerinde birleşir.
+// İki renk, aynı koninin ortak kenarına sahip geometrileridir: geçiş KESKİNDİR.
+const pencilTipSplit=.27;
+const pencilTipSplitRadius=.055+(.028-.055)*((pencilTipSplit-.20)/(.35-.20));
+const woodTipProfile=[
+ new THREE.Vector2(.112,-.5),
  new THREE.Vector2(.112,-.22),
  new THREE.Vector2(.087,0),
  new THREE.Vector2(.055,.20),
- new THREE.Vector2(.028,.35), // siyah renk burada başlar
+ new THREE.Vector2(pencilTipSplitRadius,pencilTipSplit)
+];
+const graphiteTipProfile=[
+ new THREE.Vector2(pencilTipSplitRadius,pencilTipSplit),
+ new THREE.Vector2(.028,.35),
  new THREE.Vector2(.014,.425),
  new THREE.Vector2(0,.5)
 ];
-const pencilTipGeometry=new THREE.LatheGeometry(pencilTipProfile,32).toNonIndexed();
-const tipPositions=pencilTipGeometry.getAttribute('position');
-const tipColors=new Float32Array(tipPositions.count*3);
-const woodColor=new THREE.Color(0xc38f48),graphiteColor=new THREE.Color(0x20232b);
-for(let i=0;i<tipPositions.count;i+=3){
- const midY=(tipPositions.getY(i)+tipPositions.getY(i+1)+tipPositions.getY(i+2))/3;
- const color=midY>=.27-1e-5?graphiteColor:woodColor;
- for(let j=0;j<3;j++){const k=(i+j)*3;tipColors[k]=color.r;tipColors[k+1]=color.g;tipColors[k+2]=color.b;}
-}
-pencilTipGeometry.setAttribute('color',new THREE.BufferAttribute(tipColors,3));
-const pencilTipMaterial=new THREE.MeshStandardMaterial({vertexColors:true,metalness:.03,roughness:.7,side:THREE.DoubleSide});
-const bCone=mesh(pencilTipGeometry,pencilTipMaterial);
+const bCone=new THREE.Group();
+const bConeWood=mesh(new THREE.LatheGeometry(woodTipProfile,32),materials.wood);
+const bConeGraphite=mesh(new THREE.LatheGeometry(graphiteTipProfile,32),materials.graphite);
+bCone.add(bConeWood,bConeGraphite);
 scene.add(aCone,bCone);
 const oJoint=mesh(new THREE.SphereGeometry(.28,24,16),materials.dark);
 const oBolt=mesh(new THREE.SphereGeometry(.16,20,12),materials.gold);
