@@ -1,4 +1,4 @@
-/* Ortak Ödül Kodu v1.0 — Satranç Igor kutlamasından ayrıştırıldı.
+/* Ortak Ödül Kodu v1.1 — Satranç Igor kutlamasından ayrıştırıldı.
    Kullanım: OdulKodu.kutla();   OdulKodu.temizle();
    Havai fişek, konfeti görünümlü parçacıklar, rastgele kılıklı 3B tavşan.
    Üç boyutlu tavşan yüklenemezse satrançtaki SVG tavşan kullanılır.
@@ -150,6 +150,41 @@ function igorDanceRabbitSvg(){
     timers.push(setTimeout(cleanup,2830));
   }
   
+// Bütün OdulKodu kullanan sayfalarda ortak tercih kutuları.
+// Kutular ödül verildiğinde görünür, değerleri diğer sayfalarda da korunur.
+const preferenceKey="projeler.odul.tercihler.v1";
+let rewardPreferences={sound:true,rabbit:true};
+try{rewardPreferences={...rewardPreferences,...JSON.parse(localStorage.getItem(preferenceKey)||"{}")}}catch(e){}
+let rewardControls=null,hidePreferencesTimer=null;
+function prepareRewardControls(){
+ if(rewardControls?.isConnected)return rewardControls;
+ const box=document.createElement("div");
+ box.id="odul-tercih-kutulari";
+ box.setAttribute("role","group");
+ box.setAttribute("aria-label","Ödül tercihleri");
+ box.style.cssText="position:fixed;z-index:10039;right:14px;bottom:14px;background:#fffef4;border:1px solid #d6ba68;border-radius:12px;padding:9px 13px;box-shadow:0 6px 24px #2223;display:flex;align-items:center;gap:14px;font:600 14px system-ui,Arial,sans-serif;color:#29364a";
+ for(const [key,name] of [["sound","Ses"],["rabbit","Tavşan"]]){
+   const label=document.createElement("label");
+   label.style.cssText="display:flex;gap:6px;align-items:center;cursor:pointer;white-space:nowrap";
+   const input=document.createElement("input");input.type="checkbox";input.checked=rewardPreferences[key];
+   input.dataset.rewardOption=key;
+   input.style.cssText="width:17px;height:17px;accent-color:#2874c6";
+   input.addEventListener("change",()=>{
+     rewardPreferences[key]=input.checked;
+     try{localStorage.setItem(preferenceKey,JSON.stringify(rewardPreferences))}catch(e){}
+     if(key==="sound"&&!input.checked){victorySound?.pause();}
+     if(key==="rabbit"&&!input.checked){igorRabbitCleanup?.();window.Reward3DRabbit?.stop();}
+   });
+   label.append(input,document.createTextNode(name));box.appendChild(label);
+ }
+ document.body.appendChild(box);rewardControls=box;return box;
+}
+function showRewardControls(){
+ const box=prepareRewardControls();
+ box.style.display="flex";
+ clearTimeout(hidePreferencesTimer);
+ hidePreferencesTimer=setTimeout(()=>{if(box.isConnected)box.style.display="none"},10000);
+}
 const rewardScriptUrl=document.currentScript?.src||document.baseURI;
 let victorySound=null;
 function playSound(){
@@ -161,9 +196,10 @@ function playSound(){
 function kutla(options={}){
  const now=performance.now();if(now-lastCelebration<650)return;
  lastCelebration=now;
- if(options.sound!==false)playSound();
+ showRewardControls();
+ if(options.sound!==false&&rewardPreferences.sound)playSound();
  igorFireworks();
- if(options.rabbit!==false){
+ if(options.rabbit!==false&&rewardPreferences.rabbit){
   if(window.Reward3DRabbit){window.Reward3DRabbit.dance(()=>{igorDanceRabbitSvg();return igorRabbitCleanup;});}
   else igorDanceRabbitSvg();
  }
@@ -171,5 +207,5 @@ function kutla(options={}){
 function temizle(){
  igorFireworksCleanup?.();igorRabbitCleanup?.();window.Reward3DRabbit?.stop();
 }
-window.OdulKodu=Object.freeze({kutla,temizle,version:"1.0"});
+window.OdulKodu=Object.freeze({kutla,temizle,version:"1.1"});
 })();
