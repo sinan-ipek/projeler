@@ -56,7 +56,7 @@ button:focus-visible,select:focus-visible{outline:3px solid #3c88e7}
 <button id="clear">Çemberi sil</button>
 <button id="new" class="primary">Yeni soru</button>
 </div>
-<div id="version">v2.0 · Sol sürüklemede yatay orbit + düşey kamera açısı; truck/zoom korunur.</div>
+<div id="version">v2.1 · Bitişik uzun metal iğne; bitişik ahşap kalem ve siyah grafit uç.</div>
 <div id="helpOverlay"><div id="helpBox"><button id="helpClose">Tamam</button><h2 id="helpHeading">Nasıl oynanır?</h2><p id="helpText"></p></div></div>
 <div id="loadError">3B görüntü yüklenemedi. İnternet bağlantısını ve WebGL desteğini kontrol et.</div>
 </div>
@@ -94,14 +94,24 @@ function mesh(geometry,material){const m=new THREE.Mesh(geometry,material);m.cas
 const cylBase=new THREE.CylinderGeometry(1,1,1,16);
 function cylinder(radius,mat){const o=mesh(new THREE.CylinderGeometry(radius,radius,1,16),mat);scene.add(o);return o;}
 const legA=cylinder(.12,materials.silver),legB=cylinder(.12,materials.blue);
-// Metal iğne kısa ve ince; kalem ise gövdesi, ahşap konisi ve grafit ucuyla görünür.
-const aNeedle=cylinder(.044,materials.silver);
-const pencil=cylinder(.115,materials.wood);
-const pencilCore=cylinder(.027,materials.graphite);
-const pencilFerrule=cylinder(.129,materials.gold);
-const aCone=mesh(new THREE.ConeGeometry(.075,.22,20),materials.silver);
-const bCone=mesh(new THREE.ConeGeometry(.112,.35,20),materials.wood);
-scene.add(aCone,bCone);
+// Uçlar bacaklara bitişik. Metal iğne uzun, hafif kütleşen bir konik profil;
+// kalem ahşap gövde + ahşap koni + siyah grafit koniden oluşur.
+const pencil=cylinder(.112,materials.wood);
+const pencilFerrule=cylinder(.126,materials.gold);
+const metalTipProfile=[
+ new THREE.Vector2(.116,-.5),
+ new THREE.Vector2(.108,-.37),
+ new THREE.Vector2(.093,-.17),
+ new THREE.Vector2(.073,.07),
+ new THREE.Vector2(.052,.27),
+ new THREE.Vector2(.030,.41),
+ new THREE.Vector2(.012,.49),
+ new THREE.Vector2(.010,.5)
+];
+const aCone=mesh(new THREE.LatheGeometry(metalTipProfile,32),materials.silver);
+const bCone=mesh(new THREE.ConeGeometry(.112,1,24),materials.wood);
+const pencilLeadCone=mesh(new THREE.ConeGeometry(.025,1,20),materials.graphite);
+scene.add(aCone,bCone,pencilLeadCone);
 const oJoint=mesh(new THREE.SphereGeometry(.28,24,16),materials.dark);
 const oBolt=mesh(new THREE.SphereGeometry(.16,20,12),materials.gold);
 scene.add(oJoint,oBolt);
@@ -140,18 +150,24 @@ function showText(){const z=t();$('heading').textContent=z.heading;$('subtitle')
 function B(){return V(center.x+r*Math.cos(theta),center.y+r*Math.sin(theta),.045)}
 function O(){const b=B(),dz=Math.sqrt(Math.max(.1,MAX_LEG*MAX_LEG-r*r*.25));return V((center.x+b.x)*.5,(center.y+b.y)*.5,dz)}
 function alignPart(obj,p,q){const d=q.clone().sub(p);obj.position.copy(p).add(q).multiplyScalar(.5);obj.quaternion.setFromUnitVectors(V(0,1,0),d.clone().normalize());obj.scale.y=d.length();}
-function pointCone(o,base,tip){const delta=tip.clone().sub(base);o.position.copy(base).add(tip).multiplyScalar(.5);o.quaternion.setFromUnitVectors(V(0,1,0),delta.clone().normalize());o.scale.set(1,delta.length()/.36,1);}
+function pointCone(o,base,tip){const delta=tip.clone().sub(base);o.position.copy(base).add(tip).multiplyScalar(.5);o.quaternion.setFromUnitVectors(V(0,1,0),delta.clone().normalize());o.scale.set(1,delta.length(),1);}
 function applyRuler(){const b=B();radiusCue.visible=phase==='radius'||phase==='ready'||phase==='draw';if(!radiusCue.visible)return;const alpha=1;rulerBody.material.opacity=alpha*.85;
 const a=center,dx=b.x-a.x,dy=b.y-a.y;radiusCue.position.set(a.x,a.y,.082);radiusCue.rotation.z=theta;
 rulerBody.position.set(r/2,.27,0);rulerBody.scale.x=r;for(let i=0;i<rulerMarks.length;i++){const l=rulerMarks[i];l.visible=i/10<=r+.001;l.position.set(i/10,.16,.04);l.material.opacity=alpha;}for(let i=0;i<rulerNumbers.length;i++){const n=rulerNumbers[i];n.visible=i<=r+.001;n.material.opacity=alpha;}}
 function updateMeshes(){const a=center,b=B(),o=O(),shoulderA=a.clone().lerp(o,.13),shoulderB=b.clone().lerp(o,.15);
 alignPart(legA,shoulderA,o);alignPart(legB,shoulderB,o);
-alignPart(aNeedle,a.clone().lerp(o,.02),a.clone().lerp(o,.085));
-alignPart(pencil,b.clone().lerp(o,.065),b.clone().lerp(o,.23));
-alignPart(pencilCore,b.clone().lerp(o,.002),b.clone().lerp(o,.035));
-alignPart(pencilFerrule,b.clone().lerp(o,.18),b.clone().lerp(o,.205));
-pointCone(aCone,a.clone().lerp(o,.032),a);
-pointCone(bCone,b.clone().lerp(o,.048),b);
+// İğnenin tabanı bacağın başlangıcına tam oturur; çok küçük örtüşme boşluğu önler.
+pointCone(aCone,shoulderA.clone().lerp(o,.012),a);
+// Kalemin ahşap kısmı mavi bacakla doğrudan birleşir.
+const woodTop=shoulderB.clone().lerp(o,.012);
+const woodBottom=b.clone().lerp(o,.095);
+alignPart(pencil,woodTop,woodBottom);
+// Bilezik gövdenin üzerinde kalır; araya boşluk eklemez.
+alignPart(pencilFerrule,woodTop.clone().lerp(woodBottom,.08),woodTop.clone().lerp(woodBottom,.24));
+// Koni uçlar, birbirinin başlangıcına bitişir.
+const graphiteBase=b.clone().lerp(o,.018);
+pointCone(bCone,woodBottom.clone().lerp(woodTop,.012),graphiteBase);
+pointCone(pencilLeadCone,graphiteBase.clone().lerp(woodBottom,.03),b);
 oJoint.position.copy(o);oBolt.position.copy(o).add(V(0,-.045,.21));
 redDot.position.copy(target);redDot.position.z=.11;applyRuler();}
 function clearDraw(){for(const line of strokePaths){scene.remove(line);line.geometry.dispose();line.material.dispose()}strokePaths=[];activeStroke=null;drawCoverage.fill(0);drawCount=0;success=false;}
