@@ -338,6 +338,8 @@
   #modePanel{max-width:none}
   #compassOverlay{position:fixed;inset:0;display:none;background:#f5f8fc;z-index:200;}
   #compassFrame{position:absolute;inset:0;border:0;width:100%;height:100%;}
+  #compass3DToggle{position:absolute;top:calc(58px + env(safe-area-inset-top));right:12px;z-index:202;background:#fff2be;border:2px solid #d6a943;border-radius:12px;box-shadow:0 4px 14px #0002;font:750 13px system-ui;color:#6b4904;padding:7px 12px;cursor:pointer;}
+  @media(max-width:680px){#compass3DToggle{top:calc(53px + env(safe-area-inset-top));}}
   #compassExit{position:absolute;top:calc(58px + env(safe-area-inset-top));left:12px;z-index:201;background:#fff;border:2px solid #3471bd;border-radius:12px;box-shadow:0 4px 14px #0002;font:700 12px system-ui;color:#164985;padding:6px 10px;cursor:pointer;}
   @media(max-width:900px){#modePanel #compassBtn{grid-column:span 2;min-height:36px}}
   @media(max-width:680px){#compassExit{top:calc(53px + env(safe-area-inset-top));}}
@@ -446,7 +448,7 @@
 </div>
 
 <div id="bottomActions"><button id="fitBtn" class="actionBtn" type="button">Tümünü göster</button><button id="resetBtn" class="actionBtn">Yeni soru</button></div>
-<div id="version">v3.7 — Üst menüde Pergel adı düzeltildi.</div>
+<div id="version">v3.8 — Pergel için 2D/3D Three.js görünüm geçişi eklendi.</div>
 <div id="audioHint">Ses için sayfaya bir kez tıkla.</div>
 
 <div id="helpOverlay">
@@ -673,7 +675,7 @@ displayText(); requestAnimationFrame(tick);
 &lt;/script&gt;
 &lt;script src=&quot;/projeler/analytics.js?v=20261114-auto&quot;&gt;&lt;/script&gt;
 &lt;/body&gt;
-&lt;/html&gt;"></iframe><button type="button" id="compassExit">← Dik ve paralel çizme</button></div>
+&lt;/html&gt;"></iframe><button id="compass3DToggle" type="button" aria-label="Üç boyutlu pergel görünümünü aç">3D görünüm</button><button type="button" id="compassExit">← Dik ve paralel çizme</button></div>
 <script>
 (() => {
   "use strict";
@@ -2261,10 +2263,34 @@ displayText(); requestAnimationFrame(tick);
   const compassFrame=document.getElementById('compassFrame');
   const compassExit=document.getElementById('compassExit');
   const compassButton=document.getElementById('compassBtn');
+  const compass3DToggle=document.getElementById('compass3DToggle');
+  const savedCompass2D=compassFrame.getAttribute('srcdoc');
+  let compassIs3D=false;
   function syncCompassLanguage(){try{const select=compassFrame.contentDocument.getElementById('language');if(select){select.value=lang;select.dispatchEvent(new Event('change'));}}catch(e){}}
+  function switchCompassView(use3D){
+    compassIs3D=use3D;
+    if(use3D){
+      compassFrame.removeAttribute('srcdoc');
+      compassFrame.src='../pergel-3d/index.html';
+    }else{
+      compassFrame.removeAttribute('src');
+      compassFrame.setAttribute('srcdoc',savedCompass2D);
+    }
+    const label=use3D?(lang==='de'?'2D-Ansicht':lang==='en'?'2D view':'2D görünüm'):(lang==='de'?'3D-Ansicht':lang==='en'?'3D view':'3D görünüm');
+    compass3DToggle.textContent=label;
+  }
+  compass3DToggle.onclick=()=>switchCompassView(!compassIs3D);
   compassFrame.addEventListener('load',syncCompassLanguage);
-  compassButton.onclick=()=>{compassOverlay.style.display='block';compassButton.classList.add('active');syncCompassLanguage();};
-  compassExit.onclick=()=>{compassOverlay.style.display='none';compassButton.classList.remove('active');};
+  compassButton.onclick=()=>{
+    compassOverlay.style.display='block';
+    compassButton.classList.add('active');
+    syncCompassLanguage();
+  };
+  compassExit.onclick=()=>{
+    compassOverlay.style.display='none';
+    compassButton.classList.remove('active');
+    if(compassIs3D)switchCompassView(false);
+  };
 
   resize();
   updateModeButtons();
