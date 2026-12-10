@@ -1,4 +1,4 @@
-/* Check Liste v1.44.40 — Tek ortak ders yükleyicisi.
+/* Check Liste v1.44.41 — Tek ortak ders yükleyicisi.
    Yalnızca ders veri kaynağı değişir: aynı HTML, çizim motoru ve PDF oluşturucu. */
 (function(){
  'use strict';
@@ -17,6 +17,7 @@
   'lambacher-7':{data:'./sets/lambacher-schweizer-7/data.js',pack:'lambacher-schweizer-7-nrw',name:'7. sınıf'},
   'mirac-1':{data:'./sets/mirac-denklemler-2026/data.js',pack:'mirac-denklemler-2026',name:'Miraç 1'},
   'mirac-2':{data:'./sets/mirac-2/data.js',pack:'mirac-2-modellieren-gleichungen-2026',name:'Miraç 2'},
+  'atilla-1':{data:'./sets/atilla-1/data.js',pack:'atilla-1-quadratische-gleichungen-klasse-10-2026',name:'Atilla 1'},
   'tuana-2':{data:'./sets/tuana-2/data.js',pack:'tuana-2-vorabitur-2026',name:'Tuana 2'},
   'tuana-3':{data:'./sets/tuana-3/data.js',pack:'tuana-3-vorklausur-2026',name:'Tuana 3'},
   'liya-1':{data:'./sets/liya-1/data.js',pack:'liya-1-proportion-2026',name:'Liya 1'},
@@ -132,7 +133,7 @@
     if(!available)return;
     filterLambacherMenuPages(window.CHECKLIST_PACK);
    }else{
-    await load(selected.data+'?v='+((id==='uebungsblatt-8'||id==='mirac-2')?'1.44.40':'1.44.18'));
+    await load(selected.data+'?v='+(id==='atilla-1'?'1.44.41':((id==='uebungsblatt-8'||id==='mirac-2')?'1.44.40':'1.44.18')));
     if(!window.CHECKLIST_PACK||
        window.CHECKLIST_PACK.id!==selected.pack||
        !Array.isArray(window.CHECKLIST_PACK.questions))
