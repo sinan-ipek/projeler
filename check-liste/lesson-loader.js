@@ -1,4 +1,4 @@
-/* Check Liste v1.44.44 — Tek ortak ders yükleyicisi.
+/* Check Liste v1.44.45 — Tek ortak ders yükleyicisi.
    Yalnızca ders veri kaynağı değişir: aynı HTML, çizim motoru ve PDF oluşturucu. */
 (function(){
  'use strict';
@@ -26,6 +26,7 @@
   'ecrin-1':{data:'./sets/ecrin-1/data.js',pack:'ecrin-1-zuordnungen-2026',name:'Ecrin 1'},
   'ecrin-2':{data:'./sets/ecrin-2/data.js',pack:'ecrin-2-proportionale-zuordnungen-2026',name:'Ecrin 2'},
   'cinar-1':{data:'./sets/cinar-1/data.js',pack:'cinar-1-page30-2026',name:'Çınar 1'},
+  'cinar-2':{data:'./sets/cinar-2/data.js',pack:'cinar-2-ganze-zahlen-2026',name:'Çınar 2'},
   'miray-1':{data:'./sets/miray-1/data.js',pack:'miray-1-daten-2026',name:'Miray 1'},
   'miray-2':{data:'./sets/miray-2/data.js',pack:'miray-2-boxplots-2026',name:'Miray 2'},
   'uebungsblatt-5':{data:'./sets/uebungsblatt-5/data.js',pack:'tu-dortmund-mafi1-uebungsblatt-05-2026',name:'Übungsblatt 5'},
@@ -134,7 +135,7 @@
     if(!available)return;
     filterLambacherMenuPages(window.CHECKLIST_PACK);
    }else{
-    await load(selected.data+'?v='+(id==='ecrin-2'?'1.44.44':(id==='atilla-1'?'1.44.42':((id==='uebungsblatt-8'||id==='mirac-2')?'1.44.40':'1.44.18'))));
+    await load(selected.data+'?v='+(id==='cinar-2'?'1.44.45':id==='ecrin-2'?'1.44.44':(id==='atilla-1'?'1.44.42':((id==='uebungsblatt-8'||id==='mirac-2')?'1.44.40':'1.44.18'))));
     if(!window.CHECKLIST_PACK||
        window.CHECKLIST_PACK.id!==selected.pack||
        !Array.isArray(window.CHECKLIST_PACK.questions))
