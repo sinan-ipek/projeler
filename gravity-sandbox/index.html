@@ -58,6 +58,8 @@ button:hover{background:#f5f8fc}
 #helpPanel .helpTop{display:flex;justify-content:space-between;align-items:center;gap:12px}
 #closeHelp{min-height:32px;padding:3px 11px;font-size:20px;box-shadow:none}
 #homeBtn{display:flex;align-items:center;justify-content:center;width:44px;height:44px;flex:none;padding:5px;background:#fff;color:#222;border:1px solid #c8d2dd;border-radius:9px;box-shadow:0 3px 12px #8194a51c;text-decoration:none}#homeBtn:hover{background:#f5f8fc}#homeBtn svg{width:30px;height:30px;display:block}
+/* v1.1 — H: bütün arayüzü gizle/göster; 3D sahne etkilenmez. */
+body.ui-hidden > :not(#viewport):not(script){visibility:hidden!important}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.181.1/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.181.1/examples/jsm/"}}</script>
 </head>
@@ -126,7 +128,7 @@ button:hover{background:#f5f8fc}
   <p id="stepHelp"></p>
   <footer><span id="stepCount"></span><button id="cancel" data-tr="İptal (Esc)">İptal (Esc)</button></footer>
 </section>
-<div id="help">Çift tıkla: gezegen ekle · Duraklatıp gezegene tıkla: düzenle · Sol sürükle: kamera · Sağ sürükle: kaydır · Tekerlek: yakınlaştır · Boşluk: oynat/duraklat · Alt: büyüteç · Esc: iptal · Sağ tık / Delete: gezegeni sil</div>
+<div id="help">Çift tıkla: gezegen ekle · Duraklatıp gezegene tıkla: düzenle · Sol sürükle: kamera · Sağ sürükle: kaydır · Tekerlek: yakınlaştır · Boşluk: oynat/duraklat · Alt: büyüteç · Esc: iptal · H: menüleri gizle/göster · Sağ tık / Delete: gezegeni sil</div>
 <div id="magnifier" aria-hidden="true"><canvas id="magnifierCanvas" width="584" height="584"></canvas></div><div id="error"></div>
 <script>
 (function(){
@@ -138,6 +140,20 @@ button:hover{background:#f5f8fc}
  close.addEventListener('click',hide);
  overlay.addEventListener('click',e=>{if(e.target===overlay)hide()});
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&overlay.classList.contains('open')){e.preventDefault();e.stopImmediatePropagation();hide()}},true);
+})();
+</script>
+<script>
+/* H = Hide/Show UI. Capture phase keeps the shortcut available when panels are open. */
+(function(){
+  document.addEventListener('keydown',function(event){
+    if(event.code!=='KeyH' && String(event.key).toLowerCase()!=='h')return;
+    if(event.repeat||event.ctrlKey||event.metaKey||event.altKey)return;
+    const target=event.target;
+    if(target && (target.isContentEditable || target.closest?.('input,textarea,select,[contenteditable="true"]')))return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    document.body.classList.toggle('ui-hidden');
+  },true);
 })();
 </script>
 <script type="module">
