@@ -33,12 +33,23 @@ const pixdist=(p,q)=>dist(S(p),S(q));
 const axisSequence=()=>kind==='gh'?['g','h']:[kind];
 const stageshape=()=>{let p=original;const all=[...p];for(const k of axisSequence()){p=p.map(x=>reflect(x,axes[k]));all.push(...p);}return all;};
 function fit(){
- const pts=stageshape();let minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x)),minY=Math.min(...pts.map(p=>p.y)),maxY=Math.max(...pts.map(p=>p.y));
- minX-=2.2;maxX+=2.2;minY-=2.2;maxY+=2.2;
- let top=Math.min(H-170,Math.max(170,topLimit+35)),bottom=Math.max(top+100,H-bottomLimit-15);
- const availableW=Math.max(150,W-55),availableH=Math.max(130,bottom-top);
- scale=clamp(Math.min(availableW/Math.max(2,maxX-minX),availableH/Math.max(2,maxY-minY)),11,60);
- origin=V(W/2-(minX+maxX)*scale/2,(top+bottom)/2-(minY+maxY)*scale/2);
+ // Görünür bütün aşamaları hesaba kat; en üstteki kontrol ve açıklama panellerini dışarıda bırak.
+ const pts=stageshape();
+ if(!pts.length)return;
+ let minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x));
+ let minY=Math.min(...pts.map(p=>p.y)),maxY=Math.max(...pts.map(p=>p.y));
+ // Şekil ile ekran sınırları arasında yeterli boşluk.
+ const xPad=2.3,yPad=2.3;
+ minX-=xPad;maxX+=xPad;minY-=yPad;maxY+=yPad;
+ const guideRect=$('guide').getBoundingClientRect();
+ const panelRect=$('displayOptions').getBoundingClientRect();
+ const controlsRect=$('controls').getBoundingClientRect();
+ const top=Math.max(110,Math.min(H-185,Math.max(guideRect.bottom,panelRect.bottom,controlsRect.bottom)+22));
+ const bottom=Math.max(top+120,H-(W<720?175:125));
+ const left=W<720?24:35,right=W-(W<720?24:35);
+ const usableW=Math.max(130,right-left),usableH=Math.max(120,bottom-top);
+ scale=clamp(Math.min(usableW/Math.max(1,maxX-minX),usableH/Math.max(1,maxY-minY)),9,58);
+ origin=V((left+right)/2-(minX+maxX)*scale/2,(top+bottom)/2-(minY+maxY)*scale/2);
 }
 function resize(){
  const oldW=W,oldH=H;W=canvas.clientWidth;H=canvas.clientHeight;
@@ -47,7 +58,7 @@ function resize(){
  const guide=$('guide').getBoundingClientRect();
  topLimit=Math.max(controls.bottom,guide.bottom)+8;
  bottomLimit=W<720?166:130;
- if(!oldW||oldW===800){fit();}else{origin=add(origin,V((W-oldW)/2,(H-oldH)/2));}
+ if(!oldW||oldW===800){fit();}else{fit();}
 }
 function selectTask(){
  const allowed=active.l?['l']:active.g&&active.h?['g','h','gh']:active.g?['g']:['h'];
@@ -228,7 +239,7 @@ function drawRuler(){
  ctx.beginPath();ctx.moveTo(-side,0);ctx.lineTo(side,0);ctx.lineTo(0,-height);ctx.closePath();ctx.fill();ctx.stroke();
  ctx.shadowColor='transparent';ctx.shadowBlur=0;ctx.shadowOffsetY=0;
  // 45-45-90: hypotenuse = 12 units; two legs equal, right angle at apex.
- ctx.fillStyle='#fff9dd';ctx.strokeStyle='#47719a';ctx.lineWidth=1.5;
+ ctx.fillStyle='rgba(255,249,221,.12)';ctx.strokeStyle='#47719a';ctx.lineWidth=1.5;
  const cut=1.4*scale;ctx.beginPath();ctx.moveTo(-cut,0);ctx.lineTo(cut,0);ctx.lineTo(0,-cut);ctx.closePath();ctx.fill();ctx.stroke();
  // Correct parallel lines: each horizontal line is parallel to the measuring edge.
  for(let v=1;v<HALF-.5;v+=.5){
@@ -289,9 +300,11 @@ function frame(now){
  if(toastUntil&&now>toastUntil){toastUntil=0;$('toast').className='';}
  drawGrid();
  for(const k of ['g','h','l'])if(active[k])drawAxis(k,k==='h'?'#af529f':'#257cbd');
+ // Gönye arkada kalır: ne kadar hareket ettirilirse ettirilsin öğrenci şekli görür.
+ drawRuler();
  polyline(original,'#243850',false,'');
  if(ghost)polyline(ghost,'#9b69b6',true,'′',2);
- drawCompleted();guides();drawRuler();
+ drawCompleted();guides();
  requestAnimationFrame(frame);
 }
 function pointer(e){const rect=canvas.getBoundingClientRect();return V(e.clientX-rect.left,e.clientY-rect.top);}
