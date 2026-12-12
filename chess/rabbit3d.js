@@ -1,4 +1,4 @@
-/* Igor 3D Rabbit v3.11.9 — randomized location, wardrobe and hand props.
+/* Igor 3D Rabbit v3.12.0 — randomized location, wardrobe and hand props.
    Shared Chess3D loader starts only when a feature requests 3D.
    3D work runs only during success; SVG remains the fallback. */
 (()=>{
@@ -9,7 +9,7 @@
     ticket++;
     if(session){session.stop();session=null;}
   }
-  async function dance(fallback){
+  async function dance(fallback, soundAllowed){
     stop();
     const mine=ticket;
     let fallbackHandle=null;
@@ -29,7 +29,7 @@
     // context when the audio/celebration has almost finished.
     if(performance.now()-startedAt>1500){return;}
     try{
-      session=create(THREE);
+      session=create(THREE,soundAllowed);
       if(typeof fallbackHandle==="function")fallbackHandle();
       session.start();
     }catch(e){
@@ -39,9 +39,9 @@
     }
   }
   let startedAt=0;
-  const api={dance(fallback){startedAt=performance.now();return dance(fallback)},stop,preload};
+  const api={dance(fallback,soundAllowed){startedAt=performance.now();return dance(fallback,soundAllowed)},stop,preload};
   window.Igor3DRabbit=api;
-  function create(T){
+  function create(T,soundAllowed){
     const cfg={
       blue:Math.random()<.25,
       hat:Math.random()<.36,
@@ -50,7 +50,7 @@
       item:["lettuce","carrot","balloon","flag","confetti","none"][Math.floor(Math.random()*6)],
       dance:Math.floor(Math.random()*3)
     };
-    const driving=Math.random()<.15;
+    const driving=Math.random()<.40;
     const W=driving?Math.min(480,innerWidth-16):102,H=driving?Math.min(300,innerHeight-16):136;
     const viewportW=window.innerWidth,viewportH=window.innerHeight;
     const board=document.getElementById("board")?.getBoundingClientRect();
@@ -235,7 +235,8 @@
     }
     
     const car=new T.Group(), door=new T.Group();
-    const wheels=[];
+    const wheels=[], exhaust=[];
+    let motor=null;
     if(driving){
       const colors=[0xffd000,0xe52329,0xff7900,0x68d52b,0x1767dd,0x853cc8,0x151515,0xffffff,0xd4af37];
       lastCar=(lastCar+1+Math.floor(Math.random()*(colors.length-1)))%colors.length;
@@ -294,7 +295,27 @@
       for(const z of [-.56,.56])mesh(car,box,carbon,-1.74,1.02,z,.08,.25,.08);
       mesh(car,box,paint,-1.74,1.16,0,.43,.075,1.65);
       mesh(car,box,metal,-2.07,.35,0,.12,.13,.32);
+      for(const z of [-.22,.22]){
+        const flame=ell(car,mat(0xff9825,.3),-2.25,.35,z,.30,.075,.075);
+        flame.material.emissive.setHex(0xff6600);flame.material.emissiveIntensity=2;flame.visible=false;
+        exhaust.push(flame);
+      }
       car.scale.setScalar(1.35);car.rotation.y=-.12;scene.add(car);
+    }
+    if(driving&&soundAllowed?.()){
+      try{
+        const AC=window.AudioContext||window.webkitAudioContext;
+        if(AC){
+          const ctx=new AC(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
+          filter.type="lowpass";filter.frequency.value=350;gain.gain.value=0;
+          filter.connect(gain);gain.connect(ctx.destination);
+          const oscillators=[1,1.51,2.01].map((ratio,i)=>{
+            const o=ctx.createOscillator(),g=ctx.createGain();o.type=i===0?"sawtooth":"triangle";g.gain.value=i===0?.55:.22;o.connect(g);g.connect(filter);o.start();return {o,ratio};
+          });
+          ctx.resume().catch(()=>{});
+          motor={ctx,gain,filter,oscillators};
+        }
+      }catch(e){console.warn("Motor audio unavailable",e);}
     }
     const mode=cfg.dance;
     const beginning=performance.now();
@@ -303,6 +324,7 @@
       if(stopped)return;
       stopped=true;
       cancelAnimationFrame(raf);
+      if(motor){motor.ctx.close().catch(()=>{});motor=null;}
       wrap.remove();
       
       renderer.dispose();
@@ -314,10 +336,10 @@
       if(stopped)return;
       const t=(now-beginning)/1000;
       if(t>=(driving?8:2.75)){stop();return;}
-      if(now-lastRender<32){raf=requestAnimationFrame(frame);return;}
+      if(now-lastRender<(driving?16:32)){raf=requestAnimationFrame(frame);return;}
       lastRender=now;
       if(t<.2)wrap.style.opacity=String(Math.min(1,t/.2));
-      else if(t>(driving?7.7:2.45))wrap.style.opacity=String(Math.max(0,((driving?6:2.75)-t)/.3));
+      else if(t>(driving?7.7:2.45))wrap.style.opacity=String(Math.max(0,((driving?8:2.75)-t)/.3));
       else wrap.style.opacity="1";
       const wave=t*14;
       if(mode===0){
@@ -346,16 +368,27 @@
       if(driving){
         const clamp=v=>Math.max(0,Math.min(1,v));
         const smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
-        car.position.x=-8+7*smooth(t/1.35)+10*smooth((t-6.6)/1.4);
+        const arrival=clamp(t/1.35),departure=clamp((t-6.6)/1.4);
+        car.position.x=-8+7*(1-Math.pow(1-arrival,3))+10*departure*departure;
+        car.rotation.z=.065*Math.sin(Math.PI*arrival)-.055*Math.sin(Math.PI*departure);
+        const rev=arrival<1?1-arrival:departure>0?Math.min(1,.35+departure):.12;
+        exhaust.forEach((p,i)=>{p.visible=(arrival<.35||departure>0)&&Math.sin(t*46+i*2)>.05;p.scale.x=.22+.20*rev+.10*Math.sin(t*31+i);});
+        if(motor){
+          const at=motor.ctx.currentTime;
+          const audible=soundAllowed?.()&& (arrival<1||departure>0);
+          motor.gain.gain.setTargetAtTime(audible?.065:0,at,.035);
+          motor.filter.frequency.setTargetAtTime(220+rev*1050,at,.04);
+          motor.oscillators.forEach(({o,ratio})=>o.frequency.setTargetAtTime((38+rev*95)*ratio,at,.04));
+        }
         wheels.forEach(w=>w.rotation.z=-car.position.x/.54);
-        const open=smooth((t-1.35)/.45)*(1-smooth((t-6.05)/.55));
+        const open=smooth((t-1.35)/.30)*(1-smooth((t-6.15)/.35));
         door.rotation.z=-1.38*open;
         const out=smooth((t-1.85)/.85),back=smooth((t-5.15)/.85),step=out*(1-back);
         root.visible=t>=1.85&&t<6;
         root.scale.setScalar(.42+.30*step);
         const pos=car.localToWorld(new T.Vector3(-.05+.72*step,.53*(1-step),.42+1.10*step));
         root.position.x=pos.x;root.position.z=pos.z;
-        root.position.y=pos.y+(step>.99?root.position.y:.16*Math.sin(Math.PI*step));
+        root.position.y=pos.y+(step>.99?root.position.y:.42*Math.sin(Math.PI*step));
         if(step<.99){root.rotation.z=-.30*(1-step);root.rotation.y=-.35*(1-step);}
       }
       renderer.render(scene,camera);
