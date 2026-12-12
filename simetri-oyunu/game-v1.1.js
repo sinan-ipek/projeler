@@ -92,7 +92,7 @@ function generate(){
  l:{p:V((Math.random()-.5)*2,(Math.random()-.5)*2),a:(Math.random()<.5?-1:1)*(.49+Math.random()*.55)}
  };
  closed=Math.random()<.58;
- const sample=shapes[Math.floor(Math.random()*shapes.length)];
+ const sample=shapes[Math.floor(Math.random()*shapes.length)].map(([x,y])=>V(x,y));
  if(kind==='l'){
   const axis=axes.l,u=axdir(axis),n=axnormal(axis);
   original=sample.map(p=>add(axis.p,add(mul(u,p.x-2),mul(n,p.y-8))));
