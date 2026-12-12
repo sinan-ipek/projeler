@@ -72,7 +72,7 @@ button.primary{background:#2368d2;color:#fff;border-color:#2368d2}
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="rulerControls"><span id="rulerTitle">Gönyeyi döndür</span><button id="rotLeft" title="Sola döndür">↶</button><button id="rotRight" title="Sağa döndür">↷</button></div>
 <div id="bottom"><button id="new" class="primary">Yeni şekil</button></div>
-<div id="version">v1.0.1 · Açık/kapalı şekil, son kenar ve ölçüm kılavuzu düzeltildi.</div>
+<div id="version">v1.0.2 · Kenar başlangıcı yanıp söner; Home çerçeveden doğru çıkar.</div>
 <div id="overlay"><div id="helpBox"><button id="helpClose" style="float:right">×</button><h2 id="helpTitle">Nasıl oynanır?</h2><p id="helpText">Şekli yansıt. Gönyeyi sürükle ve döndür. Sıfır çizgisini eksene yerleştir. Noktayı karşı tarafta aynı uzaklıkta işaretle. Sonra düz kenarla iki noktayı birleştir.</p></div></div>
 </div>
 <script>
@@ -314,8 +314,9 @@ function drawCompleted(){
  ctx.restore();
 }
 function blinking(time){
- if(stage==='done'||stage==='line'||stage==='draw')return;
- const p=screen(input[idx]),al=.45+.55*Math.abs(Math.sin(time*.006));
+ if(stage==='done'||stage==='draw')return;
+ const target=(stage==='line')?output[lineCandidates().a]:input[idx];
+ const p=screen(target),al=.45+.55*Math.abs(Math.sin(time*.006));
  ctx.save();ctx.fillStyle='rgba(239,54,78,'+al+')';ctx.beginPath();ctx.arc(p.x,p.y,9,0,TWO);ctx.fill();
  ctx.strokeStyle='rgba(239,54,78,'+al+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,15,0,TWO);ctx.stroke();ctx.restore();
 }
@@ -421,7 +422,7 @@ $('axisL').onclick=()=>switchAxis('l');
 $('task').onchange=()=>{kind=$('task').value;newTask();};
 $('new').onclick=newTask;
 $('language').onchange=()=>{lang=$('language').value;translate();};
-$('home').onclick=()=>{window.location.href='../index.html';};
+$('home').onclick=()=>{window.top.location.href=new URL('../index.html',location.href).href;};
 $('help').onclick=()=>$('overlay').classList.add('show');
 $('helpClose').onclick=()=>$('overlay').classList.remove('show');
 $('overlay').addEventListener('pointerdown',e=>{if(e.target===$('overlay'))$('overlay').classList.remove('show');});
