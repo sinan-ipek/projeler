@@ -1,4 +1,4 @@
-/* Atilla 1 · v1.44.43. Dedicated entry point, SAME shared drawing/PDF engines.
+/* Atilla 1 · v1.44.46. Dedicated entry point, SAME shared drawing/PDF engines.
    Avoids stale global lesson-loader.js cached by browsers/CDNs.
    Other lessons remain on the regular shared loader. */
 (function(){
@@ -19,7 +19,7 @@ function load(src){
   const p=window.CHECKLIST_PACK;
   if(!p||p.id!=='atilla-1-quadratische-gleichungen-klasse-10-2026'||!Array.isArray(p.questions)||p.questions.length!==107)
    throw new Error('Atilla 1 soruları doğrulanamadı.');
-  await load('./app.js?v=1.44.39');
+  await load('./app.js?v=1.44.46');
   await load('./pdf-export.js?v=1.44.39');
  }catch(err){
   console.error('Atilla 1 açılış hatası',err);
