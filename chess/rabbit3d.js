@@ -1,4 +1,4 @@
-/* Igor 3D Rabbit v3.12.1 — randomized location, wardrobe and hand props.
+/* Igor 3D Rabbit v3.13.0 — randomized location, wardrobe and hand props.
    Shared Chess3D loader starts only when a feature requests 3D.
    3D work runs only during success; SVG remains the fallback. */
 (()=>{
@@ -50,8 +50,9 @@
       item:["lettuce","carrot","balloon","flag","confetti","none"][Math.floor(Math.random()*6)],
       dance:Math.floor(Math.random()*3)
     };
-    const driving=Math.random()<.65;
-    const W=driving?Math.min(480,innerWidth-16):102,H=driving?Math.min(300,innerHeight-16):136;
+    const snowy=Math.random()<.40;
+    const driving=!snowy&&Math.random()<.65;
+    const W=snowy?Math.min(340,innerWidth-16):driving?Math.min(480,innerWidth-16):102,H=snowy?Math.min(250,innerHeight-16):driving?Math.min(300,innerHeight-16):136;
     const viewportW=window.innerWidth,viewportH=window.innerHeight;
     const board=document.getElementById("board")?.getBoundingClientRect();
     const rand=(lo,hi)=>lo+Math.random()*Math.max(0,hi-lo);
@@ -82,7 +83,7 @@
     wrap.appendChild(renderer.domElement);
     const scene=new T.Scene();
     const camera=new T.PerspectiveCamera(32,W/H,.1,40);
-    camera.position.set(0,driving?3.5:1.65,driving?10:7.8);
+    camera.position.set(0,(driving||snowy)?3.5:1.65,(driving||snowy)?10:7.8);
     camera.lookAt(0,1.34,0);
     scene.add(new T.HemisphereLight(0xffffff,0xa89a9a,2.2));
     const key=new T.DirectionalLight(0xffffff,2.5);
@@ -234,6 +235,51 @@
       }
     }
     
+    const flakes=[];
+    let snowman=null,snowArm=null,snowScarf=null;
+    if(snowy){
+      root.visible=false;
+      snowman=new T.Group();scene.add(snowman);
+      const snow=mat(0xf5fbff,.85), coal=mat(0x171b22), wood=mat(0x79502c), straw=mat(0xd5a45a);
+      const scarf=mat([0xd32235,0x2368bd,0x218354,0x8e38a4][Math.floor(Math.random()*4)]);
+      ell(snowman,snow,0,.60,0,.66,.60,.63);
+      ell(snowman,snow,0,1.52,0,.49,.48,.47);
+      ell(snowman,snow,0,2.25,0,.38,.38,.37);
+      for(const x of [-.14,.14])ell(snowman,coal,x,2.32,.34,.055,.06,.035);
+      mesh(snowman,geom(new T.ConeGeometry(.085,.35,12)),orange,0,2.21,.48,1,1,1).rotation.x=Math.PI/2;
+      for(let i=0;i<5;i++){const x=(i-2)*.065;ell(snowman,coal,x,2.10+.035*Math.abs(i-2),.34,.024,.024,.025);}
+      for(const y of [1.32,1.53,1.72])ell(snowman,coal,0,y,.45,.055,.055,.035);
+      mesh(snowman,geom(new T.CylinderGeometry(.48,.48,.07,24)),coal,0,2.58,0,1,1,1);
+      mesh(snowman,geom(new T.CylinderGeometry(.28,.32,.48,24)),coal,0,2.83,0,1,1,1);
+      mesh(snowman,geom(new T.CylinderGeometry(.325,.325,.075,24)),scarf,0,2.65,0,1,1,1);
+      ell(snowman,scarf,0,1.94,0,.43,.115,.40);
+      snowScarf=ell(snowman,scarf,.22,1.70,.40,.105,.29,.065);
+      snowArm=new T.Group();snowArm.position.set(.42,1.60,0);snowman.add(snowArm);
+      for(const sign of [-1,1]){
+        const parent=sign===1?snowArm:snowman;
+        const branch=mesh(parent,geom(new T.CylinderGeometry(.027,.045,.66,8)),wood,sign===1?.27:-.69,sign===1?.13:1.73,0,1,1,1);
+        branch.rotation.z=-sign*1.1;
+      }
+      const broom=new T.Group();broom.position.set(.57,.25,0);snowArm.add(broom);broom.rotation.z=-.20;
+      mesh(broom,geom(new T.CylinderGeometry(.035,.035,1.65,10)),wood,0,0,0,1,1,1);
+      mesh(broom,geom(new T.CylinderGeometry(.09,.23,.43,14)),straw,0,-.87,0,1,1,1);
+      mesh(broom,geom(new T.CylinderGeometry(.115,.115,.065,14)),wood,0,-.71,0,1,1,1);
+      const pine=mat(0x205d45),pineDark=mat(0x164737);
+      for(const [x,z,k] of [[-1.6,-.65,1],[1.65,-.85,.85],[-2.25,-1.2,.65]]){
+        const tree=new T.Group();tree.position.set(x,0,z);tree.scale.setScalar(k);scene.add(tree);
+        mesh(tree,geom(new T.CylinderGeometry(.09,.13,.55,10)),wood,0,.28,0,1,1,1);
+        for(let i=0;i<3;i++){
+          const r=.69-i*.16,y=.84+i*.48;
+          mesh(tree,geom(new T.ConeGeometry(r,.94,16)),i%2?pineDark:pine,0,y,0,1,1,1);
+          mesh(tree,geom(new T.ConeGeometry(r*.84,.78,16)),snow,0,y+.14,0,1,1,1);
+        }
+      }
+      ell(scene,snow,0,-.07,0,2.65,.10,1.25);
+      for(let i=0;i<38;i++){
+        const p=ell(scene,snow,(Math.random()-.5)*5,Math.random()*3.8,(Math.random()-.5)*2.5,.025,.025,.025);
+        flakes.push({p,y:p.position.y,x:p.position.x});
+      }
+    }
     const car=new T.Group(), door=new T.Group();
     const wheels=[], exhaust=[];
     let motor=null;
@@ -336,11 +382,11 @@
     function frame(now){
       if(stopped)return;
       const t=(now-beginning)/1000;
-      if(t>=(driving?8:2.75)){stop();return;}
+      if(t>=(driving?8:snowy?4.5:2.75)){stop();return;}
       if(now-lastRender<(driving?16:32)){raf=requestAnimationFrame(frame);return;}
       lastRender=now;
       if(t<.2)wrap.style.opacity=String(Math.min(1,t/.2));
-      else if(t>(driving?7.7:2.45))wrap.style.opacity=String(Math.max(0,((driving?8:2.75)-t)/.3));
+      else if(t>(driving?7.7:snowy?4.2:2.45))wrap.style.opacity=String(Math.max(0,((driving?8:snowy?4.5:2.75)-t)/.3));
       else wrap.style.opacity="1";
       const wave=t*14;
       if(mode===0){
@@ -391,6 +437,14 @@
         root.position.x=pos.x;root.position.z=pos.z;
         root.position.y=pos.y+(step>.99?root.position.y:.42*Math.sin(Math.PI*step));
         if(step<.99){root.rotation.z=-.30*(1-step);root.rotation.y=-.35*(1-step);}
+      }
+      if(snowy){
+        snowman.position.y=.12*Math.abs(Math.sin(t*9));
+        snowman.rotation.z=.13*Math.sin(t*6);
+        snowman.rotation.y=.30*Math.sin(t*4);
+        snowArm.rotation.z=.42*Math.sin(t*8);
+        snowScarf.rotation.z=.20*Math.sin(t*9);
+        flakes.forEach(({p,y,x},i)=>{p.position.y=((y-t*(.45+i%4*.10))%3.8+3.8)%3.8;p.position.x=x+.13*Math.sin(t*2+i);});
       }
       renderer.render(scene,camera);
       raf=requestAnimationFrame(frame);
