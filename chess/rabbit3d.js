@@ -1,4 +1,4 @@
-/* Igor 3D Rabbit v3.11.5 — randomized location, wardrobe and hand props.
+/* Igor 3D Rabbit v3.11.6 — randomized location, wardrobe and hand props.
    Shared Chess3D loader starts only when a feature requests 3D.
    3D work runs only during success; SVG remains the fallback. */
 (()=>{
@@ -51,7 +51,7 @@
       dance:Math.floor(Math.random()*3)
     };
     const driving=Math.random()<.15;
-    const W=driving?300:102,H=driving?190:136;
+    const W=driving?Math.min(480,innerWidth-16):102,H=driving?Math.min(300,innerHeight-16):136;
     const viewportW=window.innerWidth,viewportH=window.innerHeight;
     const board=document.getElementById("board")?.getBoundingClientRect();
     const rand=(lo,hi)=>lo+Math.random()*Math.max(0,hi-lo);
@@ -260,7 +260,7 @@
       }
       mesh(car,box,ink,-1.55,.99,0,.60,.09,1.48);
       mesh(car,box,ink,-1.55,.85,0,.12,.25,.80);
-      car.rotation.y=-.28;scene.add(car);
+      car.scale.setScalar(1.35);car.rotation.y=-.28;scene.add(car);
     }
     const mode=cfg.dance;
     const beginning=performance.now();
@@ -316,8 +316,8 @@
         const exit=clamp((t-1.2)/.6),enter=clamp((t-4.2)/.6);
         root.visible=t>=1.2&&t<4.8;
         root.scale.setScalar(.68);
-        root.position.x=car.position.x+1.9*exit*(1-enter);
-        root.position.z=1.15*exit*(1-enter);
+        root.position.x=car.position.x+2.55*exit*(1-enter);
+        root.position.z=1.55*exit*(1-enter);
         root.position.y+=.45*Math.sin(Math.PI*exit)+.45*Math.sin(Math.PI*enter);
       }
       renderer.render(scene,camera);
