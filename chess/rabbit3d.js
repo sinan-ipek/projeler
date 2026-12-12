@@ -1,4 +1,4 @@
-/* Igor 3D Rabbit v3.13.3 — randomized location, wardrobe and hand props.
+/* Igor 3D Rabbit v3.13.4 — randomized location, wardrobe and hand props.
    Shared Chess3D loader starts only when a feature requests 3D.
    3D work runs only during success; SVG remains the fallback. */
 (()=>{
@@ -280,7 +280,7 @@
         }
       }
       ell(scene,snow,0,-.07,0,2.65,.10,1.25);
-      for(let i=0;i<100;i++){
+      for(let i=0;i<200;i++){
         const p=ell(scene,snow,(Math.random()-.5)*5,Math.random()*3.8,(Math.random()-.5)*2.5,.035,.035,.035);
         flakes.push({p,y:p.position.y,x:p.position.x});
       }
@@ -450,7 +450,7 @@
         snowman.rotation.y=snowStyle===2?t*2.4:.30*Math.sin(t*4);
         snowArm.rotation.z=.42*Math.sin(t*8);
         snowScarf.rotation.z=.20*Math.sin(t*9);
-        flakes.forEach(({p,y,x},i)=>{p.position.y=((y-t*(.56+i%4*.12))%3.8+3.8)%3.8;p.position.x=x+.13*Math.sin(t*2+i);});
+        flakes.forEach(({p,y,x},i)=>{p.position.y=((y-t*(.84+i%4*.18))%3.8+3.8)%3.8;p.position.x=x+.13*Math.sin(t*2+i);});
       }
       renderer.render(scene,camera);
       raf=requestAnimationFrame(frame);
