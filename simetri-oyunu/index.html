@@ -72,7 +72,7 @@ button.primary{background:#2368d2;color:#fff;border-color:#2368d2}
 <div id="toast" role="status" aria-live="polite"></div>
 <div id="rulerControls"><span id="rulerTitle">Gönyeyi döndür</span><button id="rotLeft" title="Sola döndür">↶</button><button id="rotRight" title="Sağa döndür">↷</button></div>
 <div id="bottom"><button id="new" class="primary">Yeni şekil</button></div>
-<div id="version">v1.0 · Gönye ile nokta ve kenar adımlarından oluşan yansıtma oyunu.</div>
+<div id="version">v1.0.1 · Açık/kapalı şekil, son kenar ve ölçüm kılavuzu düzeltildi.</div>
 <div id="overlay"><div id="helpBox"><button id="helpClose" style="float:right">×</button><h2 id="helpTitle">Nasıl oynanır?</h2><p id="helpText">Şekli yansıt. Gönyeyi sürükle ve döndür. Sıfır çizgisini eksene yerleştir. Noktayı karşı tarafta aynı uzaklıkta işaretle. Sonra düz kenarla iki noktayı birleştir.</p></div></div>
 </div>
 <script>
@@ -107,7 +107,7 @@ const tr={
 };
 let lang='tr',kind='gh',activeAxes={g:true,h:true,l:false};
 let axes={},original=[],input=[],output=[],ghost=null,closed=true;
-let pass=0,idx=0,stage='align',segments=[],completed=[],currentAxis='g';
+let pass=0,idx=0,stage='align',segments=[],completed=[],currentAxis='g',closing=false;
 let W=0,H=0,dpr=1,scale=30,origin={x:0,y:0},safeTop=180,safeBottom=110;
 let ruler={x:400,y:400,a:0},gesture=null,drawPreview=null,toastUntil=0,toastBad=false;
 let lastPulse=0;
@@ -184,7 +184,7 @@ function newTask(){
  if(kind==='h')original=source.map(p=>({x:p.x-3,y:p.y-1}));
  if(kind==='l')original=source.map(p=>({x:p.x-4,y:p.y}));
  ghost=null;input=original.map(p=>({...p}));
- pass=0;idx=0;stage='align';completed=[];segments=[];
+ pass=0;idx=0;stage='align';completed=[];segments=[];closing=false;
  currentAxis=kind==='gh'?'g':kind;
  output=input.map(p=>reflect(p,axes[currentAxis]));
  fit();setRulerAtCurrent();updateGuide();showToast('',false);
@@ -196,6 +196,7 @@ function setRulerAtCurrent(){
 function recordLabel(i,p){return letters[i]+(pass===0?'':'′');}
 function outLabel(i){return letters[i]+(pass===0?'′':'″');}
 function lineCandidates(){
+ if(closing)return {a:input.length-1,b:0};
  if(idx>0)return {a:idx-1,b:idx};
  return {a:input.length-1,b:0};
 }
@@ -228,14 +229,15 @@ function acceptPoint(){
 }
 function nextAfterLine(){
  const e=lineCandidates();segments.push({a:e.a,b:e.b});
- if(idx===input.length-1){finishPass();}
+ if(closing){closing=false;finishPass();}
+ else if(idx===input.length-1){if(closed){closing=true;stage='line';updateGuide();}else finishPass();}
  else{idx++;stage='align';setRulerAtCurrent();updateGuide();}
 }
 function finishPass(){
  if(kind==='gh'&&pass===0){
   ghost=output.map(p=>({...p}));
   input=ghost.map(p=>({...p}));
-  pass=1;currentAxis='h';idx=0;segments=[];completed=[];
+  pass=1;currentAxis='h';idx=0;segments=[];completed=[];closing=false;
   output=input.map(p=>reflect(p,axes.h));
   stage='align';fit();setRulerAtCurrent();updateGuide();
   showToast(T().next,false);
@@ -340,11 +342,10 @@ function drawRuler(){
 }
 function drawAssistance(){
  if(stage==='mark'){
-  const p=screen(input[idx]),q=screen(output[idx]),f=screen(projectFoot(input[idx],axes[currentAxis]));
+  const p=screen(input[idx]),f=screen(projectFoot(input[idx],axes[currentAxis]));
   ctx.save();ctx.setLineDash([5,6]);ctx.strokeStyle='#e05b55';ctx.lineWidth=1.6;
   ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(f.x,f.y);ctx.stroke();
-  ctx.strokeStyle='rgba(36,142,181,.8)';ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(q.x,q.y);ctx.stroke();
-  ctx.setLineDash([]);ctx.fillStyle='#287c97';ctx.font='700 12px system-ui';ctx.fillText('?',q.x+5,q.y-5);ctx.restore();
+  ctx.setLineDash([]);ctx.restore();
  }
  if(stage==='line'||stage==='draw'){
   const e=lineCandidates(),p=screen(output[e.a]),q=screen(output[e.b]);
