@@ -1,9 +1,10 @@
-/* Igor 3D Rabbit v3.13.0 — randomized location, wardrobe and hand props.
+/* Igor 3D Rabbit v3.13.1 — randomized location, wardrobe and hand props.
    Shared Chess3D loader starts only when a feature requests 3D.
    3D work runs only during success; SVG remains the fallback. */
 (()=>{
   "use strict";
-  let session=null, ticket=0, lastCar=-1;
+  let session=null, ticket=0, lastCar=-1, rewardBag=[], lastReward='';
+  function nextReward(){if(!rewardBag.length){rewardBag=['snow','snow','car','car','rabbit'];for(let i=rewardBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rewardBag[i],rewardBag[j]]=[rewardBag[j],rewardBag[i]];}}let i=rewardBag.findIndex(x=>x!==lastReward);if(i<0)i=0;lastReward=rewardBag.splice(i,1)[0];return lastReward;}
   const preload=()=>window.Chess3D?.load()??Promise.resolve(null);
   function stop(){
     ticket++;
@@ -50,8 +51,7 @@
       item:["lettuce","carrot","balloon","flag","confetti","none"][Math.floor(Math.random()*6)],
       dance:Math.floor(Math.random()*3)
     };
-    const snowy=Math.random()<.40;
-    const driving=!snowy&&Math.random()<.65;
+    const reward=nextReward(), snowy=reward==='snow', driving=reward==='car';
     const W=snowy?Math.min(340,innerWidth-16):driving?Math.min(480,innerWidth-16):102,H=snowy?Math.min(250,innerHeight-16):driving?Math.min(300,innerHeight-16):136;
     const viewportW=window.innerWidth,viewportH=window.innerHeight;
     const board=document.getElementById("board")?.getBoundingClientRect();
@@ -237,6 +237,7 @@
     
     const flakes=[];
     let snowman=null,snowArm=null,snowScarf=null;
+    const snowStyle=Math.floor(Math.random()*4);
     if(snowy){
       root.visible=false;
       snowman=new T.Group();scene.add(snowman);
@@ -249,9 +250,10 @@
       mesh(snowman,geom(new T.ConeGeometry(.085,.35,12)),orange,0,2.21,.48,1,1,1).rotation.x=Math.PI/2;
       for(let i=0;i<5;i++){const x=(i-2)*.065;ell(snowman,coal,x,2.10+.035*Math.abs(i-2),.34,.024,.024,.025);}
       for(const y of [1.32,1.53,1.72])ell(snowman,coal,0,y,.45,.055,.055,.035);
-      mesh(snowman,geom(new T.CylinderGeometry(.48,.48,.07,24)),coal,0,2.58,0,1,1,1);
-      mesh(snowman,geom(new T.CylinderGeometry(.28,.32,.48,24)),coal,0,2.83,0,1,1,1);
-      mesh(snowman,geom(new T.CylinderGeometry(.325,.325,.075,24)),scarf,0,2.65,0,1,1,1);
+      const snowHat=new T.Group();snowHat.position.set(0,2.58,0);snowHat.rotation.z=(Math.random()-.5)*.45;snowman.add(snowHat);
+      mesh(snowHat,geom(new T.CylinderGeometry(.48,.48,.07,24)),coal,0,0,0,1,1,1);
+      mesh(snowHat,geom(new T.CylinderGeometry(.28,.32,.48,24)),coal,0,.25,0,1,1,1);
+      mesh(snowHat,geom(new T.CylinderGeometry(.325,.325,.075,24)),scarf,0,.07,0,1,1,1);
       ell(snowman,scarf,0,1.94,0,.43,.115,.40);
       snowScarf=ell(snowman,scarf,.22,1.70,.40,.105,.29,.065);
       snowArm=new T.Group();snowArm.position.set(.42,1.60,0);snowman.add(snowArm);
@@ -261,11 +263,14 @@
         branch.rotation.z=-sign*1.1;
       }
       const broom=new T.Group();broom.position.set(.57,.25,0);snowArm.add(broom);broom.rotation.z=-.20;
+      if(snowStyle===0||snowStyle===3){
       mesh(broom,geom(new T.CylinderGeometry(.035,.035,1.65,10)),wood,0,0,0,1,1,1);
       mesh(broom,geom(new T.CylinderGeometry(.09,.23,.43,14)),straw,0,-.87,0,1,1,1);
       mesh(broom,geom(new T.CylinderGeometry(.115,.115,.065,14)),wood,0,-.71,0,1,1,1);
+      }else if(snowStyle===1){const gift=mesh(broom,geom(new T.BoxGeometry(.48,.48,.48)),red,0,0,0,1,1,1);mesh(broom,geom(new T.BoxGeometry(.09,.49,.49)),gold,0,0,0,1,1,1);mesh(broom,geom(new T.BoxGeometry(.49,.49,.09)),gold,0,0,0,1,1,1);}else{mesh(broom,geom(new T.CylinderGeometry(.035,.035,1.15,10)),wood,0,.2,0,1,1,1);ell(broom,gold,0,.78,0,.17,.17,.17);}
       const pine=mat(0x205d45),pineDark=mat(0x164737);
-      for(const [x,z,k] of [[-1.6,-.65,1],[1.65,-.85,.85],[-2.25,-1.2,.65]]){
+      const layouts=[[[-1.6,-.65,1],[1.65,-.85,.85]],[[-1.8,-.8,1.15],[-2.5,-1.5,.65],[1.65,-.9,.75]],[[1.65,-.7,1.1],[2.35,-1.3,.7]],[[-1.7,-.9,.8],[1.65,-.85,1.05],[-2.4,-1.4,.65],[2.4,-1.5,.6]]];
+      for(const [x,z,k] of layouts[snowStyle]){
         const tree=new T.Group();tree.position.set(x,0,z);tree.scale.setScalar(k);scene.add(tree);
         mesh(tree,geom(new T.CylinderGeometry(.09,.13,.55,10)),wood,0,.28,0,1,1,1);
         for(let i=0;i<3;i++){
@@ -439,9 +444,10 @@
         if(step<.99){root.rotation.z=-.30*(1-step);root.rotation.y=-.35*(1-step);}
       }
       if(snowy){
-        snowman.position.y=.12*Math.abs(Math.sin(t*9));
+        snowman.position.y=(snowStyle===1?.26:.12)*Math.abs(Math.sin(t*(snowStyle===2?5:9)));
+        snowman.position.x=snowStyle===3?.35*Math.sin(t*3):0;
         snowman.rotation.z=.13*Math.sin(t*6);
-        snowman.rotation.y=.30*Math.sin(t*4);
+        snowman.rotation.y=snowStyle===2?t*2.4:.30*Math.sin(t*4);
         snowArm.rotation.z=.42*Math.sin(t*8);
         snowScarf.rotation.z=.20*Math.sin(t*9);
         flakes.forEach(({p,y,x},i)=>{p.position.y=((y-t*(.45+i%4*.10))%3.8+3.8)%3.8;p.position.x=x+.13*Math.sin(t*2+i);});
