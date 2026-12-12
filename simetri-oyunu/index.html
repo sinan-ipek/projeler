@@ -1,0 +1,435 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Simetri Oyunu — Gönye ile Yansıtma</title>
+<style>
+:root{--ink:#24364c;--blue:#2368d2;--gold:#ffdf40;--muted:#6b7b90}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;overflow:hidden;font-family:system-ui,-apple-system,Segoe UI,Arial,sans-serif;background:#f2f6fb;color:var(--ink)}
+button,select{font:600 13px system-ui;border:1px solid #ccd8e7;border-radius:11px;background:white;color:#24364c;min-height:39px;padding:8px 11px;cursor:pointer;box-shadow:0 2px 6px #18355310}
+button:focus-visible,select:focus-visible{outline:3px solid #3c88e7}
+button.active{background:#2368d2;border-color:#2368d2;color:white}
+button.primary{background:#2368d2;color:#fff;border-color:#2368d2}
+#app{position:relative;width:100%;height:100dvh;overflow:hidden}
+#board{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:crosshair}
+.top{position:absolute;z-index:5;left:12px;right:12px;top:calc(10px + env(safe-area-inset-top));display:flex;gap:7px;align-items:center;flex-wrap:wrap;pointer-events:none}
+.top>*{pointer-events:auto}
+#home{height:42px;width:42px;min-width:42px;padding:0;background:var(--gold);border:2px solid #111;border-radius:9px;color:#111;display:grid;place-items:center}
+#home svg{width:24px;height:24px}
+#language{width:108px}#help{width:42px;font-size:23px;font-weight:800;padding:3px}
+#appTitle{margin-left:auto;background:#ffffffec;border:1px solid #dfe7f3;border-radius:13px;padding:7px 12px;font-weight:700;font-size:14px}
+#controls{position:absolute;z-index:5;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top));display:flex;align-items:center;gap:7px;flex-wrap:wrap;padding:6px 8px;border:1px solid #dfe7f3;border-radius:13px;background:#ffffffee;box-shadow:0 2px 9px #0001}
+#controls .group{display:flex;gap:5px;flex-wrap:wrap;align-items:center}
+#controls .sep{width:1px;background:#d6deea;height:25px;margin:0 4px}
+#controls label{font-size:12px;font-weight:750;color:#506178}
+#task{max-width:230px}
+#guide{position:absolute;z-index:5;left:12px;top:calc(124px + env(safe-area-inset-top));max-width:min(385px,calc(100vw - 24px));padding:11px 13px;background:#ffffffee;border:1px solid #bfd7fc;border-radius:13px;box-shadow:0 3px 14px #0001;pointer-events:none}
+#ask{font-weight:850;font-size:15px;color:#18549e}
+#hint{font-size:13px;line-height:1.35;color:#425870;margin-top:3px}
+#progress{font-size:11px;color:#6b7b90;margin-top:5px}
+#rulerControls{position:absolute;z-index:5;right:12px;bottom:calc(83px + env(safe-area-inset-bottom));display:flex;gap:6px;align-items:center;padding:6px;background:#ffffffed;border:1px solid #dae4ef;border-radius:12px}
+#rulerControls button{min-width:39px}
+#rulerControls span{font-size:11px;color:#506178;max-width:100px}
+#bottom{position:absolute;z-index:5;bottom:calc(17px + env(safe-area-inset-bottom));right:12px;display:flex;flex-wrap:wrap;gap:6px;justify-content:flex-end}
+#version{position:absolute;z-index:5;bottom:calc(5px + env(safe-area-inset-bottom));left:9px;font-size:10px;color:#7a8490;pointer-events:none}
+#toast{position:absolute;z-index:8;top:calc(183px + env(safe-area-inset-top));left:12px;max-width:min(340px,calc(100vw - 24px));font-size:14px;font-weight:700;background:#f0fff8;color:#15714d;border:1px solid #7ad3a9;border-radius:12px;padding:8px 12px;opacity:0;pointer-events:none;transition:opacity .25s}
+#toast.show{opacity:1}#toast.bad{background:#fff5e8;color:#9b5200;border-color:#f5ca7a}
+#overlay{position:absolute;inset:0;z-index:20;background:#14253c88;display:none;align-items:center;justify-content:center;padding:16px}
+#overlay.show{display:flex}#helpBox{width:min(450px,100%);background:#fff;border-radius:18px;padding:22px;box-shadow:0 17px 45px #14253c35}
+#helpBox h2{margin:0 0 10px;font-size:20px}#helpBox p{font-size:14px;line-height:1.55}
+@media(max-width:720px){
+ #appTitle{width:100%;order:5;margin-left:0;padding:5px 8px;font-size:12px}
+ #controls{top:calc(96px + env(safe-area-inset-top));gap:4px;padding:5px}
+ #controls button,#controls select{min-height:32px;padding:5px 7px;font-size:11px}
+ #controls .sep{display:none}
+ #guide{top:calc(190px + env(safe-area-inset-top));max-width:min(315px,calc(100vw - 20px));padding:8px 10px}
+ #ask{font-size:13px}#hint{font-size:11px}#progress{font-size:10px}
+ #rulerControls{bottom:calc(112px + env(safe-area-inset-bottom));right:8px}
+ #rulerControls span{display:none}
+ #bottom{bottom:calc(20px + env(safe-area-inset-bottom));right:8px}
+ #toast{top:calc(278px + env(safe-area-inset-top));font-size:12px}
+}
+@media(max-height:550px){#guide{max-width:280px}#rulerControls{bottom:65px}#controls{max-width:calc(100vw - 18px)}}
+</style>
+</head>
+<body>
+<div id="app">
+<canvas id="board" aria-label="Kareli zeminde gönye ile simetri oyunu"></canvas>
+<header class="top">
+<button id="home" aria-label="Home" title="Home"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.7 2 11h2.5v10h6v-6h3v6h6V11H22L12 2.7z"/></svg></button>
+<select id="language" aria-label="Dil"><option value="tr">Türkçe</option><option value="de">Deutsch</option><option value="en">English</option></select>
+<button id="help" title="Help" aria-label="Help">?</button>
+<div id="appTitle">Simetri Oyunu · Gönyeyle Yansıtma</div>
+</header>
+<div id="controls">
+<div class="group"><label id="axisLabel">Eksenler</label><button id="axisG" class="active">Yatay g</button><button id="axisH" class="active">Düşey h</button><button id="axisL">Eğik l</button></div>
+<div class="sep"></div>
+<div class="group"><label id="taskLabel">Soru</label><select id="task"><option value="g">g'de yansıt</option><option value="h">h'de yansıt</option><option value="gh">Önce g, sonra h</option><option value="l">l'de yansıt</option></select></div>
+</div>
+<div id="guide"><div id="ask">Şekli g'de yansıt.</div><div id="hint">A noktası yanıp söner. Önce gönyenin sıfır çizgisini eksenle çakıştır.</div><div id="progress"></div></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<div id="rulerControls"><span id="rulerTitle">Gönyeyi döndür</span><button id="rotLeft" title="Sola döndür">↶</button><button id="rotRight" title="Sağa döndür">↷</button></div>
+<div id="bottom"><button id="new" class="primary">Yeni şekil</button></div>
+<div id="version">v1.0 · Gönye ile nokta ve kenar adımlarından oluşan yansıtma oyunu.</div>
+<div id="overlay"><div id="helpBox"><button id="helpClose" style="float:right">×</button><h2 id="helpTitle">Nasıl oynanır?</h2><p id="helpText">Şekli yansıt. Gönyeyi sürükle ve döndür. Sıfır çizgisini eksene yerleştir. Noktayı karşı tarafta aynı uzaklıkta işaretle. Sonra düz kenarla iki noktayı birleştir.</p></div></div>
+</div>
+<script>
+(function(){
+"use strict";
+const $=id=>document.getElementById(id);
+const canvas=$('board'),ctx=canvas.getContext('2d');
+const TWO=Math.PI*2;
+const letters='ABCDEF';
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const sub=(a,b)=>({x:a.x-b.x,y:a.y-b.y});
+const add=(a,b)=>({x:a.x+b.x,y:a.y+b.y});
+const mul=(a,t)=>({x:a.x*t,y:a.y*t});
+const dot=(a,b)=>a.x*b.x+a.y*b.y;
+const length=a=>Math.hypot(a.x,a.y);
+const dist=(a,b)=>length(sub(a,b));
+const unit=a=>mul(a,1/Math.max(1e-8,length(a)));
+const nearAngle=(a,b)=>Math.acos(clamp(Math.abs(Math.cos(a-b)),0,1));
+const ang=a=>Math.atan2(a.y,a.x);
+const rot=(p,a)=>({x:p.x*Math.cos(a)-p.y*Math.sin(a),y:p.x*Math.sin(a)+p.y*Math.cos(a)});
+const templates=[
+ [{x:-2,y:0},{x:-1,y:-2},{x:1,y:-2},{x:2,y:0}],
+ [{x:-2,y:-1},{x:0,y:-2},{x:2,y:-1}],
+ [{x:-2,y:1},{x:-2,y:-1},{x:0,y:-2},{x:2,y:-1},{x:2,y:1}],
+ [{x:-2,y:0},{x:-1,y:-2},{x:0,y:-1},{x:1,y:-2},{x:2,y:0},{x:0,y:2}],
+ [{x:-2,y:1},{x:-1,y:-1},{x:0,y:0},{x:2,y:-2},{x:2,y:1}]
+];
+const tr={
+ tr:{title:'Simetri Oyunu · Gönyeyle Yansıtma',axis:'Eksenler',g:'Yatay g',h:'Düşey h',l:'Eğik l',task:'Soru',optg:"Şekli g'de yansıt",opth:"Şekli h'de yansıt",optgh:"Önce g'de, sonra h'de yansıt",optl:"Şekli l'de yansıt",new:'Yeni şekil',rotate:'Gönyeyi döndür',askg:"Şekli g'de yansıt.",askh:"Şekli h'de yansıt.",askgh:"Şekli önce g'de, sonra h'de yansıt.",askl:"Şekli l'de yansıt.",align:"{p} noktası yanıp sönüyor. Gönyenin SIFIR çizgisini {axis} ekseniyle çakıştır; düz kenar {p} noktasından geçsin.",mark:"{p} ile eksen arasındaki uzaklığı, karşı tarafta gönye ile ölç. {p}' noktasını tıklayarak koy.",line:"Gönyenin DÜZ kenarını {a}′ ile {b}′ noktalarından geçir. Gönyeyi sürükle ve döndür.",draw:"Düz kenar hazır. Okun yönünde {a}′ noktasından {b}′ noktasına sürükleyerek çiz.",done:"Bravo! Şekli doğru yansıttın.",next:"İlk yansıtma tamam. Şimdi h eksenine göre tekrar yansıt.",ok:"Doğru! Şimdi devam et.",off:"Önce gönyeyi doğru yerleştir.",wrong:"Nokta henüz doğru yerde değil. Karşı tarafta eşit uzaklığı ölç.",wrongLine:"Çizgiyi gönyenin düz kenarı boyunca, iki nokta arasında çiz.",helpTitle:"Nasıl oynanır?",help:"Şekli doğruya göre yansıt. Önce kırmızı yanıp sönen noktayı seç. Gönyeyi sürükle. Döndürme tutamacını veya ↶ ↷ düğmelerini kullan. Gönyenin kesikli sıfır çizgisi eksene denk gelsin. Düz kenar, işaretlenecek noktadan geçsin. Karşı tarafta eşit uzaklıktaki noktayı tıkla. İkinci noktadan sonra gönyenin düz kenarını iki noktaya hizala ve A′ noktasından B′ noktasına sürükleyerek çiz. Bütün noktalar ve kenarlar bitince şekil tamamlanır.",pass:"Yansıtma",point:"Nokta",lineTitle:"Kenar"},
+ de:{title:'Spiegelungsspiel · Geodreieck',axis:'Achsen',g:'Waagrecht g',h:'Senkrecht h',l:'Schräg l',task:'Aufgabe',optg:'Spiegle an g',opth:'Spiegle an h',optgh:'Zuerst an g, dann an h spiegeln',optl:'Spiegle an l',new:'Neue Figur',rotate:'Geodreieck drehen',askg:'Spiegle die Figur an g.',askh:'Spiegle die Figur an h.',askgh:'Spiegle zuerst an g, dann an h.',askl:'Spiegle die Figur an l.',align:'Punkt {p} blinkt. Lege die Nulllinie des Geodreiecks auf die Achse {axis}. Die gerade Kante soll durch {p} gehen.',mark:'Miss den gleichen Abstand auf der anderen Seite und setze Punkt {p}′ mit einem Klick.',line:'Lege die gerade Kante durch {a}′ und {b}′. Bewege und drehe das Geodreieck.',draw:'Ziehe entlang der Kante von {a}′ nach {b}′.',done:'Super! Richtig gespiegelt.',next:'Die erste Spiegelung ist fertig. Jetzt an h spiegeln.',ok:'Richtig! Weiter.',off:'Richte zuerst das Geodreieck aus.',wrong:'Der Punkt liegt noch nicht richtig. Miss den gleichen Abstand.',wrongLine:'Zeichne an der Kante zwischen den Punkten.',helpTitle:'Wie geht das?',help:'Die Figur spiegeln. Den blinkenden Punkt finden. Das Geodreieck bewegen und drehen. Die gestrichelte Nulllinie liegt auf der Achse. Die gerade Kante geht durch den Punkt. Auf der anderen Seite den gleichen Abstand markieren. Dann die neue Strecke mit der geraden Kante zeichnen.',pass:'Spiegelung',point:'Punkt',lineTitle:'Strecke'},
+ en:{title:'Reflection Game · Set Square',axis:'Axes',g:'Horizontal g',h:'Vertical h',l:'Slanted l',task:'Question',optg:'Reflect in g',opth:'Reflect in h',optgh:'First g, then h',optl:'Reflect in l',new:'New shape',rotate:'Rotate set square',askg:'Reflect the shape in g.',askh:'Reflect the shape in h.',askgh:'Reflect first in g, then in h.',askl:'Reflect the shape in l.',align:'Point {p} is blinking. Align the dashed ZERO line of the set square with axis {axis}. Its straight edge must pass through {p}.',mark:'Measure the same distance on the other side. Click to mark {p}′.',line:'Align the straight edge with {a}′ and {b}′. Move and rotate the set square.',draw:'Drag along the edge from {a}′ to {b}′.',done:'Great! Reflection complete.',next:'First reflection done. Now reflect in h.',ok:'Correct! Continue.',off:'Align the set square first.',wrong:'Not quite. Measure equal distance across the axis.',wrongLine:'Draw along the straight edge between the points.',helpTitle:'How to play',help:'Reflect the figure. Find the blinking point. Move and rotate the set square. Align its dashed zero line with the mirror axis; the straight edge passes through the point. Click the equally distant point on the other side. After two points, align the straight edge and drag between them to draw the segment.',pass:'Reflection',point:'Point',lineTitle:'Segment'}
+};
+let lang='tr',kind='gh',activeAxes={g:true,h:true,l:false};
+let axes={},original=[],input=[],output=[],ghost=null,closed=true;
+let pass=0,idx=0,stage='align',segments=[],completed=[],currentAxis='g';
+let W=0,H=0,dpr=1,scale=30,origin={x:0,y:0},safeTop=180,safeBottom=110;
+let ruler={x:400,y:400,a:0},gesture=null,drawPreview=null,toastUntil=0,toastBad=false;
+let lastPulse=0;
+function T(){return tr[lang]}
+function template(s,vars){return s.replace(/\{(\w+)\}/g,(m,k)=>vars[k]===undefined?m:vars[k]);}
+function axisDirection(a){return {x:Math.cos(a.a),y:Math.sin(a.a)};}
+function reflect(p,a){
+ const u=axisDirection(a),v=sub(p,a.p),parallel=mul(u,dot(v,u)),perp=sub(v,parallel);
+ return add(a.p,sub(parallel,perp));
+}
+function projectFoot(p,a){const u=axisDirection(a);return add(a.p,mul(u,dot(sub(p,a.p),u)));}
+function axisDistance(p,a){const u=axisDirection(a),v=sub(p,a.p);return Math.abs(u.x*v.y-u.y*v.x);}
+function screen(p){return {x:origin.x+p.x*scale,y:origin.y+p.y*scale};}
+function world(p){return {x:(p.x-origin.x)/scale,y:(p.y-origin.y)/scale};}
+function currentOutput(p){return reflect(p,axes[currentAxis]);}
+function allRelevant(){
+ const pts=[...original,...input,...output];
+ if(ghost)pts.push(...ghost);
+ let p=original;
+ const seq=kind==='gh'?['g','h']:[kind];
+ for(const axis of seq){p=p.map(x=>reflect(x,axes[axis]));pts.push(...p);}
+ return pts;
+}
+function fit(){
+ const pts=allRelevant();
+ const xs=pts.map(p=>p.x).concat([-7,7]),ys=pts.map(p=>p.y).concat([-6,6]);
+ const minX=Math.min(...xs)-2,maxX=Math.max(...xs)+2,minY=Math.min(...ys)-2,maxY=Math.max(...ys)+2;
+ const margin=28;
+ const top=Math.max(safeTop,H>620?182:140),bottom=H-safeBottom;
+ const usableHeight=Math.max(160,bottom-top);
+ scale=clamp(Math.min((W-2*margin)/(maxX-minX),usableHeight/(maxY-minY)),14,38);
+ origin={x:W/2-(minX+maxX)*scale/2,y:(top+bottom)/2-(minY+maxY)*scale/2};
+}
+function resize(){
+ W=canvas.clientWidth;H=canvas.clientHeight;dpr=Math.min(devicePixelRatio||1,2.5);
+ canvas.width=Math.max(1,Math.round(W*dpr));canvas.height=Math.max(1,Math.round(H*dpr));
+ ctx.setTransform(dpr,0,0,dpr,0,0);
+ safeTop=W<720?Math.min(310,H*.44):Math.min(207,H*.35);
+ safeBottom=W<720?150:115;
+ fit();
+ if(stage==='align'||stage==='mark')setRulerAtCurrent();
+}
+function chooseTask(){
+ const allowed=activeAxes.l?['l']:(activeAxes.g&&activeAxes.h?['g','h','gh']:activeAxes.g?['g']:['h']);
+ const sel=$('task'),prev=sel.value;
+ sel.innerHTML='';
+ for(const value of allowed){const opt=document.createElement('option');opt.value=value;opt.textContent=T()['opt'+value];sel.appendChild(opt);}
+ kind=allowed.includes(prev)?prev:(allowed.includes('gh')?'gh':allowed[0]);sel.value=kind;
+}
+function setAxisButton(){
+ for(const key of ['g','h','l'])$('axis'+key.toUpperCase()).classList.toggle('active',activeAxes[key]);
+ chooseTask();newTask();
+}
+function switchAxis(key){
+ if(key==='l'){activeAxes={g:false,h:false,l:true};}
+ else{
+  activeAxes.l=false;activeAxes[key]=!activeAxes[key];
+  if(!activeAxes.g&&!activeAxes.h)activeAxes[key]=true;
+ }
+ setAxisButton();
+}
+function newTask(){
+ axes={
+  g:{p:{x:0,y:Math.floor(Math.random()*3)-1},a:0},
+  h:{p:{x:Math.floor(Math.random()*3)-1,y:0},a:Math.PI/2},
+  l:{p:{x:(Math.random()-.5)*2,y:(Math.random()-.5)*2},a:(Math.random()<.5?1:-1)*(.48+Math.random()*.55)}
+ };
+ const source=templates[Math.floor(Math.random()*templates.length)];
+ closed=Math.random()<.60;
+ const cx=kind==='l'?-3:-3,cy=kind==='l'?0:-3;
+ original=source.map(p=>({x:p.x+cx,y:p.y+cy}));
+ // g ve h için ilk şekli ilgili eksenden yeterince uzak tut.
+ if(kind==='g')original=source.map(p=>({x:p.x-1,y:p.y-3}));
+ if(kind==='h')original=source.map(p=>({x:p.x-3,y:p.y-1}));
+ if(kind==='l')original=source.map(p=>({x:p.x-4,y:p.y}));
+ ghost=null;input=original.map(p=>({...p}));
+ pass=0;idx=0;stage='align';completed=[];segments=[];
+ currentAxis=kind==='gh'?'g':kind;
+ output=input.map(p=>reflect(p,axes[currentAxis]));
+ fit();setRulerAtCurrent();updateGuide();showToast('',false);
+}
+function setRulerAtCurrent(){
+ const a=axes[currentAxis],p=input[idx]||input[0],foot=projectFoot(p,a),s=screen(foot);
+ ruler.x=s.x+45;ruler.y=s.y-35;ruler.a=a.a+Math.PI/2+.24;
+}
+function recordLabel(i,p){return letters[i]+(pass===0?'':'′');}
+function outLabel(i){return letters[i]+(pass===0?'′':'″');}
+function lineCandidates(){
+ if(idx>0)return {a:idx-1,b:idx};
+ return {a:input.length-1,b:0};
+}
+function expectedLine(){
+ const e=lineCandidates();
+ return [screen(output[e.a]),screen(output[e.b])];
+}
+function correctlyPlaced(){
+ const axis=axes[currentAxis],u=axisDirection(axis),v={x:Math.cos(ruler.a+Math.PI/2),y:Math.sin(ruler.a+Math.PI/2)};
+ const foot=screen(projectFoot(input[idx],axis));
+ const axisPixel=screen(axis.p),delta=sub(ruler,axisPixel);
+ const cross=Math.abs(u.x*delta.y-u.y*delta.x);
+ return Math.acos(clamp(Math.abs(dot(u,v)),0,1))<.095 && cross<14 && dist(ruler,foot)<26;
+}
+function correctEdge(){
+ const pts=expectedLine(),a={x:Math.cos(ruler.a),y:Math.sin(ruler.a)},n={x:-a.y,y:a.x};
+ const toA=sub(pts[0],ruler),toB=sub(pts[1],ruler);
+ return Math.abs(dot(toA,n))<11&&Math.abs(dot(toB,n))<11&&Math.abs(dot(toA,a))<205&&Math.abs(dot(toB,a))<205;
+}
+function checkRuler(){
+ if(stage==='align'&&correctlyPlaced()){stage='mark';updateGuide();showToast(T().ok,false);}
+ else if(stage==='line'&&correctEdge()){stage='draw';updateGuide();showToast(T().ok,false);}
+}
+function acceptPoint(){
+ completed.push(output[idx]);showToast(T().ok,false);
+ if(idx>0){stage='line';}
+ else if(idx===input.length-1&&closed){stage='line';}
+ else{idx++;stage='align';setRulerAtCurrent();}
+ updateGuide();
+}
+function nextAfterLine(){
+ const e=lineCandidates();segments.push({a:e.a,b:e.b});
+ if(idx===input.length-1){finishPass();}
+ else{idx++;stage='align';setRulerAtCurrent();updateGuide();}
+}
+function finishPass(){
+ if(kind==='gh'&&pass===0){
+  ghost=output.map(p=>({...p}));
+  input=ghost.map(p=>({...p}));
+  pass=1;currentAxis='h';idx=0;segments=[];completed=[];
+  output=input.map(p=>reflect(p,axes.h));
+  stage='align';fit();setRulerAtCurrent();updateGuide();
+  showToast(T().next,false);
+ }else{
+  stage='done';updateGuide();showToast(T().done,false,5000);
+ }
+}
+function updateGuide(){
+ const t=T();
+ const question='ask'+kind;
+ $('ask').textContent=t[question];
+ let label=recordLabel(idx);
+ let msg='';
+ if(stage==='align')msg=template(t.align,{p:label,axis:currentAxis});
+ if(stage==='mark')msg=template(t.mark,{p:label,axis:currentAxis});
+ if(stage==='line'||stage==='draw'){const e=lineCandidates();msg=template(t[stage],{a:letters[e.a],b:letters[e.b]});}
+ if(stage==='done')msg=t.done;
+ $('hint').textContent=msg;
+ $('progress').textContent=t.pass+' '+(pass+1)+'/'+(kind==='gh'?2:1)+'  ·  '+t.point+' '+Math.min(idx+1,input.length)+'/'+input.length+(closed?'  ·  Kapalı / Closed':'  ·  Açık / Open');
+}
+function translate(){
+ const t=T();document.documentElement.lang=lang;
+ $('appTitle').textContent=t.title;$('axisLabel').textContent=t.axis;
+ $('axisG').textContent=t.g;$('axisH').textContent=t.h;$('axisL').textContent=t.l;
+ $('taskLabel').textContent=t.task;$('new').textContent=t.new;$('rulerTitle').textContent=t.rotate;
+ $('helpTitle').textContent=t.helpTitle;$('helpText').textContent=t.help;
+ const prev=kind;chooseTask();if($('task').querySelector('option[value="'+prev+'"]')){$('task').value=prev;kind=prev;}
+ updateGuide();
+}
+function showToast(str,bad,ms){
+ if(!str){$('toast').className='';return;}
+ $('toast').textContent=str;$('toast').className=bad?'show bad':'show';
+ toastUntil=performance.now()+(ms||1550);
+}
+function drawGrid(){
+ ctx.save();ctx.fillStyle='#f8fbff';ctx.fillRect(0,0,W,H);
+ const px=scale;
+ ctx.lineWidth=1;
+ for(let x=origin.x%px;x<W;x+=px){ctx.strokeStyle='#e3eaf3';ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,H);ctx.stroke();}
+ for(let y=origin.y%px;y<H;y+=px){ctx.strokeStyle='#e3eaf3';ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(W,y);ctx.stroke();}
+ ctx.restore();
+}
+function drawAxis(a,label,color){
+ const c=screen(a.p),v=axisDirection(a),ext=2000;
+ ctx.save();ctx.strokeStyle=color;ctx.lineWidth=2.8;ctx.setLineDash([12,6]);
+ ctx.beginPath();ctx.moveTo(c.x-v.x*ext,c.y-v.y*ext);ctx.lineTo(c.x+v.x*ext,c.y+v.y*ext);ctx.stroke();ctx.setLineDash([]);
+ let textSpot={x:c.x+v.x*3.1*scale,y:c.y+v.y*3.1*scale};
+ textSpot.x=clamp(textSpot.x,30,W-30);textSpot.y=clamp(textSpot.y,Math.min(safeTop+25,H-60),H-safeBottom+20);
+ ctx.fillStyle=color;ctx.font='800 20px system-ui';ctx.fillText(label,textSpot.x+6,textSpot.y-7);ctx.restore();
+}
+function drawPolygon(vertices,color,labelSuffix,opts){
+ opts=opts||{};ctx.save();
+ ctx.strokeStyle=color;ctx.lineWidth=opts.width||3;ctx.setLineDash(opts.dash?[7,6]:[]);
+ ctx.beginPath();
+ vertices.forEach((v,i)=>{const p=screen(v);if(!i)ctx.moveTo(p.x,p.y);else ctx.lineTo(p.x,p.y);});
+ if(closed&&vertices.length>2)ctx.closePath();
+ ctx.stroke();ctx.setLineDash([]);
+ vertices.forEach((v,i)=>{const p=screen(v);ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(p.x,p.y,5,0,TWO);ctx.fill();ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();ctx.fillStyle=color;ctx.font='700 14px system-ui';ctx.fillText(letters[i]+labelSuffix,p.x+9,p.y-10);});
+ ctx.restore();
+}
+function drawInput(){
+ drawPolygon(original,'#273b57','',{width:3});
+ if(ghost)drawPolygon(ghost,'#9b69b6','′',{width:2,dash:true});
+}
+function drawCompleted(){
+ if(!completed.length)return;
+ ctx.save();ctx.strokeStyle=pass?'#14a07d':'#ed8c26';ctx.lineWidth=3.5;
+ for(const seg of segments){const a=screen(output[seg.a]),b=screen(output[seg.b]);ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);ctx.stroke();}
+ for(let i=0;i<completed.length;i++){
+  const p=screen(completed[i]);ctx.fillStyle='#fff';ctx.strokeStyle=pass?'#14a07d':'#e18010';ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.arc(p.x,p.y,6,0,TWO);ctx.fill();ctx.stroke();
+  ctx.fillStyle=ctx.strokeStyle;ctx.font='800 15px system-ui';ctx.fillText(outLabel(i),p.x+8,p.y-10);
+ }
+ ctx.restore();
+}
+function blinking(time){
+ if(stage==='done'||stage==='line'||stage==='draw')return;
+ const p=screen(input[idx]),al=.45+.55*Math.abs(Math.sin(time*.006));
+ ctx.save();ctx.fillStyle='rgba(239,54,78,'+al+')';ctx.beginPath();ctx.arc(p.x,p.y,9,0,TWO);ctx.fill();
+ ctx.strokeStyle='rgba(239,54,78,'+al+')';ctx.lineWidth=2;ctx.beginPath();ctx.arc(p.x,p.y,15,0,TWO);ctx.stroke();ctx.restore();
+}
+function drawRuler(){
+ if(stage==='done')return;
+ ctx.save();ctx.translate(ruler.x,ruler.y);ctx.rotate(ruler.a);
+ ctx.fillStyle='rgba(255,221,107,.24)';ctx.strokeStyle='rgba(90,119,150,.9)';ctx.lineWidth=2;
+ ctx.beginPath();ctx.moveTo(-225,0);ctx.lineTo(225,0);ctx.lineTo(0,-153);ctx.closePath();ctx.fill();ctx.stroke();
+ ctx.strokeStyle='#265d9c';ctx.lineWidth=3.1;ctx.beginPath();ctx.moveTo(-225,0);ctx.lineTo(225,0);ctx.stroke();
+ // Sifir ekseni: triangle apex -> base center and beyond.
+ ctx.save();ctx.setLineDash([7,5]);ctx.strokeStyle=(stage==='align'||stage==='mark')?'#c62546':'#32649b';ctx.lineWidth=2.4;
+ ctx.beginPath();ctx.moveTo(0,-153);ctx.lineTo(0,110);ctx.stroke();ctx.restore();
+ ctx.fillStyle='#2e608d';ctx.font='800 14px system-ui';ctx.fillText('0',6,-8);
+ // Santimetre isaretleri duz kenar boyunca iki yonde esit aralikli.
+ for(let i=-6;i<=6;i++){const x=i*32;ctx.strokeStyle='#4b7599';ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,i%2===0?-14:-9);ctx.stroke();
+  if(i&&i%2===0){ctx.font='10px system-ui';ctx.fillStyle='#506d8a';ctx.fillText(String(Math.abs(i/2)),x-3,-17);}
+ }
+ ctx.fillStyle='#2c5e95';ctx.font='800 12px system-ui';ctx.fillText('Geodreieck',-50,-55);
+ ctx.fillStyle='#f1fcff';ctx.strokeStyle='#2368d2';ctx.lineWidth=3;
+ ctx.beginPath();ctx.arc(0,-174,16,0,TWO);ctx.fill();ctx.stroke();
+ ctx.fillStyle='#2368d2';ctx.font='800 21px system-ui';ctx.fillText('↻',-11,-166);
+ ctx.restore();
+}
+function drawAssistance(){
+ if(stage==='mark'){
+  const p=screen(input[idx]),q=screen(output[idx]),f=screen(projectFoot(input[idx],axes[currentAxis]));
+  ctx.save();ctx.setLineDash([5,6]);ctx.strokeStyle='#e05b55';ctx.lineWidth=1.6;
+  ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(f.x,f.y);ctx.stroke();
+  ctx.strokeStyle='rgba(36,142,181,.8)';ctx.beginPath();ctx.moveTo(f.x,f.y);ctx.lineTo(q.x,q.y);ctx.stroke();
+  ctx.setLineDash([]);ctx.fillStyle='#287c97';ctx.font='700 12px system-ui';ctx.fillText('?',q.x+5,q.y-5);ctx.restore();
+ }
+ if(stage==='line'||stage==='draw'){
+  const e=lineCandidates(),p=screen(output[e.a]),q=screen(output[e.b]);
+  ctx.save();ctx.strokeStyle='#ec8d1c';ctx.lineWidth=1.7;ctx.setLineDash([4,5]);
+  ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.setLineDash([]);
+  if(stage==='draw'){
+   const v=unit(sub(q,p)),center=mul(add(p,q),.5),end=add(center,mul(v,25));
+   ctx.strokeStyle='#e04332';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(center.x-v.x*28,center.y-v.y*28);ctx.lineTo(end.x,end.y);ctx.stroke();
+   const n={x:-v.y,y:v.x};ctx.beginPath();ctx.moveTo(end.x,end.y);ctx.lineTo(end.x-v.x*11+n.x*7,end.y-v.y*11+n.y*7);ctx.moveTo(end.x,end.y);ctx.lineTo(end.x-v.x*11-n.x*7,end.y-v.y*11-n.y*7);ctx.stroke();
+  }
+  ctx.restore();
+ }
+ if(drawPreview){ctx.save();ctx.strokeStyle='#f08714';ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(drawPreview.a.x,drawPreview.a.y);ctx.lineTo(drawPreview.b.x,drawPreview.b.y);ctx.stroke();ctx.restore();}
+}
+function frame(time){
+ if(toastUntil&&time>toastUntil){toastUntil=0;$('toast').className='';}
+ drawGrid();
+ if(activeAxes.g)drawAxis(axes.g,'g','#247db5');
+ if(activeAxes.h)drawAxis(axes.h,'h','#b059aa');
+ if(activeAxes.l)drawAxis(axes.l,'l','#247db5');
+ drawInput();drawCompleted();blinking(time);drawAssistance();drawRuler();
+ requestAnimationFrame(frame);
+}
+function pointer(e){const rect=canvas.getBoundingClientRect();return {x:e.clientX-rect.left,y:e.clientY-rect.top};}
+function insideTriangle(pt){
+ const local=rot(sub(pt,ruler),-ruler.a);
+ return local.y>=-155&&local.y<=24 && local.x>=-230&&local.x<=230 && (local.y>0||Math.abs(local.x)<225*(1+local.y/155));
+}
+function pointerDown(e){
+ if(stage==='done')return;
+ const p=pointer(e),grip=add(ruler,rot({x:0,y:-174},ruler.a));
+ if(stage==='draw'){
+  const ends=expectedLine();
+  if(dist(p,ends[0])<20){gesture={type:'draw',first:ends[0],last:ends[1]};drawPreview={a:ends[0],b:p};canvas.setPointerCapture(e.pointerId);return;}
+  if(dist(p,ends[1])<20){gesture={type:'draw',first:ends[1],last:ends[0]};drawPreview={a:ends[1],b:p};canvas.setPointerCapture(e.pointerId);return;}
+ }
+ if(stage==='mark'&&dist(p,screen(output[idx]))<16){
+  if(correctlyPlaced()){acceptPoint();}else showToast(T().off,true);
+  return;
+ }
+ if(dist(p,grip)<27){gesture={type:'rotate',start:Math.atan2(p.y-ruler.y,p.x-ruler.x),startA:ruler.a};canvas.setPointerCapture(e.pointerId);return;}
+ if(insideTriangle(p)||dist(p,ruler)<55){
+  gesture={type:'move',delta:sub(ruler,p)};canvas.setPointerCapture(e.pointerId);return;
+ }
+ if(stage==='mark')showToast(T().wrong,true);
+ else if(stage==='align'||stage==='line')showToast(T().off,true);
+ else if(stage==='draw')showToast(T().wrongLine,true);
+}
+function pointerMove(e){
+ if(!gesture)return;const p=pointer(e);
+ if(gesture.type==='move'){const q=add(p,gesture.delta);ruler.x=q.x;ruler.y=q.y;checkRuler();}
+ else if(gesture.type==='rotate'){ruler.a=gesture.startA+Math.atan2(p.y-ruler.y,p.x-ruler.x)-gesture.start;checkRuler();}
+ else if(gesture.type==='draw'){drawPreview.b=p;}
+}
+function pointerUp(e){
+ if(gesture&&gesture.type==='draw'){
+  const p=pointer(e);
+  if(dist(p,gesture.last)<22&&correctEdge()){drawPreview=null;nextAfterLine();}
+  else{drawPreview=null;showToast(T().wrongLine,true);}
+ }
+ gesture=null;
+}
+canvas.addEventListener('pointerdown',pointerDown);
+canvas.addEventListener('pointermove',pointerMove);
+canvas.addEventListener('pointerup',pointerUp);
+canvas.addEventListener('pointercancel',()=>{gesture=null;drawPreview=null;});
+canvas.addEventListener('contextmenu',e=>e.preventDefault());
+$('rotLeft').onclick=()=>{ruler.a-=Math.PI/36;checkRuler();};
+$('rotRight').onclick=()=>{ruler.a+=Math.PI/36;checkRuler();};
+$('axisG').onclick=()=>switchAxis('g');
+$('axisH').onclick=()=>switchAxis('h');
+$('axisL').onclick=()=>switchAxis('l');
+$('task').onchange=()=>{kind=$('task').value;newTask();};
+$('new').onclick=newTask;
+$('language').onchange=()=>{lang=$('language').value;translate();};
+$('home').onclick=()=>{window.location.href='../index.html';};
+$('help').onclick=()=>$('overlay').classList.add('show');
+$('helpClose').onclick=()=>$('overlay').classList.remove('show');
+$('overlay').addEventListener('pointerdown',e=>{if(e.target===$('overlay'))$('overlay').classList.remove('show');});
+window.addEventListener('keydown',e=>{if(e.key==='Escape')$('overlay').classList.remove('show');if(e.key==='ArrowLeft'){ruler.a-=Math.PI/180;checkRuler();}if(e.key==='ArrowRight'){ruler.a+=Math.PI/180;checkRuler();}});
+new ResizeObserver(resize).observe(canvas);
+try{const p=new URLSearchParams(location.search).get('lang');if(p&&tr[p]){lang=p;$('language').value=p;}}catch(e){}
+chooseTask();newTask();translate();requestAnimationFrame(frame);
+})();
+</script>
+<script src="/projeler/analytics.js?v=20261114-auto"></script>
+</body>
+</html>
