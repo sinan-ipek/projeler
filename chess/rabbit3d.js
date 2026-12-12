@@ -1,4 +1,4 @@
-/* Igor 3D Rabbit v3.11.6 — randomized location, wardrobe and hand props.
+/* Igor 3D Rabbit v3.11.7 — randomized location, wardrobe and hand props.
    Shared Chess3D loader starts only when a feature requests 3D.
    3D work runs only during success; SVG remains the fallback. */
 (()=>{
@@ -233,34 +233,57 @@
         confetti.push(p);
       }
     }
-    const car=new T.Group();
+    const car=new T.Group(), door=new T.Group();
     const wheels=[];
     if(driving){
       const colors=[0xffd000,0xe52329,0xff7900,0x68d52b,0x1767dd,0x853cc8,0x151515,0xffffff];
       lastCar=(lastCar+1+Math.floor(Math.random()*(colors.length-1)))%colors.length;
-      const paint=mat(colors[lastCar],.23), rubber=mat(0x171717), metal=mat(0x999999,.3), windowMat=mat(0x243b4c,.18);
+      const paint=mat(colors[lastCar],.16), rubber=mat(0x151515), metal=mat(0xb9bec8,.22), windowMat=mat(0x243b4c,.18), carbon=mat(0x202126,.4);
+      paint.metalness=.28;metal.metalness=.65;
       const box=geom(new T.BoxGeometry(1,1,1));
-      function wedge(points,width,material){
+      function panel(parent,points,depth,material,z=0){
         const shape=new T.Shape();points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
-        const g=geom(new T.ExtrudeGeometry(shape,{depth:width,bevelEnabled:false}));g.translate(0,0,-width/2);
-        return mesh(car,g,material,0,0,0,1,1,1);
+        const g=geom(new T.ExtrudeGeometry(shape,{depth,bevelEnabled:true,bevelSize:.025,bevelThickness:.025,bevelSegments:1,steps:1}));g.translate(0,0,-depth/2);
+        return mesh(parent,g,material,0,0,z,1,1,1);
       }
-      wedge([[-1.95,.36],[-1.8,.78],[-.65,.91],[.65,.83],[1.98,.49],[1.9,.30]],1.45,paint);
-      wedge([[-.95,.85],[-.48,1.38],[.38,1.38],[1.03,.82]],1.08,windowMat);
-      wedge([[-.52,1.38],[.38,1.38],[.48,1.43],[-.48,1.43]],1.12,paint);
-      for(const x of [-1.25,1.25])for(const z of [-.76,.76]){
-        const w=new T.Group();w.position.set(x,.39,z);car.add(w);wheels.push(w);
-        mesh(w,geom(new T.CylinderGeometry(.39,.39,.24,20)),rubber,0,0,0,1,1,1).rotation.x=Math.PI/2;
-        mesh(w,geom(new T.CylinderGeometry(.24,.24,.25,12)),metal,0,0,0,1,1,1).rotation.x=Math.PI/2;
-        for(let i=0;i<5;i++){const spoke=mesh(w,box,rubber,0,0,z>0?.135:-.135,.045,.42,.025);spoke.rotation.z=i*Math.PI/5;}
+      panel(car,[[-2.08,.32],[-2.04,.52],[1.99,.48],[2.12,.32],[1.8,.22],[-1.85,.22]],1.65,carbon);
+      panel(car,[[-2.05,.48],[-1.96,.83],[-1.35,.95],[-.65,.85],[-.48,.55]],1.66,paint);
+      panel(car,[[.54,.48],[.60,.84],[1.3,.77],[2.12,.48],[1.94,.37]],1.66,paint);
+      panel(car,[[-.70,.30],[.65,.30],[.65,.51],[-.70,.51]],1.55,paint);
+      panel(car,[[-.65,.50],[.65,.50],[.65,.84],[.28,1.30],[-.43,1.30],[-.95,.85]],.88,carbon);
+      panel(car,[[-.92,.86],[-.45,1.35],[.30,1.35],[.78,.85]],.94,windowMat);
+      panel(car,[[-.49,1.35],[.30,1.35],[.39,1.40],[-.40,1.40]],1.05,paint);
+      // Fixed far-side door and a real hinged near-side scissor door.
+      const doorShape=[[-1.27,-.32],[-1.25,.04],[-.87,.48],[-.32,.48],[0,0],[0,-.32]];
+      door.position.set(.66,.84,.83);car.add(door);
+      panel(door,doorShape,.09,paint);
+      panel(door,[[-1.22,.04],[-.84,.45],[-.34,.45],[-.04,.04]],.035,windowMat,.055);
+      mesh(door,box,carbon,-1.03,-.07,.08,.23,.035,.035);
+      panel(car,[[-.61,.52],[.66,.52],[.66,.84],[.34,1.32],[-.21,1.32],[-.59,.88]],.09,paint,-.83);
+      for(const z of [-.85,.85]){
+        panel(car,[[-1.14,.55],[-.74,.81],[-.68,.54]],.025,carbon,z);
+        mesh(car,box,carbon,0,.32,z,1.28,.10,.10);
+        mesh(car,box,paint,.61,.92,z*1.14,.24,.13,.20);
       }
-      for(const z of [-.52,.52]){
-        mesh(car,box,shine,1.83,.56,z,.24,.075,.28);
-        mesh(car,box,red,-1.83,.65,z,.10,.10,.32);
+      for(const x of [-1.34,1.34])for(const z of [-.84,.84]){
+        const w=new T.Group();w.position.set(x,.40,z);car.add(w);wheels.push(w);
+        mesh(w,geom(new T.CylinderGeometry(.41,.41,.30,32)),rubber,0,0,0,1,1,1).rotation.x=Math.PI/2;
+        mesh(w,geom(new T.CylinderGeometry(.30,.30,.31,24)),metal,0,0,0,1,1,1).rotation.x=Math.PI/2;
+        mesh(w,geom(new T.CylinderGeometry(.255,.255,.32,24)),carbon,0,0,0,1,1,1).rotation.x=Math.PI/2;
+        for(let i=0;i<10;i++){const spoke=mesh(w,box,metal,0,0,z>0?.17:-.17,.045,.53,.025);spoke.rotation.z=i*Math.PI/10;}
+        ell(w,metal,0,0,z>0?.19:-.19,.075,.075,.035);
       }
-      mesh(car,box,ink,-1.55,.99,0,.60,.09,1.48);
-      mesh(car,box,ink,-1.55,.85,0,.12,.25,.80);
-      car.scale.setScalar(1.35);car.rotation.y=-.28;scene.add(car);
+      for(const z of [-.57,.57]){
+        const light=mesh(car,box,shine,1.82,.64,z,.40,.055,.23);light.rotation.y=z>0?-.24:.24;
+        mesh(car,box,red,-2.00,.72,z,.07,.07,.34);
+        mesh(car,box,carbon,1.99,.39,z,.14,.12,.43);
+        mesh(car,box,carbon,-1.97,.35,z,.12,.13,.39);
+      }
+      for(let i=0;i<6;i++)mesh(car,box,carbon,-1.45+i*.105,.94,0,.05,.035,.83);
+      for(const z of [-.56,.56])mesh(car,box,carbon,-1.74,1.02,z,.08,.25,.08);
+      mesh(car,box,paint,-1.74,1.16,0,.43,.075,1.65);
+      mesh(car,box,metal,-2.07,.35,0,.12,.13,.32);
+      car.scale.setScalar(1.35);car.rotation.y=-.12;scene.add(car);
     }
     const mode=cfg.dance;
     const beginning=performance.now();
@@ -278,11 +301,11 @@
     function frame(now){
       if(stopped)return;
       const t=(now-beginning)/1000;
-      if(t>=(driving?6:2.75)){stop();return;}
+      if(t>=(driving?8:2.75)){stop();return;}
       if(now-lastRender<32){raf=requestAnimationFrame(frame);return;}
       lastRender=now;
       if(t<.2)wrap.style.opacity=String(Math.min(1,t/.2));
-      else if(t>(driving?5.7:2.45))wrap.style.opacity=String(Math.max(0,((driving?6:2.75)-t)/.3));
+      else if(t>(driving?7.7:2.45))wrap.style.opacity=String(Math.max(0,((driving?6:2.75)-t)/.3));
       else wrap.style.opacity="1";
       const wave=t*14;
       if(mode===0){
@@ -310,15 +333,18 @@
       if(flagCloth)flagCloth.rotation.y=Math.sin(wave*.55)*.26;
       if(driving){
         const clamp=v=>Math.max(0,Math.min(1,v));
-        const ease=v=>1-Math.pow(1-clamp(v),3);
-        car.position.x=-6+5*ease(t/1.2)+7*Math.pow(clamp((t-4.8)/1.2),2);
-        wheels.forEach(w=>w.rotation.z=-car.position.x/.39);
-        const exit=clamp((t-1.2)/.6),enter=clamp((t-4.2)/.6);
-        root.visible=t>=1.2&&t<4.8;
-        root.scale.setScalar(.68);
-        root.position.x=car.position.x+2.55*exit*(1-enter);
-        root.position.z=1.55*exit*(1-enter);
-        root.position.y+=.45*Math.sin(Math.PI*exit)+.45*Math.sin(Math.PI*enter);
+        const smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
+        car.position.x=-8+7*smooth(t/1.35)+10*smooth((t-6.6)/1.4);
+        wheels.forEach(w=>w.rotation.z=-car.position.x/.54);
+        const open=smooth((t-1.35)/.45)*(1-smooth((t-6.05)/.55));
+        door.rotation.z=-1.38*open;
+        const out=smooth((t-1.85)/.85),back=smooth((t-5.15)/.85),step=out*(1-back);
+        root.visible=t>=1.85&&t<6;
+        root.scale.setScalar(.42+.30*step);
+        const pos=car.localToWorld(new T.Vector3(-.05+.72*step,.53*(1-step),.42+1.10*step));
+        root.position.x=pos.x;root.position.z=pos.z;
+        root.position.y=pos.y+(step>.99?root.position.y:.16*Math.sin(Math.PI*step));
+        if(step<.99){root.rotation.z=-.30*(1-step);root.rotation.y=-.35*(1-step);}
       }
       renderer.render(scene,camera);
       raf=requestAnimationFrame(frame);
