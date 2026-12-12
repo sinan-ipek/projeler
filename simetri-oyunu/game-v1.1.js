@@ -18,13 +18,13 @@ const cross=(a,b)=>a.x*b.y-a.y*b.x,from=a=>V(Math.cos(a),Math.sin(a));
 const rotate=(p,a)=>V(p.x*Math.cos(a)-p.y*Math.sin(a),p.x*Math.sin(a)+p.y*Math.cos(a));
 const angleDist=(a,b)=>Math.acos(clamp(Math.abs(Math.cos(a-b)),0,1));
 const LANG={
- tr:{title:'Simetri Oyunu · Gönyeyle Yansıtma',axes:'Eksenler',g:'Yatay g',h:'Düşey h',l:'Eğik l',task:'Soru',optg:"Şekli g'de yansıt",opth:"Şekli h'de yansıt",optgh:"Önce g'de, sonra h'de yansıt",optl:"Şekli l'de yansıt",askg:"Şekli g'de yansıt.",askh:"Şekli h'de yansıt.",askgh:"Şekli önce g'de, sonra h'de yansıt.",askl:"Şekli l'de yansıt.",new:'Yeni şekil',grid:'Kareli zemin',normal:'Normal',aligned:'Eksene hizalı',off:'Kapalı',editOn:'Nokta / Eksen taşı: Açık',editOff:'Nokta / Eksen taşı: Kapalı',fit:'Sığdır',rotate:'Gönyeyi döndür',stepAlign:'{p} kırmızı yanıp sönüyor. Gönyenin SIFIR kenarını {a} eksenine taşı ve çakıştır.',stepMark:"Eksenden eşit uzaklığı ölç. Karşı tarafta {p}' noktasını tıkla.",stepLine:"{a}' ile {b}' noktalarına gönyenin düz kenarını hizala; taşı ve döndür.",stepDraw:"Ok yönünde {a}' noktasından {b}' noktasına gönyenin kenarı boyunca sürükle.",done:'Bravo! Şekli doğru yansıttın.',next:'İlk yansıtma tamam! Şimdi h eksenine göre yansıt.',good:'Tamam! Yapıştı.',bad:'Biraz daha yaklaştır ve gönye ile ölç.',lineBad:'Düz kenarı izle ve hedef noktaya kadar sürükle.',editHint:'Düzenleme etkin. Noktaları ve eksenleri sürükleyebilirsin.',constraint:'Şekil eksenin tek yanında ve yeterince uzağında kalmalı.',helpTitle:'Nasıl oynanır?',help:'1. Yanıp sönen noktayı izle. 2. Gönyeyi sürükle ve sıfır kenarını eksenle çakıştır. Gönye yaklaşınca otomatik yapışır. 3. Karşı tarafta eşit uzaklıktaki noktayı tıkla. 4. İki nokta olunca gönyenin düz kenarını aralarına hizala ve oku izleyerek çiz. Fare tekeriyle yakınlaştır. İki gridden yalnızca biri açık olabilir. Düzenleme düğmesiyle noktaları ve eksenleri hareket ettirebilirsin.',pass:'Yansıtma',open:'Açık',closed:'Kapalı'},
- de:{title:'Spiegelungsspiel · Geodreieck',axes:'Achsen',g:'Waagrecht g',h:'Senkrecht h',l:'Schräg l',task:'Aufgabe',optg:'Spiegle an g',opth:'Spiegle an h',optgh:'Zuerst g, dann h',optl:'Spiegle an l',askg:'Spiegle die Figur an g.',askh:'Spiegle die Figur an h.',askgh:'Spiegle zuerst an g, dann an h.',askl:'Spiegle die Figur an l.',new:'Neue Figur',grid:'Raster',normal:'Normal',aligned:'An Achse',off:'Aus',editOn:'Punkte / Achsen: An',editOff:'Punkte / Achsen: Aus',fit:'Einpassen',rotate:'Geodreieck drehen',stepAlign:'Punkt {p} blinkt. Lege die NULLKANTE des Geodreiecks auf Achse {a}.',stepMark:"Miss den gleichen Abstand. Klicke Punkt {p}' auf der anderen Seite.",stepLine:"Lege die gerade Kante durch {a}' und {b}'. Bewege und drehe das Geodreieck.",stepDraw:"Ziehe entlang der Kante von {a}' nach {b}'.",done:'Super! Richtig gespiegelt.',next:'Die erste Spiegelung ist fertig. Jetzt an h.',good:'Gut! Eingerastet.',bad:'Noch etwas näher. Miss mit dem Geodreieck.',lineBad:'Folge der Kante bis zum Zielpunkt.',editHint:'Bearbeiten ist an. Bewege Punkte und Achsen.',constraint:'Die Figur muss auf einer Seite und weit genug von der Achse bleiben.',helpTitle:'Wie geht das?',help:'1. Den blinkenden Punkt finden. 2. Die Nullkante des Geodreiecks auf die Spiegelachse legen. Sie rastet ein. 3. Gegenüber den gleichen Abstand markieren. 4. Zwei gespiegelte Punkte mit der geraden Kante verbinden. Mausrad: Zoom. Entweder normales oder ausgerichtetes Raster. Im Bearbeitungsmodus Punkte und Achsen bewegen.',pass:'Spiegelung',open:'Offen',closed:'Geschlossen'},
- en:{title:'Reflection Game · Set Square',axes:'Axes',g:'Horizontal g',h:'Vertical h',l:'Slanted l',task:'Question',optg:'Reflect in g',opth:'Reflect in h',optgh:'First g, then h',optl:'Reflect in l',askg:'Reflect the shape in g.',askh:'Reflect the shape in h.',askgh:'Reflect first in g, then h.',askl:'Reflect the shape in l.',new:'New shape',grid:'Grid',normal:'Normal',aligned:'Axis aligned',off:'Off',editOn:'Move points / axes: On',editOff:'Move points / axes: Off',fit:'Fit',rotate:'Rotate set square',stepAlign:'Point {p} blinks. Match the set square ZERO EDGE with axis {a}.',stepMark:"Measure the same distance. Click to mark {p}' opposite the axis.",stepLine:"Place the straight edge along {a}' and {b}'. Drag and rotate the set square.",stepDraw:"Drag from {a}' to {b}' along the straight edge.",done:'Great! Reflection complete.',next:'First reflection done! Now reflect in h.',good:'Good! Snapped.',bad:'Move a little closer. Measure with the set square.',lineBad:'Follow the edge all the way to the end.',editHint:'Editing on. Drag points and axes.',constraint:'Keep all vertices on one side and away from the axis.',helpTitle:'How to play',help:'1. Find the blinking point. 2. Move the set square and align its zero edge to the mirror axis; it snaps. 3. Mark the equally distant point on the other side. 4. After two points, align the straight edge and drag from start to finish. Wheel to zoom. Two exclusive grid types, or none. Toggle editing to drag vertices and axes.',pass:'Reflection',open:'Open',closed:'Closed'}
+ tr:{title:'Simetri Oyunu · Gönyeyle Yansıtma',axes:'Eksenler',g:'Yatay g',h:'Düşey h',l:'Eğik l',task:'Soru',optg:"Şekli g'de yansıt",opth:"Şekli h'de yansıt",optgh:"Önce g'de, sonra h'de yansıt",optl:"Şekli l'de yansıt",askg:"Şekli g'de yansıt.",askh:"Şekli h'de yansıt.",askgh:"Şekli önce g'de, sonra h'de yansıt.",askl:"Şekli l'de yansıt.",stepAxis:'1/3 · Gönyenin kırmızı kesikli sıfır çizgisini {a} eksenine yapıştır. Önce yalnızca ekseni hizala.',stepPoint:'2/3 · Eksen yakalandı! Gönyeyi eksen boyunca kaydır; sıfır çizgisi {p} noktasının hizasına gelsin.',stepMark:'3/3 · {p} noktasından sıfır çizgisi boyunca karşı tarafa aynı uzaklığı ölç ve {p}′ noktasını koy.',new:'Yeni şekil',grid:'Kareli zemin',normal:'Normal',aligned:'Eksene hizalı',off:'Kapalı',editOn:'Nokta / Eksen taşı: Açık',editOff:'Nokta / Eksen taşı: Kapalı',fit:'Sığdır',rotate:'Gönyeyi döndür',stepAlign:'{p} kırmızı yanıp sönüyor. Gönyenin SIFIR kenarını {a} eksenine taşı ve çakıştır.',stepMark:"Eksenden eşit uzaklığı ölç. Karşı tarafta {p}' noktasını tıkla.",stepLine:"{a}' ile {b}' noktalarına gönyenin düz kenarını hizala; taşı ve döndür.",stepDraw:"Ok yönünde {a}' noktasından {b}' noktasına gönyenin kenarı boyunca sürükle.",done:'Bravo! Şekli doğru yansıttın.',next:'İlk yansıtma tamam! Şimdi h eksenine göre yansıt.',good:'Tamam! Yapıştı.',bad:'Biraz daha yaklaştır ve gönye ile ölç.',lineBad:'Düz kenarı izle ve hedef noktaya kadar sürükle.',editHint:'Düzenleme etkin. Noktaları ve eksenleri sürükleyebilirsin.',constraint:'Şekil eksenin tek yanında ve yeterince uzağında kalmalı.',helpTitle:'Nasıl oynanır?',help:'1. Yanıp sönen noktayı izle. 2. Gönyeyi sürükle ve sıfır kenarını eksenle çakıştır. Gönye yaklaşınca otomatik yapışır. 3. Karşı tarafta eşit uzaklıktaki noktayı tıkla. 4. İki nokta olunca gönyenin düz kenarını aralarına hizala ve oku izleyerek çiz. Fare tekeriyle yakınlaştır. İki gridden yalnızca biri açık olabilir. Düzenleme düğmesiyle noktaları ve eksenleri hareket ettirebilirsin.',pass:'Yansıtma',open:'Açık',closed:'Kapalı'},
+ de:{title:'Spiegelungsspiel · Geodreieck',axes:'Achsen',g:'Waagrecht g',h:'Senkrecht h',l:'Schräg l',task:'Aufgabe',optg:'Spiegle an g',opth:'Spiegle an h',optgh:'Zuerst g, dann h',optl:'Spiegle an l',askg:'Spiegle die Figur an g.',askh:'Spiegle die Figur an h.',askgh:'Spiegle zuerst an g, dann an h.',askl:'Spiegle die Figur an l.',stepAxis:'1/3 · Lege zuerst die rote gestrichelte Nullachse auf {a}.',stepPoint:'2/3 · Achse eingerastet! Schiebe entlang der Achse bis Punkt {p}.',stepMark:'3/3 · Miss den gleichen Abstand auf der anderen Seite und setze {p}′.',new:'Neue Figur',grid:'Raster',normal:'Normal',aligned:'An Achse',off:'Aus',editOn:'Punkte / Achsen: An',editOff:'Punkte / Achsen: Aus',fit:'Einpassen',rotate:'Geodreieck drehen',stepAlign:'Punkt {p} blinkt. Lege die NULLKANTE des Geodreiecks auf Achse {a}.',stepMark:"Miss den gleichen Abstand. Klicke Punkt {p}' auf der anderen Seite.",stepLine:"Lege die gerade Kante durch {a}' und {b}'. Bewege und drehe das Geodreieck.",stepDraw:"Ziehe entlang der Kante von {a}' nach {b}'.",done:'Super! Richtig gespiegelt.',next:'Die erste Spiegelung ist fertig. Jetzt an h.',good:'Gut! Eingerastet.',bad:'Noch etwas näher. Miss mit dem Geodreieck.',lineBad:'Folge der Kante bis zum Zielpunkt.',editHint:'Bearbeiten ist an. Bewege Punkte und Achsen.',constraint:'Die Figur muss auf einer Seite und weit genug von der Achse bleiben.',helpTitle:'Wie geht das?',help:'1. Den blinkenden Punkt finden. 2. Die Nullkante des Geodreiecks auf die Spiegelachse legen. Sie rastet ein. 3. Gegenüber den gleichen Abstand markieren. 4. Zwei gespiegelte Punkte mit der geraden Kante verbinden. Mausrad: Zoom. Entweder normales oder ausgerichtetes Raster. Im Bearbeitungsmodus Punkte und Achsen bewegen.',pass:'Spiegelung',open:'Offen',closed:'Geschlossen'},
+ en:{title:'Reflection Game · Set Square',axes:'Axes',g:'Horizontal g',h:'Vertical h',l:'Slanted l',task:'Question',optg:'Reflect in g',opth:'Reflect in h',optgh:'First g, then h',optl:'Reflect in l',askg:'Reflect the shape in g.',askh:'Reflect the shape in h.',askgh:'Reflect first in g, then h.',askl:'Reflect the shape in l.',stepAxis:'1/3 · First snap the red dashed zero axis onto mirror axis {a}.',stepPoint:'2/3 · Axis snapped! Slide along it to line up with {p}.',stepMark:'3/3 · Measure the same distance across and mark {p}′.',new:'New shape',grid:'Grid',normal:'Normal',aligned:'Axis aligned',off:'Off',editOn:'Move points / axes: On',editOff:'Move points / axes: Off',fit:'Fit',rotate:'Rotate set square',stepAlign:'Point {p} blinks. Match the set square ZERO EDGE with axis {a}.',stepMark:"Measure the same distance. Click to mark {p}' opposite the axis.",stepLine:"Place the straight edge along {a}' and {b}'. Drag and rotate the set square.",stepDraw:"Drag from {a}' to {b}' along the straight edge.",done:'Great! Reflection complete.',next:'First reflection done! Now reflect in h.',good:'Good! Snapped.',bad:'Move a little closer. Measure with the set square.',lineBad:'Follow the edge all the way to the end.',editHint:'Editing on. Drag points and axes.',constraint:'Keep all vertices on one side and away from the axis.',helpTitle:'How to play',help:'1. Find the blinking point. 2. Move the set square and align its zero edge to the mirror axis; it snaps. 3. Mark the equally distant point on the other side. 4. After two points, align the straight edge and drag from start to finish. Wheel to zoom. Two exclusive grid types, or none. Toggle editing to drag vertices and axes.',pass:'Reflection',open:'Open',closed:'Closed'}
 };
 let language='tr',kind='g',active={g:true,h:true,l:false},grid='normal',editing=false;
 let axes={},original=[],input=[],output=[],ghost=null,closed=true;
-let pass=0,index=0,stage='align',closing=false,completed=[],segments=[],targetAxis='g';
+let pass=0,index=0,stage='alignAxis',closing=false,completed=[],segments=[],targetAxis='g';
 let W=800,H=600,DPR=1,scale=32,origin=V(400,370),ruler={p:V(0,0),a:0};
 let gesture=null,preview=null,toastUntil=0,mouse=V(0,0),snapAt=0,topLimit=190,bottomLimit=120;
 let pointerId=null,editHasMoved=false;
@@ -85,82 +85,121 @@ function setAxes(k){
  else{active.l=false;active[k]=!active[k];if(!active.g&&!active.h)active[k]=true;}
  selectTask();buttons();generate();
 }
+// Tanınabilir şekiller: her biri en fazla 6 köşe; açık/kapalı bilgisi sabittir.
+// Yatay/dikey 1 birim = bir kare. Şablonlar x,y dizisi halinde yazılır.
 const shapes=[
- [[0,0],[3,-1],[5,1],[4,4],[1,4],[-1,2]],
- [[0,0],[3,-1],[5,2],[2,4]],
- [[-1,0],[1,-2],[4,-1],[5,2],[2,4]],
- [[0,0],[2,-2],[5,0],[4,3],[1,5],[-1,3]],
- [[-1,0],[2,-1],[4,1],[3,4],[0,3]],
- [[0,0],[3,0],[5,2],[4,5],[1,4],[-1,2]]
+ {name:'Ev',closed:true,pts:[[0,2],[0,0],[1.5,-1.5],[3,0],[3,2]]},
+ {name:'Ok',closed:true,pts:[[0,0],[2,0],[2,-1],[4,1],[2,3],[2,2]]},
+ {name:'Elmas',closed:true,pts:[[1.5,-1],[3,1],[1.5,3],[0,1]]},
+ {name:'Taç',closed:false,pts:[[0,2],[0,0],[1,1],[2,-1],[3,1],[4,0]]},
+ {name:'M',closed:false,pts:[[0,3],[0,0],[1.5,2],[3,0],[3,3]]},
+ {name:'4',closed:false,pts:[[3,3],[3,0],[0,2],[4,2]]},
+ {name:'Şimşek',closed:false,pts:[[2,0],[0,2],[2,2],[1,4],[4,1],[2,1]]}
 ];
 function generate(){
  axes={
- g:{p:V(0,Math.round((Math.random()-.5)*2)),a:0},
- h:{p:V(Math.round((Math.random()-.5)*2),0),a:Math.PI/2},
- l:{p:V((Math.random()-.5)*2,(Math.random()-.5)*2),a:(Math.random()<.5?-1:1)*(.49+Math.random()*.55)}
+  g:{p:V(0,Math.round((Math.random()-.5)*2)),a:0},
+  h:{p:V(Math.round((Math.random()-.5)*2),0),a:Math.PI/2},
+  l:{p:V(0,0),a:(Math.random()<.5?-1:1)*(.48+Math.random()*.55)}
  };
- closed=Math.random()<.58;
- const sample=shapes[Math.floor(Math.random()*shapes.length)].map(([x,y])=>V(x,y));
+ const shape=shapes[Math.floor(Math.random()*shapes.length)];
+ closed=shape.closed;
+ const raw=shape.pts.map(([x,y])=>V(x,y));
+ // Her nokta 1.5–5.5 kare aralığında: gönye ölçebilir.
+ const minX=Math.min(...raw.map(p=>p.x)),maxX=Math.max(...raw.map(p=>p.x));
+ const minY=Math.min(...raw.map(p=>p.y)),maxY=Math.max(...raw.map(p=>p.y));
+ const extentX=maxX-minX,extentY=maxY-minY;
+ // Gönye düz kenarı merkezden iki yöne 6 kare uzanır.
+ const nx=raw.map(p=>p.x-minX),ny=raw.map(p=>p.y-minY);
+ const gBase=-(1.55+Math.max(0,4-extentY)*.45);
+ const hBase=-(1.55+Math.max(0,4-extentX)*.45);
  if(kind==='l'){
-  const axis=axes.l,u=axdir(axis),n=axnormal(axis);
-  original=sample.map(p=>add(axis.p,add(mul(u,p.x-2),mul(n,p.y-8))));
+  const a=axes.l,u=axdir(a),n=axnormal(a);
+  original=raw.map((p,i)=>add(a.p,add(mul(u,nx[i]-extentX/2),mul(n,ny[i]+1.7))));
  }else if(kind==='g'){
-  original=sample.map(p=>V(p.x-2+Math.round(Math.random()*2),p.y-8+axes.g.p.y));
+  original=raw.map((p,i)=>V(nx[i]-extentX/2,ny[i]+gBase-extentY));
  }else if(kind==='h'){
-  original=sample.map(p=>V(p.x-8+axes.h.p.x,p.y-2+Math.round(Math.random()*2)));
+  original=raw.map((p,i)=>V(nx[i]+hBase-extentX,ny[i]-extentY/2));
  }else{
-  original=sample.map(p=>V(p.x-8+axes.h.p.x,p.y-8+axes.g.p.y));
+  // g ve h'ye göre art arda yansıtılırken şekil sol-alt bölgede kalsın.
+  original=raw.map((p,i)=>V(nx[i]+axes.h.p.x-extentX-1.6,ny[i]+axes.g.p.y-extentY-1.6));
  }
  beginExercise(true);
 }
 function beginExercise(refit){
  pass=0;index=0;closing=false;completed=[];segments=[];ghost=null;
  input=original.map(p=>({...p}));targetAxis=kind==='gh'?'g':kind;
- output=input.map(p=>reflect(p,axes[targetAxis]));stage='align';preview=null;
+ output=input.map(p=>reflect(p,axes[targetAxis]));stage='alignAxis';preview=null;
  if(refit)fit();placeRuler();guide();
 }
 function placeRuler(){
- const fp=foot(input[index],axes[targetAxis]),axis=axes[targetAxis];
- ruler.p=add(fp,V(1.45,-1.05));ruler.a=axis.a+.31;
+ const axis=axes[targetAxis],f=foot(input[index],axis);
+ // Gönyenin kesikli SIFIR EKSENİ, eksene paralel olmalı.
+ ruler.p=add(f,add(mul(axdir(axis),1.2),mul(axnormal(axis),1)));
+ ruler.a=axis.a-Math.PI/2+.24;
 }
 function lineEnds(){const a=closing?input.length-1:index-1,b=closing?0:index;return {a,b};}
 function lineTarget(){const ends=lineEnds();return [output[ends.a],output[ends.b]];}
-function snapAlign(){
- const a=axes[targetAxis],f=foot(input[index],a);
- if(angleDist(ruler.a,a.a)>.14)return false;
- if(Math.abs(signDist(ruler.p,a))>.48)return false;
- if(dist(ruler.p,f)>1.16)return false;
- ruler.p={...f};ruler.a=a.a;return true;
+function axisAligned(){
+ const axis=axes[targetAxis];
+ return angleDist(ruler.a+Math.PI/2,axis.a)<.12 && Math.abs(signDist(ruler.p,axis))<.32;
+}
+function snapAxis(){
+ const axis=axes[targetAxis];
+ if(!axisAligned())return false;
+ // İlk snap: sıfır çizgisi eksene çakışır, eksen boyunca konum serbest.
+ ruler.p=foot(ruler.p,axis);
+ ruler.a=axis.a-Math.PI/2;
+ return true;
+}
+function snapPoint(){
+ const axis=axes[targetAxis],f=foot(input[index],axis);
+ if(!axisAligned())return false;
+ // Sıfır ekseni zaten çakışık; şimdi eksen boyunca A'nın izdüşümüne kaydırılır.
+ if(Math.abs(dot(sub(ruler.p,f),axdir(axis)))>.40)return false;
+ ruler.p={...f};
+ return true;
 }
 function snapEdge(){
  const [p,q]=lineTarget(),middle=mul(add(p,q),.5),angle=Math.atan2(q.y-p.y,q.x-p.x);
- if(angleDist(ruler.a,angle)>.14)return false;
+ if(angleDist(ruler.a,angle)>.12)return false;
  const n=V(-Math.sin(ruler.a),Math.cos(ruler.a));
- if(Math.abs(dot(sub(p,ruler.p),n))>.44||Math.abs(dot(sub(q,ruler.p),n))>.44)return false;
- if(dist(ruler.p,middle)>3.5)return false;
+ if(Math.abs(dot(sub(p,ruler.p),n))>.40||Math.abs(dot(sub(q,ruler.p),n))>.40)return false;
+ if(dist(ruler.p,middle)>3.2)return false;
  ruler.p={...middle};ruler.a=angle;return true;
 }
 function trySnap(){
- if(stage==='align'&&snapAlign()){stage='mark';snapAt=performance.now();guide();toast(t().good);}
- else if(stage==='line'&&snapEdge()){stage='draw';snapAt=performance.now();guide();toast(t().good);}
+ // Sıraya kesinlikle uy: eksen -> nokta -> karşı nokta -> kenar -> çizgi.
+ if(stage==='alignAxis'&&snapAxis()){
+  stage='alignPoint';snapAt=performance.now();guide();toast(t().good);
+  return;
+ }
+ if(stage==='alignPoint'){
+  // Eksene zaten yapışmış gönye yalnızca eksen boyunca sürüklenebilir.
+  const a=axes[targetAxis];
+  ruler.p=foot(ruler.p,a);ruler.a=a.a-Math.PI/2;
+  if(snapPoint()){stage='mark';snapAt=performance.now();guide();toast(t().good);}
+  return;
+ }
+ if(stage==='line'&&snapEdge()){stage='draw';snapAt=performance.now();guide();toast(t().good);}
 }
 function acceptPoint(){
  completed.push(output[index]);toast(t().good);
  if(index>0){stage='line';}
- else{index++;stage='align';placeRuler();}
+ else{index++;stage='alignAxis';placeRuler();}
  guide();
 }
 function afterLine(){
  const e=lineEnds();segments.push(e);
  if(closing){finishPass();return;}
  if(index===input.length-1){if(closed){closing=true;stage='line';guide();}else finishPass();}
- else{index++;stage='align';placeRuler();guide();}
+ else{index++;stage='alignAxis';placeRuler();guide();}
 }
 function finishPass(){
  if(kind==='gh'&&pass===0){
   ghost=output.map(p=>({...p}));input=ghost.map(p=>({...p}));
   pass=1;index=0;closing=false;targetAxis='h';completed=[];segments=[];
-  output=input.map(p=>reflect(p,axes.h));stage='align';fit();placeRuler();guide();toast(t().next,false,3000);
+  output=input.map(p=>reflect(p,axes.h));stage='alignAxis';fit();placeRuler();guide();toast(t().next,false,3000);
  }else{stage='done';guide();toast(t().done,false,5000);}
 }
 function suffix(){return pass===0?'':'′';}
@@ -169,7 +208,8 @@ function guide(){
  $('ask').textContent=t()['ask'+kind];
  let message='';
  const name=CHARS[index]+suffix();
- if(stage==='align')message=txt('stepAlign',{p:name,a:targetAxis});
+ if(stage==='alignAxis')message=txt('stepAxis',{p:name,a:targetAxis});
+ if(stage==='alignPoint')message=txt('stepPoint',{p:name,a:targetAxis});
  if(stage==='mark')message=txt('stepMark',{p:name});
  if(stage==='line'||stage==='draw'){const e=lineEnds();message=txt(stage==='line'?'stepLine':'stepDraw',{a:CHARS[e.a]+suffix(),b:CHARS[e.b]+suffix()});}
  if(stage==='done')message=t().done;
@@ -277,7 +317,7 @@ function drawRuler(){
 }
 function guides(){
  const now=performance.now();
- if(stage==='align'||stage==='mark'){
+ if(stage==='alignAxis'||stage==='alignPoint'||stage==='mark'){
   const p=S(input[index]),footp=S(foot(input[index],axes[targetAxis]));
   ctx.save();ctx.strokeStyle='#d65e6a';ctx.setLineDash([6,5]);ctx.lineWidth=2;
   ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(footp.x,footp.y);ctx.stroke();ctx.setLineDash([]);
@@ -417,6 +457,7 @@ function pointerMove(e){
   ruler.p=add(g.start,sub(w,g.at));trySnap();return;
  }
  if(g.type==='rulerRotate'){
+  if(stage==='alignPoint')return;
   ruler.a=g.a+Math.atan2(p.y-S(ruler.p).y,p.x-S(ruler.p).x)-g.start;
   trySnap();return;
  }
@@ -440,7 +481,7 @@ function pointerUp(e){
    else if(index===input.length-1){
     if(closed){closing=true;stage='line';guide();}
     else finishPass();
-   }else{index++;stage='align';placeRuler();guide();}
+   }else{index++;stage='alignAxis';placeRuler();guide();}
    toast(t().good);
   }else toast(t().lineBad,true);
  }
