@@ -308,7 +308,7 @@ function shapeValid(){
  for(let i=0;i<original.length;i++){
   for(let j=0;j<i;j++)if(dist(original[i],original[j])<1.6)return false;
  }
- for(const k of activeAxesKeys()){
+ for(const k of axisSequence()){
   const ds=original.map(p=>signDist(p,axes[k]));
   if(ds.some(d=>Math.abs(d)<2.05)||ds.some(d=>d*ds[0]<=0))return false;
  }
