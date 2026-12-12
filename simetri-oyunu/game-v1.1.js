@@ -2,6 +2,13 @@
 'use strict';
 const $=id=>document.getElementById(id);
 const canvas=$('board'),ctx=canvas.getContext('2d');
+const sourceShape=$('sourceShape');
+const svgNS='http://www.w3.org/2000/svg';
+function svgElement(tag,attrs){
+ const e=document.createElementNS(svgNS,tag);
+ for(const [k,v] of Object.entries(attrs))e.setAttribute(k,String(v));
+ return e;
+}
 const TWO=Math.PI*2,CHARS='ABCDEF',HALF=6,IN=.35;
 const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
 const V=(x,y)=>({x,y});
@@ -33,23 +40,24 @@ const pixdist=(p,q)=>dist(S(p),S(q));
 const axisSequence=()=>kind==='gh'?['g','h']:[kind];
 const stageshape=()=>{let p=original;const all=[...p];for(const k of axisSequence()){p=p.map(x=>reflect(x,axes[k]));all.push(...p);}return all;};
 function fit(){
- // Görünür bütün aşamaları hesaba kat; en üstteki kontrol ve açıklama panellerini dışarıda bırak.
- const pts=stageshape();
- if(!pts.length)return;
- let minX=Math.min(...pts.map(p=>p.x)),maxX=Math.max(...pts.map(p=>p.x));
- let minY=Math.min(...pts.map(p=>p.y)),maxY=Math.max(...pts.map(p=>p.y));
- // Şekil ile ekran sınırları arasında yeterli boşluk.
- const xPad=2.3,yPad=2.3;
- minX-=xPad;maxX+=xPad;minY-=yPad;maxY+=yPad;
+ // İlk görünümde tam şekli en az 140-180 px boyunda göster;
+ // ikinci yansıtmanın uzak noktaları yakınlaştırmayı bozmasın.
+ if(!original.length)return;
+ const xs=original.map(p=>p.x),ys=original.map(p=>p.y);
+ const minX=Math.min(...xs),maxX=Math.max(...xs),minY=Math.min(...ys),maxY=Math.max(...ys);
+ const spanX=Math.max(1,maxX-minX),spanY=Math.max(1,maxY-minY);
+ const controls=$('controls').getBoundingClientRect();
+ const opt=$('displayOptions').getBoundingClientRect();
  const guideRect=$('guide').getBoundingClientRect();
- const panelRect=$('displayOptions').getBoundingClientRect();
- const controlsRect=$('controls').getBoundingClientRect();
- const top=Math.max(110,Math.min(H-185,Math.max(guideRect.bottom,panelRect.bottom,controlsRect.bottom)+22));
- const bottom=Math.max(top+120,H-(W<720?175:125));
- const left=W<720?24:35,right=W-(W<720?24:35);
- const usableW=Math.max(130,right-left),usableH=Math.max(120,bottom-top);
- scale=clamp(Math.min(usableW/Math.max(1,maxX-minX),usableH/Math.max(1,maxY-minY)),9,58);
- origin=V((left+right)/2-(minX+maxX)*scale/2,(top+bottom)/2-(minY+maxY)*scale/2);
+ const safeTop=Math.max(controls.bottom,opt.bottom,guideRect.bottom)+22;
+ const safeBottom=H-(W<720?145:105);
+ const usableH=Math.max(135,safeBottom-safeTop);
+ const desiredWidth=W<720?W*.57:W*.42;
+ scale=clamp(Math.min(desiredWidth/spanX,usableH/spanY),20,48);
+ const centerX=(minX+maxX)/2,centerY=(minY+maxY)/2;
+ const visibleCenterX=W<720?W*.55:W*.61;
+ const visibleCenterY=clamp((safeTop+safeBottom)/2,H*.42,H*.77);
+ origin=V(visibleCenterX-centerX*scale,visibleCenterY-centerY*scale);
 }
 function resize(){
  const oldW=W,oldH=H;W=canvas.clientWidth;H=canvas.clientHeight;
@@ -296,13 +304,28 @@ function guides(){
  }
  if(preview){ctx.save();ctx.strokeStyle='#f08d18';ctx.lineWidth=4;ctx.beginPath();const p=S(preview.from),q=S(preview.to);ctx.moveTo(p.x,p.y);ctx.lineTo(q.x,q.y);ctx.stroke();ctx.restore();}
 }
+function updateSourceSVG(){
+ if(!sourceShape||!original.length)return;
+ sourceShape.setAttribute('viewBox','0 0 '+W+' '+H);
+ const pts=original.map(S);
+ if(!pts.every(p=>Number.isFinite(p.x)&&Number.isFinite(p.y)))return;
+ const d=pts.map((p,i)=>(i?'L':'M')+p.x.toFixed(2)+' '+p.y.toFixed(2)).join(' ')+(closed?' Z':'');
+ let line=sourceShape.firstElementChild;
+ if(!line){line=svgElement('path',{class:'figureLine'});sourceShape.appendChild(line);}
+ line.setAttribute('d',d);
+ while(sourceShape.children.length>1)sourceShape.lastElementChild.remove();
+ pts.forEach((p,i)=>{
+  sourceShape.appendChild(svgElement('circle',{class:'figureNode',cx:p.x,cy:p.y,r:6}));
+  const label=svgElement('text',{class:'figureLabel',x:p.x+10,y:p.y-11});
+  label.textContent=CHARS[i];sourceShape.appendChild(label);
+ });
+}
 function frame(now){
  if(toastUntil&&now>toastUntil){toastUntil=0;$('toast').className='';}
  drawGrid();
  for(const k of ['g','h','l'])if(active[k])drawAxis(k,k==='h'?'#af529f':'#257cbd');
- // Gönye arkada kalır: ne kadar hareket ettirilirse ettirilsin öğrenci şekli görür.
  drawRuler();
- polyline(original,'#243850',false,'');
+ updateSourceSVG();
  if(ghost)polyline(ghost,'#9b69b6',true,'′',2);
  drawCompleted();guides();
  requestAnimationFrame(frame);
