@@ -1,4 +1,4 @@
-/* Igor 3D Rabbit v3.13.2 — randomized location, wardrobe and hand props.
+/* Igor 3D Rabbit v3.13.3 — randomized location, wardrobe and hand props.
    Shared Chess3D loader starts only when a feature requests 3D.
    3D work runs only during success; SVG remains the fallback. */
 (()=>{
@@ -280,7 +280,7 @@
         }
       }
       ell(scene,snow,0,-.07,0,2.65,.10,1.25);
-      for(let i=0;i<52;i++){
+      for(let i=0;i<100;i++){
         const p=ell(scene,snow,(Math.random()-.5)*5,Math.random()*3.8,(Math.random()-.5)*2.5,.035,.035,.035);
         flakes.push({p,y:p.position.y,x:p.position.x});
       }
