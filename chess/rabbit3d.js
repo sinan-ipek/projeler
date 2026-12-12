@@ -1,4 +1,4 @@
-/* Igor 3D Rabbit v3.11.8 — randomized location, wardrobe and hand props.
+/* Igor 3D Rabbit v3.11.9 — randomized location, wardrobe and hand props.
    Shared Chess3D loader starts only when a feature requests 3D.
    3D work runs only during success; SVG remains the fallback. */
 (()=>{
@@ -233,7 +233,7 @@
         confetti.push(p);
       }
     }
-    let rewardEnvironment=null;
+    
     const car=new T.Group(), door=new T.Group();
     const wheels=[];
     if(driving){
@@ -241,27 +241,15 @@
       lastCar=(lastCar+1+Math.floor(Math.random()*(colors.length-1)))%colors.length;
       const paint=mat(colors[lastCar],.16), rubber=mat(0x151515), metal=mat(0xb9bec8,.22), windowMat=mat(0x243b4c,.18), carbon=mat(0x202126,.4);
       const golden=lastCar===colors.length-1;
-      paint.metalness=golden?1:.28;metal.metalness=.65;
+      paint.metalness=golden?.55:.28;metal.metalness=.65;
       if(golden){
-        // Procedural studio environment: broad softboxes and dark reflection bands.
-        const envCanvas=document.createElement("canvas");envCanvas.width=1024;envCanvas.height=512;
-        const ec=envCanvas.getContext("2d");
-        if(ec){
-          const gradient=ec.createLinearGradient(0,0,0,512);
-          gradient.addColorStop(0,"#aab7ca");gradient.addColorStop(.35,"#e7e9ed");gradient.addColorStop(.49,"#414750");gradient.addColorStop(.52,"#161a20");gradient.addColorStop(1,"#76706a");
-          ec.fillStyle=gradient;ec.fillRect(0,0,1024,512);
-          for(const [x,y,w,h] of [[35,60,220,85],[370,85,110,220],[650,35,300,75],[790,230,160,40]]){
-            ec.fillStyle="#ffffff";ec.fillRect(x,y,w,h);
-          }
-          const texture=new T.CanvasTexture(envCanvas);texture.mapping=T.EquirectangularReflectionMapping;texture.colorSpace=T.SRGBColorSpace;
-          const pmrem=new T.PMREMGenerator(renderer);
-          const target=pmrem.fromEquirectangular(texture);
-          scene.environment=target.texture;scene.environmentIntensity=1.5;
-          paint.color.setHex(0xffc653);paint.roughness=.12;paint.envMapIntensity=1.8;
-          metal.color.setHex(0x28282b);metal.roughness=.28;
-          texture.dispose();pmrem.dispose();
-          rewardEnvironment=target;
+        paint.color.setHex(0xffc653);paint.roughness=.19;
+        // Lightweight direct studio highlights, no PMREM or extra GPU render target.
+        for(const [x,y,z,power] of [[-4,5,3,3],[4,3,4,2],[0,5,-4,2.5]]){
+          const lamp=new T.DirectionalLight(0xfff4da,power);
+          lamp.position.set(x,y,z);scene.add(lamp);
         }
+        metal.color.setHex(0x28282b);metal.roughness=.28;
       }
       const box=geom(new T.BoxGeometry(1,1,1));
       function panel(parent,points,depth,material,z=0){
@@ -316,7 +304,7 @@
       stopped=true;
       cancelAnimationFrame(raf);
       wrap.remove();
-      rewardEnvironment?.dispose();
+      
       renderer.dispose();
       geometries.forEach(g=>g.dispose());
       materials.forEach(m=>m.dispose());
