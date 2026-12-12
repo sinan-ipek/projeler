@@ -1,4 +1,4 @@
-/* Igor 3D Rabbit v3.13.4 — randomized location, wardrobe and hand props.
+/* Igor 3D Rabbit v3.13.5 — randomized location, wardrobe and hand props.
    Shared Chess3D loader starts only when a feature requests 3D.
    3D work runs only during success; SVG remains the fallback. */
 (()=>{
@@ -147,7 +147,7 @@
     // Bowtie: separate 3-D mesh lobes and a gold button.
     if(cfg.scarf){
       ell(root,scarfMat,0,1.60,.33,.45,.115,.22);
-      const strip=ell(root,scarfMat,.15,1.40,.40,.11,.27,.07);
+      const strip=mesh(root,geom(new T.BoxGeometry(.22,.54,.035)),scarfMat,.15,1.34,.43,1,1,1);
       strip.rotation.z=-.14;
     }else{
       const leftBow=ell(root,bow,-.17,1.60,.41,.21,.12,.075);
@@ -255,7 +255,8 @@
       mesh(snowHat,geom(new T.CylinderGeometry(.28,.32,.48,24)),coal,0,.25,0,1,1,1);
       mesh(snowHat,geom(new T.CylinderGeometry(.325,.325,.075,24)),scarf,0,.07,0,1,1,1);
       ell(snowman,scarf,0,1.94,0,.43,.115,.40);
-      snowScarf=ell(snowman,scarf,.22,1.70,.40,.105,.29,.065);
+      snowScarf=new T.Group();snowScarf.position.set(.22,1.94,.43);snowman.add(snowScarf);
+      mesh(snowScarf,geom(new T.BoxGeometry(.21,.58,.035)),scarf,0,-.29,0,1,1,1);
       snowArm=new T.Group();snowArm.position.set(.42,1.60,0);snowman.add(snowArm);
       for(const sign of [-1,1]){
         const parent=sign===1?snowArm:snowman;
