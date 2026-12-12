@@ -1,0 +1,386 @@
+<!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Girih</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f6f3eb;color:#15363c;font:15px system-ui}header,nav,footer{display:flex;align-items:center;gap:10px;padding:12px 3%;flex-wrap:wrap}strong{font: bold 29px Georgia;letter-spacing:2px;margin-right:auto}button,select,a{border:1px solid #15363c33;border-radius:9px;height:40px;padding:0 12px;color:inherit;background:white;font:inherit;cursor:pointer}a,#help{display:grid;place-items:center;width:40px;padding:0;background:#ffda42}#help{background:white;font-weight:bold;font-size:20px}button:hover,select:hover{border-color:#16847b}nav{padding-top:0}#save{background:#154c50;color:white;margin-left:auto}input{accent-color:#14766c;vertical-align:middle}label{white-space:nowrap}main{flex:1;min-height:320px;overflow:hidden;position:relative}canvas{position:absolute;width:100%;height:100%;touch-action:none;cursor:grab}body{display:flex;flex-direction:column;height:100dvh}footer{font-size:11px;color:#777;padding:7px 12px}dialog{border:none;border-radius:14px;max-width:min(360px,92vw);padding:24px;line-height:1.6}dialog::backdrop{background:#00182599}dialog button{float:right} @media(max-width:600px){nav,header{gap:6px}nav{font-size:13px}input[type=range]{width:88px}select,button{padding:0 8px}}
+nav select{max-width:100%}#mode{font-weight:600}main{background:#102e48}header strong{letter-spacing:1px}footer{min-height:30px}
+i{font-style:normal} [hidden]{display:none!important} #mode{max-width:min(100%,320px)} canvas{cursor:grab}.export{display:flex;align-items:center;margin-left:auto;gap:6px}#save{min-width:78px}#save:disabled{opacity:.65;cursor:progress}</style>
+<header><strong>Girih</strong><a aria-label="Home" href="https://sinan-ipek.github.io/projeler/index.html"><svg width="25" height="25" viewBox="0 0 24 24"><path d="M1 11 12 1 23 11H20V22H14V14H10V22H4V11Z"/></svg></a><select id="lang" aria-label="Language"><option value="tr">Türkçe</option><option value="de">Deutsch</option><option value="en">English</option></select><button id="help">?</button></header>
+<nav><select id="mode"></select><label hidden id="loop"><input type="checkbox" id="continuous" checked><span id="looptext"></span></label><select id="palette"></select><label><input id="edges" type="checkbox"><span></span></label><select id="depth"></select><label id="overlay"><input type="checkbox" checked id="large"><i></i></label><label>− <input id="size" type="range" min="7" step="0.5" max="170" value="65" aria-label="Zoom"> +</label><button id="reset">↺</button><div class="export"><select id="resolution"><option value="2048">2048 px</option><option value="4096" selected>4096 px</option><option value="8192">8192 px</option></select><button id="save">↓ PNG</button></div></nav>
+<main><canvas></canvas></main><footer></footer>
+<dialog><button onclick="this.parentNode.close()">×</button><b>Girih</b><p></p></dialog>
+<script>
+const $=s=>document.querySelector(s), c=$('canvas'),screenCtx=c.getContext('2d'),mode=$('#mode'),pal=$('#palette'),lang=$('#lang'),size=$('#size'),edges=$('#edges');
+const words={
+tr:['Ongen ve papyon|Altıgen|Eşkenar dörtgen|Beşgen rozet|İsfahan · Çift kat|Ongen ve mekik|Dönüşümlü sıralar|Kâşân · Yıldız ve haç|Elhamra · Sekiz köşe|Altı kollu yıldız|On iki kollu yıldız|◈ Ongen|◈ Papyon|◈ Uzun altıgen|◈ Ongen ve papyon|◈ Mekik ağı|◈ Dönüşümlü ağ|◈ Altıgen ağı|Beş taş · Taç|Beş taş · Çark|Beş taş · Papyon şeridi|Beş taş · Çift mekik|Beş taş · Baklava|Beş taş · İkiz papyon|◈ Papyon zinciri|◈ Örgü|◈ Üç mekik','Turkuaz|Lacivert|Toprak|İsfahan|Kâşân|Elhamra|İlhanlı|Timurlu','Taşları göster','Desen seç. Rengi değiştir. Resmi sürükle. Fare tekeri ile büyüt veya küçült. Uzun kenarı seç. PNG ile resmi kaydet.','Yüksek çözünürlüklü PNG','Sıfırla'],
+de:['Zehneck und Schleife|Sechseck|Raute|Fünfeckrosette|Isfahan · Zwei Ebenen|Zehneck und Spindel|Wechselnde Reihen|Kaschan · Stern und Kreuz|Alhambra · Achtstern|Sechsstern|Zwölfstern|◈ Zehneck|◈ Schleife|◈ Langes Sechseck|◈ Zehneck und Schleife|◈ Spindelnetz|◈ Wechselnetz|◈ Sechsecknetz|Fünf Steine · Krone|Fünf Steine · Rad|Fünf Steine · Schleifenband|Fünf Steine · Doppelspindel|Fünf Steine · Rauten|Fünf Steine · Doppelschleife|◈ Schleifenkette|◈ Geflecht|◈ Drei Spindeln','Türkis|Dunkelblau|Erde|Isfahan|Kaschan|Alhambra|Ilchaniden|Timuriden','Steine zeigen','Wähle ein Muster und eine Farbe. Ziehe das Bild. Mit dem Mausrad wird es größer oder kleiner. Wähle die Länge der langen Seite. Klicke auf PNG.','PNG in hoher Auflösung','Zurücksetzen'],
+en:['Decagon and bow tie|Hexagon|Rhombus|Pentagon rosette|Isfahan · Two layers|Decagon and spindle|Alternating rows|Kashan · Star and cross|Alhambra · Eight points|Six-pointed star|Twelve-pointed star|◈ Decagon|◈ Bow tie|◈ Long hexagon|◈ Decagon and bow tie|◈ Spindle mesh|◈ Alternating mesh|◈ Hexagon mesh|Five tiles · Crown|Five tiles · Wheel|Five tiles · Bow tie band|Five tiles · Twin spindles|Five tiles · Diamonds|Five tiles · Twin bows|◈ Bow tie chain|◈ Weave|◈ Three spindles','Turquoise|Navy|Earth|Isfahan|Kashan|Alhambra|Ilkhanid|Timurid','Show tiles','Pick a pattern and a color. Drag the picture. Use the wheel to zoom. Choose the long side in pixels. Click PNG to save.','High-resolution PNG','Reset']};
+const depth=$('#depth'),large=$('#large');
+const local={tr:['Ana taş','1. bölme','2. bölme','Büyük desen','◈ işaretli desenlerde bölme seç. Küçük taşları görmek için yaklaş.'],de:['Grundform','1. Teilung','2. Teilung','Großes Muster','Wähle bei ◈ eine Teilung. Zoome hinein. Dann siehst du die kleinen Steine.'],en:['Base','1st split','2nd split','Large pattern','Pick a split for ◈ patterns. Zoom in to see the small tiles.']};
+function translate(){
+ let t=words[lang.value];document.documentElement.lang=lang.value;
+ [mode,pal].forEach((el,i)=>{let k=el.selectedIndex;el.replaceChildren(...t[i].split('|').map(v=>new Option(v)));el.selectedIndex=Math.max(k,0)});
+ let a=local[lang.value],level=depth.selectedIndex;depth.replaceChildren(...[...a.slice(0,3),a[2].replace('2','3')].map(v=>new Option(v)));depth.selectedIndex=level<0?1:level;$('i').textContent=a[3];$('#looptext').textContent={tr:'Sürekli',de:'Endlos',en:'Continuous'}[lang.value];$('#edges + span').textContent=t[2];$('p').textContent=t[3]+' '+a[4];$('footer').textContent='v3.4 · '+t[4];$('#reset').title=t[5];
+ const desc={tr:'PNG uzun kenarı',de:'Lange PNG-Seite',en:'PNG longest side'}[lang.value];
+ $('#resolution').title=desc;$('#resolution').setAttribute('aria-label',desc)
+}
+lang.onchange=translate;translate();$('#help').onclick=()=>$('dialog').showModal();
+const colors=[['#073438','#106365','#09242e','#ffda91','#fff5d5'],['#101e40','#263e71','#060f29','#8bdadb','#f4faff'],['#632e28','#a55236','#3c1b19','#efb96d','#fff3d4']];
+// ground, glaze, dark outline, ribbon, highlight, accent, secondary glaze
+colors.push(
+ ['#112b52','#127f89','#081d38','#d7d9bb','#fff3d4','#37b2ac','#285689'],
+ ['#166f86','#f2e7cb','#192d52','#c49052','#fff6df','#214583','#a66539'],
+ ['#115d4c','#d9982c','#302925','#f4e8cc','#fff7dc','#215b88','#201f20'],
+ ['#1aa4ae','#182f78','#101e4c','#a0dad6','#e5efdc','#348fba','#147683'],
+ ['#153c71','#168f9c','#112543','#f2dfb6','#fff9de','#ab4932','#d5a246']);
+colors.slice(0,3).forEach(p=>p.push(p[3],p[1]));
+const rad=Math.PI/180,unit=a=>[Math.cos(a*rad),Math.sin(a*rad)],mul=(p,k)=>p.map(v=>v*k),add=([x,y],[u,v])=>[x+u,y+v],sub=(p,q)=>add(p,mul(q,-1)),mid=(p,q)=>mul(add(p,q),.5),cross=([x,y],[u,v])=>x*v-y*u;
+function polygon(turns,a=0,p=[0,0]){
+ return turns.map(t=>{let v=p;p=add(p,unit(a));a+=t;return v})
+}
+const d=Array.from({length:10},(_,i)=>mul(unit(18+36*i),1/(2*Math.sin(18*rad)))),X=[2*d[0][0],0],Y=mul(unit(72),X[0]);
+const bow=[d[1],d[0],add(X,d[3]),add(X,d[2]),add(Y,d[9]),add(Y,d[8])];
+const hex=polygon([36,108,36,36,108,36]),rh=polygon([72,108,72,108]);
+const flower=[d,...d.map((p,i)=>{let q=d[(i+1)%10],v=sub(p,q);return polygon(Array(5).fill(72),Math.atan2(v[1],v[0])/rad,q)})];
+const patterns=[[[d,bow],X,Y],[[hex],hex[2],hex[4]],[[rh],rh[1],rh[3]],[flower]];
+// Translate the oblique hexagon lattice without dropping its vertical component.
+patterns[1][1]=sub(mul(hex[2],2),hex[4]);
+patterns[1][2]=hex[2];
+const V=[0,1+2*d[1][1]], shuttle=[d[0],add(X,d[3]),add(add(V,X),d[6]),add(V,d[9]),add(V,d[8]),d[1]],
+tie=[d[1],add(V,d[8]),add(V,d[7]),add(V,d[6]),d[3],d[2]];
+const shift=(p,v)=>p.map(q=>add(q,v));
+patterns.push([[d,bow],X,Y],[[d,shuttle,tie],X,V],[[d,bow,shift(d,Y),shift(shuttle,Y),shift(tie,Y)],X,add(Y,V)]);
+const seq=(n,f)=>Array.from({length:n},(_,i)=>f(i));
+function star(n,R,r,a=0){return seq(2*n,i=>mul(unit(a+180*i/n),i%2?r:R))}
+const regular=(n,r,a=0)=>seq(n,i=>mul(unit(a+360*i/n),r));
+const rt=Math.sqrt(3),oct=star(8,1,Math.SQRT1_2/Math.cos(Math.PI/8)),six=star(6,1,1/rt);
+const D=2*Math.cos(15*rad);
+patterns.push([[oct],[2,0],[0,2]],[[regular(8,Math.SQRT2/1.306562965,22.5)],[2,0],[0,2]],[[six],[2,0],[1,rt]],[[regular(12,1,15)],[D,0],[D/2,D*rt/2]]);
+function path(p){let t=new Path2D();t.moveTo(...p[0]);p.slice(1).forEach(q=>t.lineTo(...q));t.closePath();return t}
+function motif(p){
+ let lines=new Path2D(),n=p.length,inside=[],concave=[];
+ for(let i=0;i<n;i++){
+ let v=p[i],a=mid(v,p[(i+n-1)%n]),b=mid(v,p[(i+1)%n]),u=sub(a,v),w=sub(b,v);
+ if(cross(u,w)>0){
+ concave.push(i);
+ // Connect opposite concave corners across the waist.
+ b=mid(p[(i+3)%n],p[(i+4)%n]);
+ let h=sub(b,a),center=mid(a,b),normal=[-h[1],h[0]];
+ if(cross(h,sub(v,a))<0)normal=mul(normal,-1);
+ v=add(center,mul(normal,.5*Math.tan(18*rad)))
+ }else{
+ let half=Math.acos(Math.max(-1,Math.min(1,4*(u[0]*w[0]+u[1]*w[1]))))/2;
+ v=add(v,mul(add(u,w),.5*Math.sin(54*rad)/Math.sin(126*rad-half)/Math.cos(half)))
+ }
+ inside.push(a,v);lines.moveTo(...a);lines.lineTo(...v);lines.lineTo(...b)
+ }
+ let shape=new Path2D();shape.moveTo(...p[0]);p.slice(1).forEach(q=>shape.lineTo(...q));shape.closePath();let area=new Path2D();
+ if(concave.length){
+  for(let i of concave){
+   let start=2*(i+1);
+   area.addPath(path(inside.concat(inside).slice(start,start+6)))
+  }
+ }else area=path(inside);
+ return {shape,lines,inside:area}
+}
+let offset=[0,0],cache=new Map();
+const defaults=[0,1,2,0,3,3,7,4,5,6,7,3,7,6,3,1,7,0,4,5,3,7,5,4,3,7,0];
+// Darb-i Imam dissection, geometry reconstructed from Fig. 25, Bridges 2008, p.303.
+// https://archive.bridgesmathart.org/2008/bridges2008-297.pdf
+// A child is [shape, centre x, centre y, bearing of the first edge] in unit-edge coordinates.
+// Whole boundary tiles are shared by both parents. A single key removes duplicate children.
+const ratio=4+2*Math.sqrt(5),parts={"B":[["H",-2.9270509831,-8.0574801069,0],["H",2.9270509831,-8.0574801069,0],["D",0.0,-8.0574801069,108],["H",3.8315594803,-6.8125309645,108],["H",2.0225424859,-1.2449491424,108],["D",2.9270509831,-4.0287400535,-144],["H",2.0225424859,1.2449491424,72],["H",3.8315594803,6.8125309645,72],["D",2.9270509831,4.0287400535,180],["H",2.9270509831,8.0574801069,180],["H",-2.9270509831,8.0574801069,180],["D",0.0,8.0574801069,-72],["H",-3.8315594803,6.8125309645,-72],["H",-2.0225424859,1.2449491424,-72],["D",-2.9270509831,4.0287400535,36],["H",-2.0225424859,-1.2449491424,-108],["H",-3.8315594803,-6.8125309645,-108],["D",-2.9270509831,-4.0287400535,0],["B",-2.3680339887,-7.2880592226,-108],["B",2.3680339887,-7.2880592226,-72],["B",1.4635254916,-6.0431100802,-36],["B",-0.0,-5.5675818221,0],["B",-1.4635254916,-6.0431100802,36],["H",2.3680339887,-6.3370027064,36],["D",0.0,0.0,72],["B",1.4635254916,-2.0143700267,36],["D",-0.0,-3.0776835372,72],["H",0.9045084972,-5.2736891959,72],["B",1.4635254916,2.0143700267,-36],["B",2.3680339887,7.2880592226,72],["H",2.3680339887,6.3370027064,-36],["B",1.4635254916,6.0431100802,36],["H",0.9045084972,5.2736891959,-72],["D",0.0,3.0776835372,108],["B",-2.3680339887,7.2880592226,108],["B",-1.4635254916,6.0431100802,144],["B",-0.0,5.5675818221,180],["H",-2.3680339887,6.3370027064,-144],["B",-1.4635254916,2.0143700267,-144],["H",-0.9045084972,5.2736891959,-108],["B",-1.4635254916,-2.0143700267,144],["H",-2.3680339887,-6.3370027064,144],["H",-0.9045084972,-5.2736891959,108]],"H":[["H",-4.9797965698,2.9270509831,-90],["H",-4.9797965698,-2.9270509831,-90],["D",-4.9797965698,0.0,18],["H",-4.2103756855,-5.2950849719,-54],["H",-0.7694208843,-10.0311529494,-54],["D",-2.4898982849,-7.6631189606,54],["H",0.7694208843,-10.0311529494,54],["H",4.2103756855,-5.2950849719,54],["D",2.4898982849,-7.6631189606,162],["H",4.9797965698,-2.9270509831,90],["H",4.9797965698,2.9270509831,90],["D",4.9797965698,0.0,-162],["H",4.2103756855,5.2950849719,126],["H",0.7694208843,10.0311529494,126],["D",2.4898982849,7.6631189606,-126],["H",-0.7694208843,10.0311529494,-126],["H",-4.2103756855,5.2950849719,-126],["D",-2.4898982849,7.6631189606,-18],["B",-4.2103756855,2.3680339887,162],["H",-3.7348474273,3.8315594803,162],["H",-3.7348474273,-3.8315594803,-162],["B",-4.2103756855,-2.3680339887,-162],["D",-2.4898982849,-1.8090169944,-126],["B",-2.4898982849,0.0,-90],["D",-2.4898982849,1.8090169944,-54],["B",-3.2593191692,-5.2950849719,-162],["H",-0.0,-8.7811529494,-90],["B",-0.7694208843,-8.222135955,-18],["D",-0.0,-5.8541019662,-54],["B",-1.7204774006,-5.2950849719,-18],["B",0.7694208843,-8.222135955,18],["H",3.7348474273,-3.8315594803,-18],["B",3.2593191692,-5.2950849719,-18],["B",1.7204774006,-5.2950849719,18],["B",4.2103756855,-2.3680339887,-18],["H",3.7348474273,3.8315594803,18],["B",4.2103756855,2.3680339887,18],["D",2.4898982849,1.8090169944,54],["B",2.4898982849,0.0,90],["D",2.4898982849,-1.8090169944,126],["B",3.2593191692,5.2950849719,18],["H",0.0,8.7811529494,90],["B",0.7694208843,8.222135955,162],["D",0.0,5.8541019662,126],["B",1.7204774006,5.2950849719,162],["B",-0.7694208843,8.222135955,-162],["B",-3.2593191692,5.2950849719,162],["B",-1.7204774006,5.2950849719,-162],["H",-2.4898982849,4.7360679775,-90],["H",-2.4898982849,-4.7360679775,90],["H",-1.2449491424,-3.8315594803,162],["B",-0.7694208843,-2.3680339887,162],["D",-0.0,-0.0,-54],["B",-0.7694208843,2.3680339887,-162],["H",-1.2449491424,3.8315594803,-162],["H",1.2449491424,-3.8315594803,-162],["H",2.4898982849,-4.7360679775,90],["H",2.4898982849,4.7360679775,-90],["H",1.2449491424,3.8315594803,-18],["B",0.7694208843,2.3680339887,-18],["B",0.7694208843,-2.3680339887,18],["H",-0.0,-2.9270509831,-90],["H",-0.0,2.9270509831,-90]],"D":[["H",13.3036954353,1.2449491424,108],["H",11.4946784409,6.8125309645,108],["D",12.3991869381,4.0287400535,-144],["H",10.0311529494,8.8269009912,144],["H",5.2950849719,12.2678557924,144],["D",7.6631189606,10.5473783918,-108],["H",2.9270509831,13.0372766767,180],["H",-2.9270509831,13.0372766767,180],["D",0.0,13.0372766767,-72],["H",-5.2950849719,12.2678557924,-144],["H",-10.0311529494,8.8269009912,-144],["D",-7.6631189606,10.5473783918,-36],["H",-11.4946784409,6.8125309645,-108],["H",-13.3036954353,1.2449491424,-108],["D",-12.3991869381,4.0287400535,0],["H",-13.3036954353,-1.2449491424,-72],["H",-11.4946784409,-6.8125309645,-72],["D",-12.3991869381,-4.0287400535,36],["H",-10.0311529494,-8.8269009912,-36],["H",-5.2950849719,-12.2678557924,-36],["D",-7.6631189606,-10.5473783918,72],["H",-2.9270509831,-13.0372766767,0],["H",2.9270509831,-13.0372766767,0],["D",-0.0,-13.0372766767,108],["H",5.2950849719,-12.2678557924,36],["H",10.0311529494,-8.8269009912,36],["D",7.6631189606,-10.5473783918,144],["H",11.4946784409,-6.8125309645,72],["H",13.3036954353,-1.2449491424,72],["D",12.3991869381,-4.0287400535,180],["B",12.3991869381,1.5388417686,0],["H",12.3991869381,0.0,0],["H",10.0311529494,7.2880592226,36],["B",10.9356614466,6.0431100802,36],["B",10.0311529494,4.7981609378,72],["B",10.0311529494,3.2593191692,108],["B",10.9356614466,2.0143700267,144],["B",9.1266444522,8.5330083651,36],["H",3.8315594803,11.7923275343,72],["B",5.2950849719,11.3167992761,72],["B",5.2950849719,9.7779575075,108],["B",6.1995934691,8.5330083651,144],["B",7.6631189606,8.0574801069,180],["B",2.3680339887,12.2678557924,72],["H",-3.8315594803,11.7923275343,108],["B",-2.3680339887,12.2678557924,108],["B",-1.4635254916,11.02290665,144],["B",0.0,10.5473783918,180],["B",1.4635254916,11.02290665,-144],["B",-5.2950849719,11.3167992761,108],["H",-10.0311529494,7.2880592226,144],["B",-9.1266444522,8.5330083651,144],["B",-7.6631189606,8.0574801069,180],["B",-6.1995934691,8.5330083651,-144],["B",-5.2950849719,9.7779575075,-108],["B",-10.9356614466,6.0431100802,144],["H",-12.3991869381,0.0,-180],["B",-12.3991869381,1.5388417686,180],["B",-10.9356614466,2.0143700267,-144],["B",-10.0311529494,3.2593191692,-108],["B",-10.0311529494,4.7981609378,-72],["B",-12.3991869381,-1.5388417686,180],["H",-10.0311529494,-7.2880592226,-144],["B",-10.9356614466,-6.0431100802,-144],["B",-10.0311529494,-4.7981609378,-108],["B",-10.0311529494,-3.2593191692,-72],["B",-10.9356614466,-2.0143700267,-36],["B",-9.1266444522,-8.5330083651,-144],["H",-3.8315594803,-11.7923275343,-108],["B",-5.2950849719,-11.3167992761,-108],["B",-5.2950849719,-9.7779575075,-72],["B",-6.1995934691,-8.5330083651,-36],["B",-7.6631189606,-8.0574801069,0],["B",-2.3680339887,-12.2678557924,-108],["H",3.8315594803,-11.7923275343,-72],["B",2.3680339887,-12.2678557924,-72],["B",1.4635254916,-11.02290665,-36],["B",-0.0,-10.5473783918,0],["B",-1.4635254916,-11.02290665,36],["B",5.2950849719,-11.3167992761,-72],["H",10.0311529494,-7.2880592226,-36],["B",9.1266444522,-8.5330083651,-36],["B",7.6631189606,-8.0574801069,0],["B",6.1995934691,-8.5330083651,36],["B",5.2950849719,-9.7779575075,72],["B",10.9356614466,-6.0431100802,-36],["B",12.3991869381,-1.5388417686,0],["B",10.9356614466,-2.0143700267,36],["B",10.0311529494,-3.2593191692,72],["B",10.0311529494,-4.7981609378,108],["H",11.4946784409,1.2449491424,72],["H",11.4946784409,-1.2449491424,108],["H",8.5676274578,7.7635874808,-72],["H",10.0311529494,5.7492174541,144],["D",7.6631189606,5.5675818221,72],["H",9.472135955,4.0287400535,180],["D",7.6631189606,2.4898982849,108],["H",10.0311529494,2.3082626529,-144],["D",9.472135955,-0.0,144],["H",2.3680339887,11.3167992761,-36],["H",4.7360679775,10.5473783918,180],["D",2.9270509831,9.0085366232,108],["H",5.2950849719,8.8269009912,-144],["D",4.7360679775,6.5186383384,144],["H",6.7586104634,7.7635874808,-108],["H",-4.7360679775,10.5473783918,0],["H",-2.3680339887,11.3167992761,-144],["D",-2.9270509831,9.0085366232,144],["H",-0.9045084972,10.2534857657,-108],["D",0.0,8.0574801069,180],["H",0.9045084972,10.2534857657,-72],["H",-10.0311529494,5.7492174541,36],["H",-8.5676274578,7.7635874808,-108],["D",-7.6631189606,5.5675818221,180],["H",-6.7586104634,7.7635874808,-72],["D",-4.7360679775,6.5186383384,-144],["H",-5.2950849719,8.8269009912,-36],["H",-11.4946784409,-1.2449491424,72],["H",-11.4946784409,1.2449491424,-72],["D",-9.472135955,0.0,-144],["H",-10.0311529494,2.3082626529,-36],["D",-7.6631189606,2.4898982849,-108],["H",-9.472135955,4.0287400535,0],["H",-8.5676274578,-7.7635874808,108],["H",-10.0311529494,-5.7492174541,-36],["D",-7.6631189606,-5.5675818221,-108],["H",-9.472135955,-4.0287400535,0],["D",-7.6631189606,-2.4898982849,-72],["H",-10.0311529494,-2.3082626529,36],["H",-2.3680339887,-11.3167992761,144],["H",-4.7360679775,-10.5473783918,0],["D",-2.9270509831,-9.0085366232,-72],["H",-5.2950849719,-8.8269009912,36],["D",-4.7360679775,-6.5186383384,-36],["H",-6.7586104634,-7.7635874808,72],["H",4.7360679775,-10.5473783918,180],["H",2.3680339887,-11.3167992761,36],["D",2.9270509831,-9.0085366232,-36],["H",0.9045084972,-10.2534857657,72],["D",-0.0,-8.0574801069,0],["H",-0.9045084972,-10.2534857657,108],["H",10.0311529494,-5.7492174541,-144],["H",8.5676274578,-7.7635874808,72],["D",7.6631189606,-5.5675818221,0],["H",6.7586104634,-7.7635874808,108],["D",4.7360679775,-6.5186383384,36],["H",5.2950849719,-8.8269009912,144],["H",10.0311529494,-2.3082626529,144],["D",7.6631189606,-2.4898982849,72],["H",9.472135955,-4.0287400535,-180],["B",5.2950849719,4.7981609378,108],["B",6.1995934691,3.5532117953,144],["D",4.7360679775,1.5388417686,108],["B",7.1041019662,0.7694208843,72],["B",7.1041019662,-0.7694208843,108],["B",1.4635254916,6.9941665965,144],["B",2.9270509831,6.5186383384,180],["D",2.9270509831,4.0287400535,144],["B",-2.9270509831,6.5186383384,180],["B",-1.4635254916,6.9941665965,-144],["D",0.0,4.9797965698,180],["B",-6.1995934691,3.5532117953,-144],["B",-5.2950849719,4.7981609378,-108],["D",-2.9270509831,4.0287400535,-144],["B",-7.1041019662,-0.7694208843,-108],["B",-7.1041019662,0.7694208843,-72],["D",-4.7360679775,1.5388417686,-108],["B",-5.2950849719,-4.7981609378,-72],["B",-6.1995934691,-3.5532117953,-36],["D",-4.7360679775,-1.5388417686,-72],["B",-1.4635254916,-6.9941665965,-36],["B",-2.9270509831,-6.5186383384,0],["D",-2.9270509831,-4.0287400535,-36],["B",2.9270509831,-6.5186383384,0],["B",1.4635254916,-6.9941665965,36],["D",-0.0,-4.9797965698,0],["B",6.1995934691,-3.5532117953,36],["B",5.2950849719,-4.7981609378,72],["D",2.9270509831,-4.0287400535,36],["D",4.7360679775,-1.5388417686,72],["H",5.2950849719,3.8471044215,-144],["H",2.3680339887,1.7204774006,36],["B",2.3680339887,0.7694208843,108],["H",2.9270509831,0.0,0],["H",6.5450849719,0.0,180],["H",2.0225424859,6.2247457122,-108],["H",0.9045084972,2.783790911,72],["B",1.4635254916,2.0143700267,144],["H",-2.0225424859,6.2247457122,-72],["H",-0.9045084972,2.783790911,108],["B",0.0,2.4898982849,-180],["H",-5.2950849719,3.8471044215,-36],["H",-2.3680339887,1.7204774006,144],["B",-1.4635254916,2.0143700267,-144],["H",-6.5450849719,0.0,0],["H",-2.9270509831,-0.0,-180],["B",-2.3680339887,0.7694208843,-108],["H",-5.2950849719,-3.8471044215,36],["H",-2.3680339887,-1.7204774006,-144],["B",-2.3680339887,-0.7694208843,-72],["H",-2.0225424859,-6.2247457122,72],["H",-0.9045084972,-2.783790911,-108],["B",-1.4635254916,-2.0143700267,-36],["H",2.0225424859,-6.2247457122,108],["H",0.9045084972,-2.783790911,-72],["B",-0.0,-2.4898982849,0],["H",5.2950849719,-3.8471044215,144],["H",2.3680339887,-1.7204774006,-36],["B",1.4635254916,-2.0143700267,36],["B",2.3680339887,-0.7694208843,72],["D",0.0,0.0,108]]};
+const roses=[[[[1.3090169943749477, 0.9510565162951536], [2.118033988749895, 1.538841768587627], [1.8090169943749475, 2.48989828488278], [0.8090169943749476, 2.4898982848827806], [0.5000000000000001, 1.5388417685876268]], [[4.440892098500626e-16, 3.077683537175254], [0.8090169943749477, 2.4898982848827806], [1.8090169943749475, 2.48989828488278], [1.5000000000000004, 3.440954801177934], [0.6909830056250534, 4.028740053470408], [-0.30901699437494656, 4.028740053470408]], [[3.2360679774997916, 1.9021130325903064], [4.045084971874739, 2.4898982848827793], [3.236067977499792, 3.0776835371752527], [2.9270509831248446, 4.028740053470406], [2.118033988749897, 3.4409548011779334], [2.927050983124844, 2.85316954888546]], [[3.618033988749894, -3.0776835371752562], [4.618033988749893, -3.0776835371752567], [4.9270509831248415, -2.126627020880104], [3.927050983124842, -2.126627020880103]]], [[[1.3090169943749477, 0.9510565162951536], [2.118033988749895, 1.538841768587627], [1.8090169943749475, 2.48989828488278], [0.8090169943749476, 2.4898982848827806], [0.5000000000000001, 1.5388417685876268]], [[4.440892098500626e-16, 3.077683537175254], [0.8090169943749477, 2.4898982848827806], [1.8090169943749475, 2.48989828488278], [1.5000000000000004, 3.440954801177934], [0.6909830056250534, 4.028740053470408], [-0.30901699437494656, 4.028740053470408]], [[3.1180339887498936, -3.4409548011779347], [3.9270509831248415, -2.8531695488854623], [3.618033988749895, -1.9021130325903088], [2.809016994374947, -2.489898284882781]], [[4.545084971874736, -0.9510565162951552], [5.545084971874736, -0.9510565162951564], [5.23606797749979, -2.6645352591003757e-15], [5.545084971874738, 0.9510565162951505], [4.545084971874739, 0.9510565162951519], [4.854101966249685, -1.887379141862766e-15]]]];
+const turn=([x,y],a)=>{const [u,v]=unit(a);return [x*u-y*v,x*v+y*u]};
+const center=p=>mul(p.reduce(add,[0,0]),1/p.length);
+const centered=p=>shift(p,mul(center(p),-1));
+const base={D:regular(10,1/(2*Math.sin(18*rad))),H:centered(hex),B:centered(polygon([108,-36,108,108,-36,108]))};
+const seed={P:centered(polygon(Array(5).fill(72))),R:centered(rh),D:base.D,B:base.B,H:base.H.map(v=>turn(v,-90))};
+const motifs=Object.fromEntries(Object.entries(seed).map(([key,p])=>[key,motif(p)]));
+const starts={P:0,R:0,D:108,H:-90,B:0};
+for(let key of ['D','B'])patterns.push([[seed[key]]]);
+patterns.push([[base.H]],patterns[0],patterns[5],patterns[6],patterns[1]);
+for(let group of roses)patterns.push([[base.D,...group.flatMap(p=>seq(10,i=>p.map(v=>turn(v,36*i))))]]);
+function identify(p){
+ let type=p.length===10?'D':p.some((a,i)=>cross(sub(p[(i+1)%6],a),sub(p[(i+2)%6],p[(i+1)%6]))<0)?'B':'H';
+ let j=0;
+ if(type==='H')j=p.findIndex((a,i)=>{let b=p[(i+1)%6],v=sub(b,a),w=sub(p[(i+2)%6],b);return v[0]*w[0]+v[1]*w[1]>.5&&Math.hypot(...sub(a,center(p)))<1});
+ if(type==='B')j=p.findIndex((a,i)=>Math.abs(Math.hypot(...sub(mid(a,p[(i+1)%6]),center(p)))-.9510565163)<.001);
+ const e=sub(p[(j+1)%p.length],p[j]);
+ return [type,...center(p),Math.round(Math.atan2(e[1],e[0])/rad)-starts[type]]
+}
+const roots=patterns.slice(11,18).map(([ps])=>ps.map(identify));
+// Period vectors and tile centres, in edge-length units, relative to a bow tie.
+const combinations=[[[-0.36327126400268006, 5.354101966249685], [["D", -1.0633135104401, -1.4635254915624, 90], ["B", 0.0, 0.0, 234], ["H", 1.3572061365863, 0.5590169943749, 18], ["R", 0.1122569941449, 2.5815594803123, 54], ["R", 0.1122569941449, 0.9635254915624, 234], ["P", 0.9629078024969, 1.7725424859374, 162], ["P", -0.7383938142071, 1.7725424859374, 198]]], [[-0.587785252292472, 6.045084971874738], [["D", 0.7694208842938, -2.3680339887499, 90], ["H", -0.7694208842938, -0.5590169943749, 270], ["H", 0.9510565162952, 0.0, -54], ["B", 0.0, 0.0, 18], ["R", -1.3572061365863, 2.3680339887499, 54], ["R", -1.3572061365863, 0.75, 54], ["P", -0.5065553282342, 1.5590169943749, 162], ["P", 0.8698265922369, 1.5590169943749, 198]]], [[-1.5388417685876263, 6.354101966249685], [["D", -1.06331351044, 1.4635254915624, 90], ["H", -1.0633135104401, -3.0815594803123, 270], ["R", 0.9510565162952, -2.9270509831248, 270], ["R", 0.0, -2.9270509831248, 18], ["B", 0.0, 0.0, 126], ["H", 0.7694208842938, -0.5590169943749, 18], ["R", -1.0633135104401, -0.9635254915624, 54], ["P", -0.212662702088, -1.7725424859374, -54], ["P", 1.1637192183832, -1.7725424859374, 54]]], [[4.440892098500626e-16, 6.47213595499958], [["D", 1.06331351044, -1.4635254915624, 90], ["B", 0.0, 0.0, -54], ["H", -1.3572061365863, 0.5590169943749, -18], ["B", -0.0, -2.9270509831248, 54], ["H", -1.3572061365863, 2.9860679774998, 198], ["R", -0.1122569941449, 0.9635254915624, 54], ["R", -0.1122569941449, 2.5815594803123, 54], ["P", -0.9629078024969, 1.7725424859374, -18], ["P", 0.7383938142071, 1.7725424859374, 18]]], [[-0.5877852522924725, 4.045084971874737], [["D", 1.06331351044, -1.4635254915624, 90], ["B", 0.0, 0.0, -54], ["H", -1.3572061365863, 0.5590169943749, -18], ["B", -0.5877852522925, 1.1180339887499, 234]]], [[-1.5388417685876277, 4.736067977499791], [["D", 0.7694208842938, -2.3680339887499, 90], ["H", -0.7694208842938, -0.5590169943749, 270], ["H", 0.9510565162952, 0.0, -54], ["B", 0.0, 0.0, 18], ["B", 1.2449491424414, 0.9045084971875, 234]]], [[-0.5877852522924716, 5.427050983124842], [["D", 0.7694208842938, -2.3680339887499, 90], ["H", -0.7694208842938, -0.5590169943749, 270], ["H", 0.9510565162952, 0.0, -54], ["B", 0.0, 0.0, 18], ["H", -1.3572061365863, 1.25, 90], ["B", 0.1816356320013, 1.25, 270]]]];
+for(const [period,items] of combinations){
+ const group=items.map(([t,x,y,bearing])=>[t,x,y,bearing-starts[t]]);
+ roots[patterns.length-11]=group;
+ patterns.push([group.map(([t,x,y,a])=>seed[t].map(p=>add([x,y],turn(p,a)))),X,period])
+}
+const continuous=$('#continuous');
+function actualMode(){
+ const i=mode.selectedIndex;
+ return i>=11&&i<=13&&continuous.checked?[14,24,17][i-11]:i
+}
+function five(i){return i>=20&&i<=23}
+function recursive(i){return i>=11&&i<=17||i>=24}
+// Cache only the small-scale interior. Each texture follows the actual subdivision.
+const miniCache=new Map();
+function miniature(t,n,col){
+ const key=[t,n,pal.selectedIndex,edges.checked,large.checked].join('/');
+ if(miniCache.has(key))return miniCache.get(key);
+ if(miniCache.size>45)miniCache.clear();
+ const bmp=document.createElement('canvas');bmp.width=bmp.height=512;
+ const g=bmp.getContext('2d');g.setTransform(146,0,0,146,256,256);
+ g.lineCap=g.lineJoin='round';g.fillStyle=col[0];g.fillRect(-2,-2,4,4);
+ for(const [kind,x,y,bearing] of parts[t]){
+  g.save();g.scale(1/ratio,1/ratio);g.translate(x,y);g.rotate((bearing-starts[kind])*rad);
+  const o=motifs[kind];
+  if(n>1){
+   g.clip(o.shape);g.drawImage(miniature(kind,n-1,col),-256/146,-256/146,512/146,512/146)
+  }else if(edges.checked){
+   g.fillStyle={D:'#a1e5e9',H:'#abdfa1',B:'#f4a19a'}[kind];g.fill(o.shape);
+   g.lineWidth=.037;g.strokeStyle='#143538';g.stroke(o.shape)
+  }else{
+   g.fillStyle=col[{D:1,H:6,B:5}[kind]];g.fill(o.inside)
+  }
+  if(n===1||large.checked){
+   g.globalAlpha=edges.checked?(n===1?.42:.85):1;
+   g.lineWidth=n===1?.104:.064;g.strokeStyle=col[2];g.stroke(o.lines);
+   g.lineWidth=n===1?.067:.041;g.strokeStyle=col[n===1?4:3];g.stroke(o.lines)
+  }
+  g.restore()
+ }
+ for(let w=256;w>=64;w/=2){
+  const reduced=document.createElement('canvas');reduced.width=reduced.height=w;
+  reduced.getContext('2d').drawImage(bmp,0,0,w,w);bmp['m'+w]=reduced
+ }
+ miniCache.set(key,bmp);return bmp
+}
+function renderNew(id,s,W,H,col,paint,repeat,k){
+ const [tiles,A,B]=patterns[id];
+ if(id===18||id===19){
+  tiles.forEach((p,i)=>{
+   if(!cache.has(p))cache.set(p,motif(p));const o=cache.get(p);
+   paint(o.inside,[1,5,6,1,5][Math.ceil(i/10)]);paint(o.lines,2,.105);paint(o.lines,3,.066);
+   if(edges.checked)paint(o.shape,4,1.4/s)
+  });return
+ }
+ let level=five(id)?0:depth.selectedIndex;
+ const requested=level;
+ const detailScale=ctx.canvas===pngCanvas?Math.max(1,Math.min(k,Math.sqrt(6000000/(W*H)))):1;
+ while(level>0&&s*detailScale/ratio**level<8)level--;
+ const textured=level<requested;
+ const clip=new Path2D(),rx=W/(2*s),ry=H/(2*s);
+ if(!A){clip.addPath(path(tiles[0]));ctx.save();ctx.clip(clip)}
+ let frontier=new Map();
+ function insert(map,t,x,y,a,scale){
+  if(Math.abs(x+offset[0])>rx+1.85*scale||Math.abs(y+offset[1])>ry+1.85*scale)return;
+  const key=t+Math.round(x/scale*1e5)+','+Math.round(y/scale*1e5);
+  if(!map.has(key))map.set(key,[t,x,y,a])
+ }
+ repeat(A,B,1,m=>{for(let [t,x,y,a] of roots[id-11])insert(frontier,t,x+m.e,y+m.f,a,1)});
+ const layers=[];
+ for(let i=0;i<=level;i++){
+  const scale=ratio**(-i),child=scale/ratio,next=new Map(),lines=new Path2D(),grid=new Path2D(),fields={D:new Path2D(),H:new Path2D(),B:new Path2D(),P:new Path2D(),R:new Path2D()};
+  for(let [t,x,y,a] of frontier.values()){
+   const [cos,sin]=unit(a);const m=new DOMMatrix([cos*scale,sin*scale,-sin*scale,cos*scale,x,y]),o=motifs[t];
+   lines.addPath(o.lines,m);
+   if(i===level&&textured){
+    const bmp=miniature(t,requested-level,col),width=512/146;
+    const px=scale*s*k*width;
+    ctx.save();ctx.transform(m.a,m.b,m.c,m.d,m.e,m.f);
+    ctx.clip(o.shape);
+    ctx.drawImage(px<58?bmp.m64:px<120?bmp.m128:px<240?bmp.m256:bmp,-width/2,-width/2,width,width);ctx.restore()
+   }else if(i===level){grid.addPath(o.shape,m);fields[t].addPath(edges.checked?o.shape:o.inside,m)}
+   else{
+    const [u,v]=unit(a);
+    for(let [kind,dx,dy,bearing] of parts[t])
+     insert(next,kind,x+child*(dx*u-dy*v),y+child*(dx*v+dy*u),a+bearing-starts[kind],child)
+   }
+  }
+  layers.push({lines,grid,fields,scale});frontier=next
+ }
+ let {fields,grid}=layers[level];
+ if(edges.checked){
+  for(let [t,color] of Object.entries({D:'#a1e5e9',H:'#abdfa1',B:'#f4a19a',P:'#ffe595',R:'#c8abf7'})){ctx.fillStyle=color;ctx.fill(fields[t])}
+  ctx.strokeStyle='#143538';ctx.lineWidth=Math.min(.037*layers[level].scale,1.3/s);ctx.stroke(grid);
+ }else{
+  paint(fields.D,1);paint(fields.H,6);paint(fields.B,5);
+  if(five(id)){paint(fields.P,6);paint(fields.R,1)}
+ }
+ for(let i=level;i>=0;i--){
+  if(i<requested&&!large.checked)continue;
+  const {lines,scale}=layers[i],w=scale*(i===requested?.067:.041);
+  ctx.globalAlpha=edges.checked?(i===requested?.42:.85):1;
+  paint(lines,2,w*1.55);paint(lines,i===requested&&i>0?4:3,w);
+  if(!edges.checked&&w*s>2)paint(lines,4,w*.30)
+ }
+ ctx.globalAlpha=1;
+ if(!A){ctx.restore();paint(clip,2,.025);paint(clip,3,.014)}
+}
+
+let ctx=screenCtx,viewKey='',origin;
+const buffer=document.createElement('canvas');
+function draw(){
+ const w=c.clientWidth,h=c.clientHeight,k=Math.min(2,devicePixelRatio),s=zoom(),id=actualMode();
+ if(!w||!h)return;
+ const pad=recursive(id)&&s/ratio**depth.selectedIndex<15?120:0;
+ if(!pad){viewKey='';ctx=screenCtx;c.width=w*k;c.height=h*k;render(w,h,k,s,id);return}
+ const key=[w,h,k,s,id,pal.selectedIndex,depth.selectedIndex,large.checked,edges.checked].join('/');
+ if(key!==viewKey||offset.some((v,i)=>Math.abs(v-origin[i])*s>pad-1)){
+  viewKey=key;origin=offset.slice();
+  const W=w+2*pad,H=h+2*pad;
+  buffer.width=Math.ceil(W*k);buffer.height=Math.ceil(H*k);
+  ctx=buffer.getContext('2d');render(W,H,k,s,id);ctx=screenCtx
+ }
+ if(c.width!==Math.floor(w*k)||c.height!==Math.floor(h*k)){c.width=w*k;c.height=h*k}
+ const [x,y]=offset.map((v,i)=>Math.round((pad+(origin[i]-v)*s)*k));
+ screenCtx.resetTransform();screenCtx.globalAlpha=1;screenCtx.globalCompositeOperation="copy";
+ screenCtx.drawImage(buffer,x,y,c.width,c.height,0,0,c.width,c.height)
+}
+function render(W,H,k,s,id){
+ const col=colors[pal.selectedIndex], [tiles,A,B]=patterns[id];
+ ctx.globalCompositeOperation="source-over";ctx.fillStyle=col[0];ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);
+ ctx.setTransform(k*s,0,0,k*s,k*W/2,k*H/2);ctx.translate(...offset);
+ ctx.lineJoin=ctx.lineCap='round';
+ function paint(t,index,width=0){
+  if(width){ctx.lineWidth=width;ctx.strokeStyle=col[index];ctx.stroke(t)}
+  else{ctx.fillStyle=col[index];ctx.fill(t)}
+ }
+ function repeat(a,b,scale,fn){
+  if(!a){fn(new DOMMatrix());return}
+  let rx=W/(2*s*scale)+Math.max(3,b[1]+2),ry=H/(2*s*scale)+b[1]+2;
+  let [x,y]=mul(offset,1/scale);
+  for(let j=Math.ceil((-ry-y)/b[1]);j<=(ry-y)/b[1];j++){
+   let dx=j*b[0]+x;
+   for(let i=Math.ceil((-rx-dx)/a[0]);i<=(rx-dx)/a[0];i++)
+    fn(new DOMMatrix().scale(scale).translate(i*a[0]+j*b[0],j*b[1]))
+  }
+ }
+ if(id>=11){renderNew(id,s,W,H,col,paint,repeat,k);return}
+ const grid=new Path2D(),ink=new Path2D(),fields=seq(3,()=>new Path2D());
+ if(id<7){
+  if(id===4){
+   let fine=new Path2D();
+   repeat(X,V,.32,m=>{for(let p of [d,shuttle,tie]){
+    if(!cache.has(p))cache.set(p,motif(p));fine.addPath(cache.get(p).lines,m)
+   }});
+   paint(fine,1,.034);paint(fine,5,.012)
+  }
+  repeat(A,B,1,m=>tiles.forEach((p,i)=>{
+   if(!cache.has(p))cache.set(p,motif(p));
+   let obj=cache.get(p);grid.addPath(obj.shape,m);ink.addPath(obj.lines,m);
+   if(id>=4)fields[p.length===10?0:i===1||i===4?1:2].addPath(obj.inside,m);
+   else if(edges.checked&&i)fields[1].addPath(obj.shape,m)
+  }));
+  if(id>=4){
+   ctx.globalAlpha=id===4?.36:1;
+   [1,6,5].forEach((v,i)=>paint(fields[i],v));ctx.globalAlpha=1;
+  }else if(edges.checked)paint(fields[1],1);
+  paint(ink,2,.107);paint(ink,3,.071);paint(ink,4,.023)
+ }else{
+  // Build one ornament at the origin, then repeat its vector layers.
+  let layers=[];
+  function piece(p,fill,border=2,width=.015){
+   layers.push([path(p),new Path2D(),fill,border,width])
+  }
+  const scaled=(p,r)=>p.map(v=>mul(v,r));
+  const ring=(n,r,a=0)=>regular(n,r,a);
+  const tile=tiles[0];
+  if(id===7){
+   piece(shift(star(4,.59,.415,45),[1,1]),5,4,.038);
+   piece(shift(ring(4,.23),[1,1]),6,3,.03);
+   piece(oct,1,2,.032);piece(scaled(oct,.93),1,3,.046);
+   piece(scaled(oct,.85),1,5,.018);
+   for(let i=0;i<8;i++){
+    let a=i*45;
+    piece([mul(unit(a),.12),mul(unit(a-16),.42),mul(unit(a),.75),mul(unit(a+16),.42)],i%2?5:6,3,.018)
+   }
+   piece(star(8,.32,.19,22.5),3,2,.016);piece(ring(8,.125,22.5),5,4,.02)
+  }else if(id===8){
+   piece(shift(ring(4,2-Math.SQRT2),[1,1]),6,3,.048);
+   piece(shift(star(4,.41,.19),[1,1]),1,3,.023);
+   piece(tile,0,2,.025);
+   for(let i=0;i<8;i++){
+    const a=45*i;
+    piece([mul(unit(a),.64),mul(unit(a-22.5),1.08239),mul(unit(a),1),mul(unit(a+22.5),1.08239)],i%2?5:0,3,.027)
+   }
+   piece(scaled(oct,.91),1,2,.085);piece(scaled(oct,.91),1,3,.054);
+   for(let a of [0,45])piece(ring(4,.64,a),null,3,.031);
+   piece(star(8,.43,.33),0,3,.03);piece(ring(8,.18,22.5),1,2,.016)
+  }else if(id===9){
+   for(let v of [[1,1/rt],[0,2/rt]]){
+    piece(shift(ring(6,1/rt,30),v),0,2,.028);
+    piece(shift(ring(6,.50,30),v),null,4,.015);
+    piece(shift(star(6,.397,.23,30),v),6,3,.021);
+    piece(shift(ring(32,.16),v),0,3,.018)
+   }
+   piece(six,1,2,.032);piece(scaled(six,.90),1,3,.023);
+   for(let a of [0,60])piece(ring(3,.70,a),null,5,.035);
+   piece(star(6,.42,.245,30),5,3,.018);piece(ring(6,.145),1,3,.02)
+  }else{
+   for(let v of [[D/2,D/(2*rt)],[0,D/rt]])piece(shift(ring(3,.205,v[0]?90:30),v),6,4,.02);
+   piece(tile,1,2,.026);
+   for(let i=0;i<12;i++){
+    let a=30*i;
+    piece([mul(unit(a),.49),mul(unit(a-15),1),mul(unit(a+15),1)],i%2?5:0,3,.022)
+   }
+   piece(star(12,D/2,.545),0,2,.056);piece(star(12,D/2,.545),0,3,.032);
+   for(let a of [0,30,60])piece(ring(4,.65,a),null,1,.026);
+   piece(star(12,.48,.30,15),5,3,.025);piece(ring(12,.232,15),6,3,.016);
+   piece(star(6,.192,.104),0,4,.012)
+  }
+  let frame=path(tile);
+  repeat(A,B,1,m=>{grid.addPath(frame,m);for(let [piece,group] of layers)group.addPath(piece,m)});
+  for(let [,group,fill,border,width] of layers){
+   if(fill!==null)paint(group,fill);paint(group,border,width)
+  }
+ }
+ if(edges.checked){ctx.setLineDash([.085,.045]);ctx.lineWidth=2/s;ctx.strokeStyle='#ffec87';ctx.stroke(grid)}
+}
+function zoom(){return mode.selectedIndex>=11?Math.exp(+size.value/1000):+size.value}
+function reset(){
+ offset=[0,0];let id=actualMode(),w=c.clientWidth,h=c.clientHeight;
+ size.min=id>=11?Math.log(id===18||id===19?4:14)*1000:7;size.max=id>=11?11000:170;
+ let fit=id>=20||mode.selectedIndex!==id?Math.max(40,Math.min(w/9,h/6.5,160)):id===11?Math.min(w,h)/3.45:id===12?Math.min(w/1.2,h/2.1):id===13?Math.min(w/2.85,h/1.45):id>=18?Math.min(w,h)/11.9:Math.min(390,Math.max(160,Math.min(w,h)*.47));
+ size.value=id>=11?Math.log(fit)*1000:id===3?Math.max(23,Math.min(140,Math.min(w,h)/7)):id>=7?94:65;draw()
+}
+$('#reset').onclick=reset;
+function options(){let id=mode.selectedIndex;$('#loop').hidden=id<11||id>13;depth.hidden=!recursive(id);$('#overlay').hidden=depth.hidden||!depth.selectedIndex}
+mode.onchange=()=>{pal.selectedIndex=defaults[mode.selectedIndex];options();reset()};
+continuous.onchange=()=>{options();reset()};
+depth.onchange=()=>{options();draw()};
+large.onchange=edges.onchange=pal.onchange=size.oninput=redraw;
+c.onwheel=e=>{e.preventDefault();let old=zoom();size.value=mode.selectedIndex>=11?+size.value-e.deltaY*1.5:old*Math.exp(-e.deltaY*.0015);if(zoom()===old)return;offset=add(offset,mul([e.offsetX-c.clientWidth/2,e.offsetY-c.clientHeight/2],1/zoom()-1/old));redraw()};
+let queued=false;function redraw(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;draw()})}
+let drag;c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]};
+c.onpointermove=e=>{if(!drag)return;let p=[e.clientX,e.clientY];offset=add(offset,mul(sub(p,drag),1/zoom()));drag=p;redraw()};
+c.onlostpointercapture=()=>drag=null;
+const pngCanvas=document.createElement('canvas'),saveButton=$('#save'),resolution=$('#resolution');
+saveButton.onclick=async()=>{
+ if(saveButton.disabled)return;
+ const W=c.clientWidth,H=c.clientHeight,k=+resolution.value/Math.max(W,H);
+ const width=Math.max(1,Math.round(W*k)),height=Math.max(1,Math.round(H*k));
+ const name='girih-'+(mode.selectedIndex+1)+'-'+width+'x'+height+'.png';
+ saveButton.disabled=resolution.disabled=true;saveButton.textContent='…';
+ try{
+  pngCanvas.width=width;pngCanvas.height=height;
+  const previous=ctx;
+  try{
+   ctx=pngCanvas.getContext('2d',{alpha:false});
+   render(W,H,k,zoom(),actualMode());
+  }finally{ctx=previous}
+  const blob=await new Promise(resolve=>pngCanvas.toBlob(resolve,'image/png'));
+  if(!blob)throw Error('PNG');
+  const link=document.createElement('a'),url=URL.createObjectURL(blob);
+  link.download=name;link.href=url;document.body.append(link);link.click();link.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),60000)
+ }catch(error){
+  console.error(error);
+  alert({tr:'PNG oluşturulamadı. Daha küçük bir boyut seçin.',de:'PNG konnte nicht erstellt werden. Wähle eine kleinere Größe.',en:'Could not create the PNG. Choose a smaller size.'}[lang.value])
+ }finally{
+  pngCanvas.width=pngCanvas.height=1;
+  saveButton.disabled=resolution.disabled=false;saveButton.textContent='↓ PNG'
+ }
+};
+new ResizeObserver(draw).observe(c);mode.selectedIndex=20;mode.onchange()
+</script></html>
