@@ -1,4 +1,4 @@
-/* Igor 3D Rabbit v3.12.0 — randomized location, wardrobe and hand props.
+/* Igor 3D Rabbit v3.12.1 — randomized location, wardrobe and hand props.
    Shared Chess3D loader starts only when a feature requests 3D.
    3D work runs only during success; SVG remains the fallback. */
 (()=>{
@@ -50,7 +50,7 @@
       item:["lettuce","carrot","balloon","flag","confetti","none"][Math.floor(Math.random()*6)],
       dance:Math.floor(Math.random()*3)
     };
-    const driving=Math.random()<.40;
+    const driving=Math.random()<.65;
     const W=driving?Math.min(480,innerWidth-16):102,H=driving?Math.min(300,innerHeight-16):136;
     const viewportW=window.innerWidth,viewportH=window.innerHeight;
     const board=document.getElementById("board")?.getBoundingClientRect();
@@ -297,13 +297,14 @@
       mesh(car,box,metal,-2.07,.35,0,.12,.13,.32);
       for(const z of [-.22,.22]){
         const flame=ell(car,mat(0xff9825,.3),-2.25,.35,z,.30,.075,.075);
-        flame.material.emissive.setHex(0xff6600);flame.material.emissiveIntensity=2;flame.visible=false;
+        flame.material.emissive?.setHex(0xff6600);flame.material.emissiveIntensity=2;flame.visible=false;
         exhaust.push(flame);
       }
       car.scale.setScalar(1.35);car.rotation.y=-.12;scene.add(car);
     }
-    if(driving&&soundAllowed?.()){
+    if(driving){
       try{
+        if(typeof soundAllowed!=="function"||!soundAllowed())throw new Error("Audio disabled");
         const AC=window.AudioContext||window.webkitAudioContext;
         if(AC){
           const ctx=new AC(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
@@ -373,13 +374,13 @@
         car.rotation.z=.065*Math.sin(Math.PI*arrival)-.055*Math.sin(Math.PI*departure);
         const rev=arrival<1?1-arrival:departure>0?Math.min(1,.35+departure):.12;
         exhaust.forEach((p,i)=>{p.visible=(arrival<.35||departure>0)&&Math.sin(t*46+i*2)>.05;p.scale.x=.22+.20*rev+.10*Math.sin(t*31+i);});
-        if(motor){
+        if(motor){try{
           const at=motor.ctx.currentTime;
-          const audible=soundAllowed?.()&& (arrival<1||departure>0);
+          const audible=typeof soundAllowed==="function"&&soundAllowed()&& (arrival<1||departure>0);
           motor.gain.gain.setTargetAtTime(audible?.065:0,at,.035);
           motor.filter.frequency.setTargetAtTime(220+rev*1050,at,.04);
           motor.oscillators.forEach(({o,ratio})=>o.frequency.setTargetAtTime((38+rev*95)*ratio,at,.04));
-        }
+        }catch(e){motor.ctx.close().catch(()=>{});motor=null;}}
         wheels.forEach(w=>w.rotation.z=-car.position.x/.54);
         const open=smooth((t-1.35)/.30)*(1-smooth((t-6.15)/.35));
         door.rotation.z=-1.38*open;
