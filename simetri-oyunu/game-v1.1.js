@@ -105,24 +105,25 @@ function generate(){
  const shape=shapes[Math.floor(Math.random()*shapes.length)];
  closed=shape.closed;
  const raw=shape.pts.map(([x,y])=>V(x,y));
- // Her nokta 1.5–5.5 kare aralığında: gönye ölçebilir.
  const minX=Math.min(...raw.map(p=>p.x)),maxX=Math.max(...raw.map(p=>p.x));
  const minY=Math.min(...raw.map(p=>p.y)),maxY=Math.max(...raw.map(p=>p.y));
  const extentX=maxX-minX,extentY=maxY-minY;
- // Gönye düz kenarı merkezden iki yöne 6 kare uzanır.
- const nx=raw.map(p=>p.x-minX),ny=raw.map(p=>p.y-minY);
- const gBase=-(1.55+Math.max(0,4-extentY)*.45);
- const hBase=-(1.55+Math.max(0,4-extentX)*.45);
+ // Uniform ölçek: tanınabilir figürün en-boy oranı korunur.
+ // Eksene en yakın nokta >=1.65, en uzak nokta <=5.45 kare.
+ const factor=Math.min(1,3.75/Math.max(extentX,extentY));
+ const midX=(minX+maxX)/2,midY=(minY+maxY)/2;
  if(kind==='l'){
-  const a=axes.l,u=axdir(a),n=axnormal(a);
-  original=raw.map((p,i)=>add(a.p,add(mul(u,nx[i]-extentX/2),mul(n,ny[i]+1.7))));
+  const axis=axes.l,u=axdir(axis),n=axnormal(axis);
+  original=raw.map(p=>add(axis.p,add(mul(u,(p.x-midX)*factor),mul(n,1.65+(p.y-minY)*factor))));
  }else if(kind==='g'){
-  original=raw.map((p,i)=>V(nx[i]-extentX/2,ny[i]+gBase-extentY));
+  original=raw.map(p=>V((p.x-midX)*factor,axes.g.p.y-1.65-(maxY-p.y)*factor));
  }else if(kind==='h'){
-  original=raw.map((p,i)=>V(nx[i]+hBase-extentX,ny[i]-extentY/2));
+  original=raw.map(p=>V(axes.h.p.x-1.65-(maxX-p.x)*factor,(p.y-midY)*factor));
  }else{
-  // g ve h'ye göre art arda yansıtılırken şekil sol-alt bölgede kalsın.
-  original=raw.map((p,i)=>V(nx[i]+axes.h.p.x-extentX-1.6,ny[i]+axes.g.p.y-extentY-1.6));
+  original=raw.map(p=>V(
+   axes.h.p.x-1.65-(maxX-p.x)*factor,
+   axes.g.p.y-1.65-(maxY-p.y)*factor
+  ));
  }
  beginExercise(true);
 }
