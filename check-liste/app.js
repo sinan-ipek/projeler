@@ -698,7 +698,7 @@ async function pasteBoardImage(file){
   if(status)status.textContent='Resim eklenemedi: '+String(error.message||error);
  }finally{URL.revokeObjectURL(url)}
 }
-/* v1.44.45 — Clipboard paste for desktop and iPad.
+/* v1.44.46 — Clipboard paste for desktop and iPad.
  * Read directly only on a user click (secure context + permission).
  * On iOS WebKit, fall back to a focused editable area for the native Paste menu.
  * All clipboard content remains local; existing image board storage is reused.
