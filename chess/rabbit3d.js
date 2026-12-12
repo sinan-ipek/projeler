@@ -1,9 +1,9 @@
-/* Igor 3D Rabbit v3.11.4 — randomized location, wardrobe and hand props.
+/* Igor 3D Rabbit v3.11.5 — randomized location, wardrobe and hand props.
    Shared Chess3D loader starts only when a feature requests 3D.
    3D work runs only during success; SVG remains the fallback. */
 (()=>{
   "use strict";
-  let session=null, ticket=0;
+  let session=null, ticket=0, lastCar=-1;
   const preload=()=>window.Chess3D?.load()??Promise.resolve(null);
   function stop(){
     ticket++;
@@ -50,7 +50,8 @@
       item:["lettuce","carrot","balloon","flag","confetti","none"][Math.floor(Math.random()*6)],
       dance:Math.floor(Math.random()*3)
     };
-    const W=102,H=136;
+    const driving=Math.random()<.15;
+    const W=driving?300:102,H=driving?190:136;
     const viewportW=window.innerWidth,viewportH=window.innerHeight;
     const board=document.getElementById("board")?.getBoundingClientRect();
     const rand=(lo,hi)=>lo+Math.random()*Math.max(0,hi-lo);
@@ -81,7 +82,7 @@
     wrap.appendChild(renderer.domElement);
     const scene=new T.Scene();
     const camera=new T.PerspectiveCamera(32,W/H,.1,40);
-    camera.position.set(0,1.65,7.8);
+    camera.position.set(0,driving?3.5:1.65,driving?10:7.8);
     camera.lookAt(0,1.34,0);
     scene.add(new T.HemisphereLight(0xffffff,0xa89a9a,2.2));
     const key=new T.DirectionalLight(0xffffff,2.5);
@@ -232,6 +233,35 @@
         confetti.push(p);
       }
     }
+    const car=new T.Group();
+    const wheels=[];
+    if(driving){
+      const colors=[0xffd000,0xe52329,0xff7900,0x68d52b,0x1767dd,0x853cc8,0x151515,0xffffff];
+      lastCar=(lastCar+1+Math.floor(Math.random()*(colors.length-1)))%colors.length;
+      const paint=mat(colors[lastCar],.23), rubber=mat(0x171717), metal=mat(0x999999,.3), windowMat=mat(0x243b4c,.18);
+      const box=geom(new T.BoxGeometry(1,1,1));
+      function wedge(points,width,material){
+        const shape=new T.Shape();points.forEach(([x,y],i)=>i?shape.lineTo(x,y):shape.moveTo(x,y));shape.closePath();
+        const g=geom(new T.ExtrudeGeometry(shape,{depth:width,bevelEnabled:false}));g.translate(0,0,-width/2);
+        return mesh(car,g,material,0,0,0,1,1,1);
+      }
+      wedge([[-1.95,.36],[-1.8,.78],[-.65,.91],[.65,.83],[1.98,.49],[1.9,.30]],1.45,paint);
+      wedge([[-.95,.85],[-.48,1.38],[.38,1.38],[1.03,.82]],1.08,windowMat);
+      wedge([[-.52,1.38],[.38,1.38],[.48,1.43],[-.48,1.43]],1.12,paint);
+      for(const x of [-1.25,1.25])for(const z of [-.76,.76]){
+        const w=new T.Group();w.position.set(x,.39,z);car.add(w);wheels.push(w);
+        mesh(w,geom(new T.CylinderGeometry(.39,.39,.24,20)),rubber,0,0,0,1,1,1).rotation.x=Math.PI/2;
+        mesh(w,geom(new T.CylinderGeometry(.24,.24,.25,12)),metal,0,0,0,1,1,1).rotation.x=Math.PI/2;
+        for(let i=0;i<5;i++){const spoke=mesh(w,box,rubber,0,0,z>0?.135:-.135,.045,.42,.025);spoke.rotation.z=i*Math.PI/5;}
+      }
+      for(const z of [-.52,.52]){
+        mesh(car,box,shine,1.83,.56,z,.24,.075,.28);
+        mesh(car,box,red,-1.83,.65,z,.10,.10,.32);
+      }
+      mesh(car,box,ink,-1.55,.99,0,.60,.09,1.48);
+      mesh(car,box,ink,-1.55,.85,0,.12,.25,.80);
+      car.rotation.y=-.28;scene.add(car);
+    }
     const mode=cfg.dance;
     const beginning=performance.now();
     let raf=0,stopped=false,lastRender=0;
@@ -248,11 +278,11 @@
     function frame(now){
       if(stopped)return;
       const t=(now-beginning)/1000;
-      if(t>=2.75){stop();return;}
+      if(t>=(driving?6:2.75)){stop();return;}
       if(now-lastRender<32){raf=requestAnimationFrame(frame);return;}
       lastRender=now;
       if(t<.2)wrap.style.opacity=String(Math.min(1,t/.2));
-      else if(t>2.45)wrap.style.opacity=String(Math.max(0,(2.75-t)/.3));
+      else if(t>(driving?5.7:2.45))wrap.style.opacity=String(Math.max(0,((driving?6:2.75)-t)/.3));
       else wrap.style.opacity="1";
       const wave=t*14;
       if(mode===0){
@@ -278,6 +308,18 @@
       confetti.forEach((p,i)=>p.position.y=.64+(i%3)*.13+Math.sin(wave+i)*.075);
       handProp.rotation.z=Math.sin(wave*.6)*.13;
       if(flagCloth)flagCloth.rotation.y=Math.sin(wave*.55)*.26;
+      if(driving){
+        const clamp=v=>Math.max(0,Math.min(1,v));
+        const ease=v=>1-Math.pow(1-clamp(v),3);
+        car.position.x=-6+5*ease(t/1.2)+7*Math.pow(clamp((t-4.8)/1.2),2);
+        wheels.forEach(w=>w.rotation.z=-car.position.x/.39);
+        const exit=clamp((t-1.2)/.6),enter=clamp((t-4.2)/.6);
+        root.visible=t>=1.2&&t<4.8;
+        root.scale.setScalar(.68);
+        root.position.x=car.position.x+1.9*exit*(1-enter);
+        root.position.z=1.15*exit*(1-enter);
+        root.position.y+=.45*Math.sin(Math.PI*exit)+.45*Math.sin(Math.PI*enter);
+      }
       renderer.render(scene,camera);
       raf=requestAnimationFrame(frame);
     }
