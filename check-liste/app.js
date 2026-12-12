@@ -698,15 +698,147 @@ async function pasteBoardImage(file){
   if(status)status.textContent='Resim eklenemedi: '+String(error.message||error);
  }finally{URL.revokeObjectURL(url)}
 }
+/* v1.44.45 — Clipboard paste for desktop and iPad.
+ * Read directly only on a user click (secure context + permission).
+ * On iOS WebKit, fall back to a focused editable area for the native Paste menu.
+ * All clipboard content remains local; existing image board storage is reused.
+ */
+async function pasteBoardText(value){
+ const text=String(value||'').replace(/\r\n?/g,'\n').trim();
+ if(!text)return false;
+ const lines=text.split('\n').flatMap(line=>{
+  const chunks=[];let rest=line;
+  while(rest.length>90){chunks.push(rest.slice(0,90));rest=rest.slice(90)}
+  chunks.push(rest);return chunks;
+ }).slice(0,250);
+ const fontSize=26,lineHeight=36,pad=20;
+ const temp=document.createElement('canvas');
+ const ctx=temp.getContext('2d');
+ if(!ctx)throw new Error('Metin görüntüsü hazırlanamadı');
+ ctx.font=fontSize+'px sans-serif';
+ const maxLineWidth=Math.max(...lines.map(line=>ctx.measureText(line).width),200);
+ const logicalWidth=Math.min(1800,Math.ceil(maxLineWidth+2*pad));
+ const logicalHeight=Math.min(9000,lines.length*lineHeight+pad*2);
+ // Avoid large data URLs by scaling down overly long text.
+ const factor=Math.min(1,1800/logicalWidth,1600/logicalHeight);
+ temp.width=Math.max(1,Math.round(logicalWidth*factor));
+ temp.height=Math.max(1,Math.round(logicalHeight*factor));
+ const g=temp.getContext('2d');
+ g.fillStyle='white';g.fillRect(0,0,temp.width,temp.height);
+ g.setTransform(factor,0,0,factor,0,0);
+ g.font=fontSize+'px sans-serif';g.textBaseline='top';g.fillStyle='#111';
+ lines.forEach((line,i)=>{const y=pad+i*lineHeight;if(y<logicalHeight)g.fillText(line,pad,y)});
+ const blob=await new Promise(resolve=>temp.toBlob(resolve,'image/png'));
+ if(!blob)throw new Error('Metin görüntüsü oluşturulamadı');
+ await pasteBoardImage(blob);
+ const status=$('exportStatus');
+ if(status)status.textContent='Panodaki metin çözüm alanına eklendi.';
+ return true;
+}
+async function pasteClipboardContents(data){
+ if(!data)return false;
+ const items=Array.from(data.items||[]);
+ const image=items.find(item=>item.kind==='file'&&item.type.startsWith('image/'));
+ if(image){
+  const file=image.getAsFile();
+  if(file){await pasteBoardImage(file);return true}
+ }
+ const value=data.getData?.('text/plain')||'';
+ if(value)return pasteBoardText(value);
+ return false;
+}
+const pasteButton=document.createElement('button');
+pasteButton.type='button';pasteButton.id='pasteClipboard';
+pasteButton.textContent='⎘ Yapıştır';pasteButton.title='Panodaki resim veya metni çözüm alanına ekle';
+pasteButton.setAttribute('aria-label','Panodan çözüm alanına yapıştır');
+pasteButton.className='tool';
+pasteButton.style.cssText='touch-action:manipulation;white-space:nowrap;';
+const pasteArea=document.createElement('div');
+pasteArea.id='clipboardFallback';
+pasteArea.hidden=true;
+pasteArea.style.cssText='position:fixed;inset:0;z-index:9999;background:#0007;display:none;align-items:center;justify-content:center;padding:16px;';
+pasteArea.innerHTML='<section style="max-width:430px;width:100%;padding:20px;background:white;border-radius:12px;box-shadow:0 12px 40px #0005;font:15px system-ui"><strong>Panodan yapıştır</strong><p style="line-height:1.5">iPad: Aşağıdaki alana uzun basıp <b>Yapıştır</b> seç. Alternatif olarak bir resim seçebilirsin.</p><div id="nativePasteTarget" contenteditable="true" role="textbox" aria-label="Buraya uzun bas ve Yapıştır seç" style="min-height:110px;padding:12px;border:2px solid #688b71;border-radius:8px;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text" data-placeholder="Buraya dokun ve Yapıştır seç"></div><div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px"><button type="button" id="clipboardChooseImage">Resim seç</button><button type="button" id="clipboardClose">Kapat</button></div><input id="clipboardImageFile" type="file" accept="image/*" hidden></section>';
+document.body.appendChild(pasteArea);
+const nativeTarget=pasteArea.querySelector('#nativePasteTarget');
+const fileInput=pasteArea.querySelector('#clipboardImageFile');
+const openPasteFallback=()=>{
+ pasteArea.hidden=false;pasteArea.style.display='flex';
+ nativeTarget.textContent='';
+ nativeTarget.focus();
+};
+const closePasteFallback=()=>{
+ pasteArea.hidden=true;pasteArea.style.display='none';
+ nativeTarget.blur();
+};
+pasteArea.querySelector('#clipboardClose').addEventListener('click',closePasteFallback);
+pasteArea.addEventListener('click',e=>{if(e.target===pasteArea)closePasteFallback()});
+pasteArea.querySelector('#clipboardChooseImage').addEventListener('click',()=>fileInput.click());
+fileInput.addEventListener('change',async()=>{
+ const file=fileInput.files?.[0];
+ if(file){closePasteFallback();await pasteBoardImage(file)}
+ fileInput.value='';
+});
+nativeTarget.addEventListener('paste',e=>{
+ e.preventDefault();e.stopPropagation();
+ const data=e.clipboardData;
+ closePasteFallback();
+ void pasteClipboardContents(data).then(ok=>{
+  if(!ok){const status=$('exportStatus');if(status)status.textContent='Panoda resim veya metin bulunamadı.'}
+ }).catch(error=>{const status=$('exportStatus');if(status)status.textContent='Yapıştırma hatası: '+(error.message||error)});
+});
+nativeTarget.addEventListener('input',()=>{
+ // Some iPads insert plain text without dispatching a paste event.
+ const value=nativeTarget.innerText||nativeTarget.textContent||'';
+ if(!value.trim())return;
+ closePasteFallback();
+ void pasteBoardText(value);
+});
+pasteButton.addEventListener('click',async()=>{
+ const status=$('exportStatus');
+ if(status)status.textContent='Pano okunuyor…';
+ try{
+  if(!navigator.clipboard)throw new Error('Doğrudan pano erişimi desteklenmiyor');
+  if(typeof navigator.clipboard.read==='function'){
+   const entries=await navigator.clipboard.read();
+   for(const entry of entries){
+    const type=entry.types.find(t=>t.startsWith('image/')&&/image\/(png|jpeg|webp|gif|bmp)/.test(t));
+    if(type){
+     const blob=await entry.getType(type);
+     await pasteBoardImage(blob);
+     return;
+    }
+    if(entry.types.includes('text/plain')){
+     const blob=await entry.getType('text/plain');
+     const value=await blob.text();
+     if(value){await pasteBoardText(value);return}
+    }
+   }
+  }
+  if(typeof navigator.clipboard.readText==='function'){
+   const value=await navigator.clipboard.readText();
+   if(value){await pasteBoardText(value);return}
+  }
+  throw new Error('Panoya doğrudan erişilemedi');
+ }catch(error){
+  if(status)status.textContent='iPad veya tarayıcı pano erişimini sınırladı. Açılan alana uzun basıp Yapıştır seç.';
+  openPasteFallback();
+ }
+});
+const pasteToolbar=document.querySelector('.boardpanel .boardbar');
+if(pasteToolbar){
+ const eraserButton=$('eraser');
+ if(eraserButton)eraserButton.insertAdjacentElement('afterend',pasteButton);
+ else pasteToolbar.appendChild(pasteButton);
+}
+
 document.addEventListener('paste',event=>{
  const target=event.target;
  if(target&&((target instanceof HTMLInputElement)||(target instanceof HTMLTextAreaElement)||target.isContentEditable))return;
  if($('solutionOverlay')&&!$('solutionOverlay').hidden)return;
- const image=Array.from(event.clipboardData?.items||[]).find(item=>item.kind==='file'&&item.type.startsWith('image/'));
- if(!image)return;
- const file=image.getAsFile();if(!file)return;
+ if(!event.clipboardData)return;
+ if(!(Array.from(event.clipboardData.items||[]).some(i=>i.kind==='file'&&i.type.startsWith('image/'))||event.clipboardData.getData('text/plain')))return;
  event.preventDefault();
- void pasteBoardImage(file);
+ void pasteClipboardContents(event.clipboardData);
 });
 
 function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left-pan.x)/zoom,y:(e.clientY-r.top-pan.y)/zoom}}
