@@ -1,4 +1,4 @@
-<!-- v3.9 · Girih · H · Menü gizle/göster · Çift yönlü zoom -->
+<!-- v4.0 · Girih · Klavye kısayolları ve girih rehberi -->
 <!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Girih</title>
 <style>*{box-sizing:border-box}
 body{margin:0;background:#102e48;color:#14353a;font:13px system-ui;overflow:hidden}
@@ -34,14 +34,72 @@ footer{position:fixed;bottom:6px;left:10px;font-size:11px;color:#ccc;text-shadow
 .auto[aria-pressed=true]{background:#ffda42;color:#142f36}
 #speed{width:clamp(54px,6vw,92px)}
 body.clean header,body.clean footer{display:none}
+#info{width:29px;font:700 19px Georgia}
+#guide{width:min(650px,95vw);max-width:95vw;max-height:90dvh;padding:0;border:0;border-radius:16px;background:#fffcf4;color:#153a3e;box-shadow:0 12px 55px #001c2780;overflow:hidden;font:15px/1.53 system-ui}
+#guide::backdrop{background:#041824ad}
+.cap{background:#103b42;color:#fff4d7;display:flex;align-items:center;justify-content:space-between;padding:0 20px;height:58px}
+.cap h1{font: bold 24px Georgia;margin:0}
+#closeInfo{font-size:23px;background:transparent;box-shadow:none}
+.reader{max-height:calc(90dvh - 58px);overflow:auto;overscroll-behavior:contain;padding:16px 21px 24px}
+#tiles{display:flex;align-items:center;justify-content:space-around;gap:3px;flex-wrap:wrap;background:#153947;padding:12px 3px;border-radius:10px}
+#tiles figure{margin:0;width:18%;text-align:center;color:#fff1cd;font-size:clamp(10px,2.1vw,13px)}
+#tiles canvas{display:block;width:100%;height:auto;position:static;pointer-events:none}
+#guide details{border-top:1px solid #d5dad3;padding-bottom:2px}
+#guide summary{font-weight:650;cursor:pointer;padding:12px 0;color:#09595b}
+#guide p{margin:5px 0 15px}
+.reader>p{margin-top:14px!important}
+.math{padding:9px;text-align:center;background:#e7f2eb;border-radius:8px;font-weight:bold;margin:10px 0}
+#guide a{display:block;width:auto;height:auto;background:none;font:inherit;color:#09646b;box-shadow:none;padding:6px 0}
+.reader button{background:#106067;color:white;margin-bottom:13px;height:auto;padding:8px 12px}
+#guide dl{display:grid;grid-template-columns:76px 1fr;gap:8px;margin:0 0 12px}
+#guide dt{font-weight:bold;text-align:center;background:#e2eee8;border-radius:5px;align-self:start}
+#guide dd{margin:0}
 </style>
-<header id="controls"><strong>Girih</strong><a aria-label="Home" href="https://sinan-ipek.github.io/projeler/index.html"><svg width="25" height="25" viewBox="0 0 24 24"><path d="M1 11 12 1 23 11H20V22H14V14H10V22H4V11Z"/></svg></a><nav><select id="mode"></select><label hidden id="loop"><input type="checkbox" id="continuous" checked><span id="looptext"></span></label><select id="palette"></select><label><input id="edges" type="checkbox"><span></span></label><select id="depth"></select><label id="overlay"><input type="checkbox" checked id="large"><i></i></label><label>− <input id="size" type="range" min="7" step="any" max="170" value="65" aria-label="Zoom"> +</label><button id="auto" class="auto" title="Yakınlaştır" aria-pressed="false">Zoom +</button><label>Hız<input type="range" id="speed" min="0" max="100" value="45" aria-label="Otomatik zoom hızı"></label><button id="reset">↺</button><div class="export"><select id="resolution"><option value="2048">2048 px</option><option value="4096" selected>4096 px</option><option value="8192">8192 px</option></select><button id="save">↓ PNG</button></div></nav></header>
-<main><canvas></canvas></main><footer></footer>
+<header id="controls"><strong>Girih</strong><a aria-label="Home" href="https://sinan-ipek.github.io/projeler/index.html"><svg width="25" height="25" viewBox="0 0 24 24"><path d="M1 11 12 1 23 11H20V22H14V14H10V22H4V11Z"/></svg></a><button id="info" aria-label="Girih hakkında bilgi" aria-haspopup="dialog" title="Bilgi ve kısayollar (İ)">ⓘ</button><nav><select id="mode"></select><label hidden id="loop"><input type="checkbox" id="continuous" checked><span id="looptext"></span></label><select id="palette"></select><label><input id="edges" type="checkbox"><span></span></label><select id="depth"></select><label id="overlay"><input type="checkbox" checked id="large"><i></i></label><label>− <input id="size" type="range" min="7" step="any" max="170" value="65" aria-label="Zoom"> +</label><button id="auto" class="auto" title="Yakınlaştır" aria-pressed="false">Zoom +</button><label>Hız<input type="range" id="speed" min="0" max="100" value="45" aria-label="Otomatik zoom hızı"></label><button id="reset">↺</button><div class="export"><select id="resolution"><option value="2048">2048 px</option><option value="4096" selected>4096 px</option><option value="8192">8192 px</option></select><button id="save">↓ PNG</button></div></nav></header>
+<main><canvas></canvas></main><footer></footer><dialog id="guide" aria-labelledby="heading">
+<div class="cap"><h1 id="heading">Girih döşemeleri</h1><button id="closeInfo" aria-label="Kapat" autofocus>×</button></div>
+<div class="reader">
+<div id="tiles" aria-label="Beş klasik girih taşı"></div>
+<p>Bir yıldızın ucundan başlayıp çizgiyi gözünle izle. Birkaç köşe sonra kendini başka bir yıldızın içinde bulabilirsin. Farsçada “düğüm” anlamına gelen <b>girih</b>, bu iç içe geçen geometrik şeritlerin adıdır.</p>
+<details open><summary>Geometri · Beş taş nasıl birleşir?</summary>
+<p>Yukarıdaki taşların kenarları aynı uzunlukta. Bir köşenin çevresinde boşluk kalmaması için orada buluşan iç açıların toplamı 360° olmalı. Örneğin bir düzgün ongenin köşesine iki düzgün beşgen yerleşebilir.</p>
+<div class="math">144° + 108° + 108° = 360°</div>
+<p>Beş taşın iç açıları 36°’nin katlarıdır. Papyonun içeri doğru giren iki köşesi 216°’dir. Bu girintiye ongenin 144°’lik köşesi tam oturur.</p>
+<p>Çizgilerin de komşu taşa doğru açıyla geçmesi gerekir. Bu uygulamadaki klasik taşlarda şeritler kenarın orta noktasında kenarla 54° açı yapar. Böylece taşların sınırlarını gizlediğinde çizgiler kesintisiz devam eder.</p>
+<button id="tryTiles">Beş taşı desende gör ↗</button></details>
+<details><summary>Tarih · Duvarlardan Topkapı’ya</summary>
+<p>Lu ve Steinhardt’ın incelemesine göre yaklaşık 1200’den itibaren bazı İslam mimarisi örneklerindeki karmaşık desenler, üzerlerinde çizgiler bulunan eş kenarlı çokgenlerle açıklanabiliyor. Bu çokgenler birer tasarım şablonu gibi düşünülebilir. Duvardaki her çininin bu biçimlerde kesilmiş olması gerekmez.</p>
+<p>15. yüzyılın sonlarına tarihlenen Topkapı Parşömeni, ustaların tasarım sürecine ışık tutan 114 çizim içerir. Bazı çizimlerde koyu renkli bezemenin altında kırmızı yardımcı çizgiler görülür. 28. panoda beş klasik taşı birlikte bulmak mümkündür.</p></details>
+<details><summary>Sanat · Göz hangi deseni izliyor?</summary>
+<p>Bir cepheye uzaktan baktığında önce büyük yıldızları görürsün. Yaklaştığında küçük çokgenler ve birbirini izleyen şeritler belirginleşir. Usta çizgi kalınlığını ve renk karşıtlığını değiştirerek hangi desenin öne çıkacağını belirleyebilir.</p>
+<p>Tekrar ve yansıma, duvarın kenarında kesilen bir desenin gözümüzde sürmesini sağlar. Bu etkiyi görmek için <b>T</b> ile taş sınırlarını açıp kapat. Aynı çizimde önce karoları, sonra yıldızları seçmeye çalış.</p></details>
+<details><summary>Keşif öyküsü · Buhara’da başlayan soru</summary>
+<p>Fizikçi Peter Lu, Buhara’daki Abdullah Han Medresesi’nde beşli ve onlu simetrileri fark etti. Benzer simetrileri yarı kristallerin atom dizilişinden tanıyordu. Acaba mimarlar bu desenleri nasıl kurmuştu?</p>
+<p>Harvard’a döndüğünde Thomas Lentz ona sanat tarihçisi Gülru Necipoğlu’nun <em>The Topkapı Scroll</em> kitabını ödünç verdi. Lu, parşömendeki kırmızı çizgilerden yararlanarak desenlerin arkasındaki çokgenleri inceledi.</p>
+<p>Lu ve Paul Steinhardt, İsfahan’daki 1453 tarihli Darb-ı İmam yapısında büyük ve küçük desenler arasındaki ilişkiyi araştırdı. 2007’de <em>Science</em> dergisinde yayımladıkları çalışma, bu bezemeyi Penrose döşemeleriyle ilişkilendirdi. Araştırmanın yeniliği, yüzyıllardır görülen desenleri modern matematikle açıklama biçimiydi.</p></details>
+<details><summary>Özbenzerlik, fraktallar ve yarı kristaller</summary>
+<p>Bir ongeni küçük ongenler, papyonlar ve uzun altıgenlerle doldur. Sonra aynı işlemi küçük taşlara uygula. Uygulamadaki ◈ modellerinde <b>0</b> ana taşları, <b>1–3</b> art arda yapılan bölmeleri gösterir. Her adımda kenar uzunluğu yaklaşık 8,47’ye bölünür.</p>
+<p>Farklı ölçeklerde benzer biçimlerin görülmesine <b>özbenzerlik</b> denir. Buradaki sonlu bölmeler fraktal etkisi verir. Bir duvarda iki ölçeğin bulunması, ustaların işlemi sonsuza kadar tekrarladığı anlamına gelmez.</p>
+<p><b>Periyodik</b> döşemeyi belli bir uzaklık kadar kaydırınca desen kendi üzerine oturur. Penrose döşemesinde tüm düzlemi eşleştiren böyle bir kaydırma yoktur. Tek bir on kollu yıldız, bütün desenin yarı periyodik olduğunu kanıtlamaz. Uygulamadaki sürekli ağların çoğu bir bölgenin tekrarıyla üretilir.</p>
+<button id="trySplit">Ongenin bölünmesini incele ↗</button></details>
+<details id="shortcuts"><summary>Klavye kısayolları</summary><dl>
+<dt>← / →</dt><dd>Önceki / sonraki desen</dd><dt>↑ / ↓</dt><dd>Önceki / sonraki palet</dd>
+<dt>0 – 3</dt><dd>Ana taş ve bölmeler (◈)</dd><dt>Boşluk</dt><dd>Zoom’u başlat / duraklat</dd><dt>Z</dt><dd>Zoom yönünü değiştir</dd><dt>+ / −</dt><dd>Hızı artır / azalt</dd>
+<dt>T</dt><dd>Taşları göster / gizle</dd><dt>B</dt><dd>Büyük desen (bölme açıkken)</dd><dt>S</dt><dd>Sürekli döşeme (◈ Ongen, Papyon, Uzun altıgen)</dd>
+<dt>H</dt><dd>Menüyü gizle / göster</dd><dt>F</dt><dd>Tam ekranı aç / kapat</dd><dt>R</dt><dd>Görünümü sıfırla</dd><dt>P</dt><dd>PNG kaydet</dd><dt>İ / I</dt><dd>Bilgiyi aç / kapat</dd><dt>Esc</dt><dd>Paneli kapat veya zoom’u durdur</dd></dl></details>
+<details><summary>Kaynaklar ve ileri okuma</summary>
+<a href="https://www.getty.edu/publications/virtuallibrary/pdf/9780892363353.pdf">Gülru Necipoğlu · The Topkapı Scroll (PDF)</a>
+<a href="https://pubmed.ncbi.nlm.nih.gov/17322056/">Lu ve Steinhardt · Science, 2007</a>
+<a href="https://agakhan.fas.harvard.edu/sites/g/files/omnuum9891/files/agakhan/files/2007-2008newsletter.pdf#page=10">Harvard Aga Khan Programı · Peter Lu’nun araştırma öyküsü</a>
+<a href="https://archive.bridgesmathart.org/2008/bridges2008-297.pdf#page=7">Bridges 2008 · Taşların bölünmesi, Şekil 25</a>
+<a href="https://www.metmuseum.org/learn/educators/curriculum-resources/art-of-the-islamic-world/unit-three/primary-characteristics-of-islamic-geometric-decoration">Metropolitan Museum · İslam sanatında geometrik bezeme</a>
+</details></div></dialog>
+
 
 <script>
 const $=s=>document.querySelector(s), c=$('canvas'),screenCtx=c.getContext('2d'),mode=$('#mode'),pal=$('#palette'),size=$('#size'),edges=$('#edges');
 const words={
-tr:['Ongen ve papyon|Altıgen|Eşkenar dörtgen|Beşgen rozet|İsfahan · Çift kat|Ongen ve mekik|Dönüşümlü sıralar|Kâşân · Yıldız ve haç|Elhamra · Sekiz köşe|Altı kollu yıldız|On iki kollu yıldız|◈ Ongen|◈ Papyon|◈ Uzun altıgen|◈ Ongen ve papyon|◈ Mekik ağı|◈ Dönüşümlü ağ|◈ Altıgen ağı|Beş taş · Taç|Beş taş · Çark|Beş taş · Papyon şeridi|Beş taş · Çift mekik|Beş taş · Baklava|Beş taş · İkiz papyon|◈ Papyon zinciri|◈ Örgü|◈ Üç mekik','Turkuaz|Lacivert|Toprak|İsfahan|Kâşân|Elhamra|İlhanlı|Timurlu','Taşları göster','Desen seç. Rengi değiştir. Resmi sürükle. Fare tekeri ile büyüt veya küçült. Uzun kenarı seç. PNG ile resmi kaydet.','H · Menü gizle/göster · Çift yönlü zoom','Sıfırla'],
+tr:['Ongen ve papyon|Altıgen|Eşkenar dörtgen|Beşgen rozet|İsfahan · Çift kat|Ongen ve mekik|Dönüşümlü sıralar|Kâşân · Yıldız ve haç|Elhamra · Sekiz köşe|Altı kollu yıldız|On iki kollu yıldız|◈ Ongen|◈ Papyon|◈ Uzun altıgen|◈ Ongen ve papyon|◈ Mekik ağı|◈ Dönüşümlü ağ|◈ Altıgen ağı|Beş taş · Taç|Beş taş · Çark|Beş taş · Papyon şeridi|Beş taş · Çift mekik|Beş taş · Baklava|Beş taş · İkiz papyon|◈ Papyon zinciri|◈ Örgü|◈ Üç mekik','Turkuaz|Lacivert|Toprak|İsfahan|Kâşân|Elhamra|İlhanlı|Timurlu','Taşları göster','Desen seç. Rengi değiştir. Resmi sürükle. Fare tekeri ile büyüt veya küçült. Uzun kenarı seç. PNG ile resmi kaydet.','Klavye kısayolları ve girih rehberi','Sıfırla'],
 de:['Zehneck und Schleife|Sechseck|Raute|Fünfeckrosette|Isfahan · Zwei Ebenen|Zehneck und Spindel|Wechselnde Reihen|Kaschan · Stern und Kreuz|Alhambra · Achtstern|Sechsstern|Zwölfstern|◈ Zehneck|◈ Schleife|◈ Langes Sechseck|◈ Zehneck und Schleife|◈ Spindelnetz|◈ Wechselnetz|◈ Sechsecknetz|Fünf Steine · Krone|Fünf Steine · Rad|Fünf Steine · Schleifenband|Fünf Steine · Doppelspindel|Fünf Steine · Rauten|Fünf Steine · Doppelschleife|◈ Schleifenkette|◈ Geflecht|◈ Drei Spindeln','Türkis|Dunkelblau|Erde|Isfahan|Kaschan|Alhambra|Ilchaniden|Timuriden','Steine zeigen','Wähle ein Muster und eine Farbe. Ziehe das Bild. Mit dem Mausrad wird es größer oder kleiner. Wähle die Länge der langen Seite. Klicke auf PNG.','Einzeiliges Menü','Zurücksetzen'],
 en:['Decagon and bow tie|Hexagon|Rhombus|Pentagon rosette|Isfahan · Two layers|Decagon and spindle|Alternating rows|Kashan · Star and cross|Alhambra · Eight points|Six-pointed star|Twelve-pointed star|◈ Decagon|◈ Bow tie|◈ Long hexagon|◈ Decagon and bow tie|◈ Spindle mesh|◈ Alternating mesh|◈ Hexagon mesh|Five tiles · Crown|Five tiles · Wheel|Five tiles · Bow tie band|Five tiles · Twin spindles|Five tiles · Diamonds|Five tiles · Twin bows|◈ Bow tie chain|◈ Weave|◈ Three spindles','Turquoise|Navy|Earth|Isfahan|Kashan|Alhambra|Ilkhanid|Timurid','Show tiles','Pick a pattern and a color. Drag the picture. Use the wheel to zoom. Choose the long side in pixels. Click PNG to save.','Single-row menu','Reset']};
 const depth=$('#depth'),large=$('#large');
@@ -49,7 +107,7 @@ const local={tr:['Ana taş','1. bölme','2. bölme','Büyük desen','◈ işaret
 function translate(){
  let t=words['tr'];document.documentElement.lang='tr';
  [mode,pal].forEach((el,i)=>{let k=el.selectedIndex;el.replaceChildren(...t[i].split('|').map(v=>new Option(v)));el.selectedIndex=Math.max(k,0)});
- let a=local['tr'],level=depth.selectedIndex;depth.replaceChildren(...[...a.slice(0,3),a[2].replace('2','3')].map(v=>new Option(v)));depth.selectedIndex=level<0?1:level;$('i').textContent=a[3];$('#looptext').textContent={tr:'Sürekli',de:'Endlos',en:'Continuous'}['tr'];$('#edges + span').textContent=t[2];$('footer').textContent='v3.9 · '+t[4];$('#reset').title=t[5];
+ let a=local['tr'],level=depth.selectedIndex;depth.replaceChildren(...[...a.slice(0,3),a[2].replace('2','3')].map(v=>new Option(v)));depth.selectedIndex=level<0?1:level;$('i').textContent=a[3];$('#looptext').textContent={tr:'Sürekli',de:'Endlos',en:'Continuous'}['tr'];$('#edges + span').textContent=t[2];$('footer').textContent='v4.0 · '+t[4];$('#reset').title=t[5];
  const desc={tr:'PNG uzun kenarı',de:'Lange PNG-Seite',en:'PNG longest side'}['tr'];
  $('#resolution').title=desc;$('#resolution').setAttribute('aria-label',desc)
 }
@@ -382,7 +440,7 @@ function autoZoom(next){
  if(moving){lastTime=performance.now();frame=requestAnimationFrame(advance)}
 }
 zoomButton.onclick=()=>autoZoom(nextDirection);
-speed.oninput=()=>autoZoom(direction);
+speed.oninput=()=>{if(+speed.value)previousSpeed=+speed.value;autoZoom(direction)};
 function advance(now){
  if(!direction)return;
  const elapsed=Math.max(0,Math.min(100,now-lastTime))/1000;
@@ -400,23 +458,72 @@ autoZoom(0);
 size.addEventListener('input',halt);
 size.addEventListener('pointerdown',halt);
 document.addEventListener('visibilitychange',halt);
+const guide=$('#guide'),info=$('#info');
+guide.querySelectorAll('a').forEach(link=>{link.target='_blank';link.rel='noopener noreferrer'});
+for(const [type,name] of Object.entries({D:'Ongen',P:'Beşgen',B:'Papyon',H:'Altıgen',R:'Eşkenar dörtgen'})){
+ const figure=document.createElement('figure'),mini=document.createElement('canvas'),caption=document.createElement('figcaption');
+ mini.width=mini.height=220;caption.textContent=name;figure.append(mini,caption);$('#tiles').append(figure);
+ const g=mini.getContext('2d');g.translate(110,110);g.scale(61,61);
+ if(type==='H')g.rotate(Math.PI/2);
+ g.fillStyle={D:'#167f80',P:'#a66736',B:'#a04746',H:'#4868a3',R:'#775c92'}[type];
+ g.fill(motifs[type].shape);g.strokeStyle='#cae3cf';g.lineWidth=.035;g.stroke(motifs[type].shape);
+ g.strokeStyle='#ffe1a3';g.lineWidth=.061;g.lineJoin='round';g.stroke(motifs[type].lines)
+}
+function toggleGuide(){
+ if(guide.open){guide.close();return}
+ guide.showModal();$('.reader').scrollTop=0
+}
+info.onclick=toggleGuide;
+$('#closeInfo').onclick=toggleGuide;
+guide.onclick=e=>{if(e.target===guide){const r=guide.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)guide.close()}};
+$('#tryTiles').onclick=()=>{guide.close();edges.checked=true;mode.selectedIndex=20;mode.onchange()};
+$('#trySplit').onclick=()=>{guide.close();edges.checked=true;continuous.checked=false;mode.selectedIndex=11;depth.selectedIndex=1;large.checked=false;mode.onchange()};
+let previousSpeed=45;
+function cycle(el,step){
+ el.selectedIndex=(el.selectedIndex+step+el.options.length)%el.options.length;
+ el.dispatchEvent(new Event('change'))
+}
+function pauseOrPlay(){
+ if(direction&&+speed.value){nextDirection=direction;autoZoom(0)}
+ else{if(!+speed.value)speed.value=previousSpeed;autoZoom(direction||nextDirection)}
+}
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape')halt();
- if(e.key.toLowerCase()!=='h'||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+ if(e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
+ let key=e.key.toLowerCase();
+ if(['i','ı','İ','I'].includes(e.key))key='i';
+ if(key==='i'){e.preventDefault();if(!e.repeat)toggleGuide();return}
+ if(guide.open)return;
+ if(key==='escape'){halt();return}
+ if(!['arrowleft','arrowright','arrowup','arrowdown','0','1','2','3',' ','z','+','-','=','t','b','s','h','f','r','p'].includes(key))return;
  e.preventDefault();
- if(!e.repeat)document.body.classList.toggle('clean')
+ if(e.repeat&&!['+','-','='].includes(key))return;
+ switch(key){
+  case 'arrowleft':case 'arrowright':cycle(mode,key==='arrowleft'?-1:1);break;
+  case 'arrowup':case 'arrowdown':cycle(pal,key==='arrowup'?-1:1);break;
+  case '0':case '1':case '2':case '3':if(!depth.hidden){depth.selectedIndex=Number(key);depth.onchange()}break;
+  case ' ':pauseOrPlay();break;
+  case 'z':if(direction)autoZoom(-direction);else{nextDirection*=-1;autoZoom(0)}break;
+  case '+':case '=':case '-':speed.value=+speed.value+(key==='-'?-5:5);speed.oninput();break;
+  case 't':edges.click();break;
+  case 'b':if(!$('#overlay').hidden)large.click();break;
+  case 's':if(!$('#loop').hidden)continuous.click();break;
+  case 'h':document.body.classList.toggle('clean');break;
+  case 'f':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch(()=>{});break;
+  case 'r':reset();break;
+  case 'p':saveButton.click();break;
+ }
 });
-function reset(){
- nextDirection=1;autoZoom(0);
+function reset(keepMotion=false){
+ if(!keepMotion){nextDirection=1;autoZoom(0)}
  offset=[0,0];let id=actualMode(),w=c.clientWidth,h=c.clientHeight;
  size.min=id>=11?Math.log(id===18||id===19?4:14)*1000:7;size.max=id>=11?11000:170;
  let fit=id>=20||mode.selectedIndex!==id?Math.max(40,Math.min(w/9,h/6.5,160)):id===11?Math.min(w,h)/3.45:id===12?Math.min(w/1.2,h/2.1):id===13?Math.min(w/2.85,h/1.45):id>=18?Math.min(w,h)/11.9:Math.min(390,Math.max(160,Math.min(w,h)*.47));
  size.value=id>=11?Math.log(fit)*1000:id===3?Math.max(23,Math.min(140,Math.min(w,h)/7)):id>=7?94:65;draw()
 }
-$('#reset').onclick=reset;
+$('#reset').onclick=()=>reset();
 function options(){let id=mode.selectedIndex;$('#loop').hidden=id<11||id>13;depth.hidden=!recursive(id);$('#overlay').hidden=depth.hidden||!depth.selectedIndex}
-mode.onchange=()=>{pal.selectedIndex=defaults[mode.selectedIndex];options();reset()};
-continuous.onchange=()=>{options();reset()};
+mode.onchange=()=>{pal.selectedIndex=defaults[mode.selectedIndex];options();reset(true)};
+continuous.onchange=()=>{options();reset(true)};
 depth.onchange=()=>{options();draw()};
 large.onchange=edges.onchange=pal.onchange=size.oninput=redraw;
 c.onwheel=e=>{halt();e.preventDefault();let old=zoom();size.value=mode.selectedIndex>=11?+size.value-e.deltaY*1.5:old*Math.exp(-e.deltaY*.0015);if(zoom()===old)return;offset=add(offset,mul([e.offsetX-c.clientWidth/2,e.offsetY-c.clientHeight/2],1/zoom()-1/old));redraw()};
@@ -426,7 +533,7 @@ c.onpointermove=e=>{if(!drag)return;let p=[e.clientX,e.clientY];offset=add(offse
 c.onlostpointercapture=()=>drag=null;
 const pngCanvas=document.createElement('canvas'),saveButton=$('#save'),resolution=$('#resolution');
 saveButton.onclick=async()=>{
- halt();if(saveButton.disabled)return;
+ if(saveButton.disabled)return;
  const W=c.clientWidth,H=c.clientHeight,k=+resolution.value/Math.max(W,H);
  const width=Math.max(1,Math.round(W*k)),height=Math.max(1,Math.round(H*k));
  const name='girih-'+(mode.selectedIndex+1)+'-'+width+'x'+height+'.png';
