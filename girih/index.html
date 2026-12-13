@@ -1,4 +1,4 @@
-<!-- v4.1 · Girih · Yumuşak renk geçişleri -->
+<!-- v4.2 · Girih · Penrose ve diğer döşemeler -->
 <!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Girih</title>
 <style>*{box-sizing:border-box}
 body{margin:0;background:#102e48;color:#14353a;font:13px system-ui;overflow:hidden}
@@ -56,8 +56,10 @@ body.clean header,body.clean footer{display:none}
 #guide dd{margin:0}
 #colorPlay{width:63px}#colorRate{width:clamp(48px,5vw,78px)}
 @media(max-width:1400px){header{gap:4px;padding:6px}header strong{display:none}header label,header button{padding:0 5px}header select{padding:0 3px}}
+#depth:disabled{opacity:1;color:#686e73;background:#d8dcdd;cursor:not-allowed}
+#mode{max-width:230px}
 </style>
-<header id="controls"><strong>Girih</strong><a aria-label="Home" href="https://sinan-ipek.github.io/projeler/index.html"><svg width="25" height="25" viewBox="0 0 24 24"><path d="M1 11 12 1 23 11H20V22H14V14H10V22H4V11Z"/></svg></a><button id="info" aria-label="Girih hakkında bilgi" aria-haspopup="dialog" title="Bilgi ve kısayollar (İ)">ⓘ</button><nav><select id="mode"></select><label hidden id="loop"><input type="checkbox" id="continuous" checked><span id="looptext"></span></label><select id="palette" aria-label="Renk paleti"></select><button class="auto" id="colorPlay" aria-pressed="false">▷ Renk</button><label>Hız<input type="range" id="colorRate" min="1" max="100" value="41" aria-label="Renk geçiş hızı"></label><label><input id="edges" type="checkbox"><span></span></label><select id="depth"></select><label id="overlay"><input type="checkbox" checked id="large"><i></i></label><label>− <input id="size" type="range" min="7" step="any" max="170" value="65" aria-label="Zoom"> +</label><button id="auto" class="auto" title="Yakınlaştır" aria-pressed="false">Zoom +</button><label>Hız<input type="range" id="speed" min="0" max="100" value="45" aria-label="Otomatik zoom hızı"></label><button id="reset">↺</button><div class="export"><select id="resolution"><option value="2048">2048 px</option><option value="4096" selected>4096 px</option><option value="8192">8192 px</option></select><button id="save">↓ PNG</button></div></nav></header>
+<header id="controls"><strong>Girih</strong><a aria-label="Home" href="https://sinan-ipek.github.io/projeler/index.html"><svg width="25" height="25" viewBox="0 0 24 24"><path d="M1 11 12 1 23 11H20V22H14V14H10V22H4V11Z"/></svg></a><button id="info" aria-label="Girih hakkında bilgi" aria-haspopup="dialog" title="Bilgi ve kısayollar (İ)">ⓘ</button><nav><select id="mode" aria-label="Döşeme"></select><label hidden id="loop"><input type="checkbox" id="continuous" checked><span id="looptext"></span></label><select id="palette" aria-label="Renk paleti"></select><button class="auto" id="colorPlay" aria-pressed="false">▷ Renk</button><label>Hız<input type="range" id="colorRate" min="1" max="100" value="41" aria-label="Renk geçiş hızı"></label><label><input id="edges" type="checkbox"><span></span></label><select id="depth" aria-label="Bölme seviyesi"></select><label id="overlay"><input type="checkbox" checked id="large"><i></i></label><label>− <input id="size" type="range" min="7" step="any" max="170" value="65" aria-label="Zoom"> +</label><button id="auto" class="auto" title="Yakınlaştır" aria-pressed="false">Zoom +</button><label>Hız<input type="range" id="speed" min="0" max="100" value="45" aria-label="Otomatik zoom hızı"></label><button id="reset">↺</button><div class="export"><select id="resolution"><option value="2048">2048 px</option><option value="4096" selected>4096 px</option><option value="8192">8192 px</option></select><button id="save">↓ PNG</button></div></nav></header>
 <main><canvas></canvas></main><footer></footer><dialog id="guide" aria-labelledby="heading">
 <div class="cap"><h1 id="heading">Girih döşemeleri</h1><button id="closeInfo" aria-label="Kapat" autofocus>×</button></div>
 <div class="reader">
@@ -80,16 +82,24 @@ body.clean header,body.clean footer{display:none}
 <p>Harvard’a döndüğünde Thomas Lentz ona sanat tarihçisi Gülru Necipoğlu’nun <em>The Topkapı Scroll</em> kitabını ödünç verdi. Lu, parşömendeki kırmızı çizgilerden yararlanarak desenlerin arkasındaki çokgenleri inceledi.</p>
 <p>Lu ve Paul Steinhardt, İsfahan’daki 1453 tarihli Darb-ı İmam yapısında büyük ve küçük desenler arasındaki ilişkiyi araştırdı. 2007’de <em>Science</em> dergisinde yayımladıkları çalışma, bu bezemeyi Penrose döşemeleriyle ilişkilendirdi. Araştırmanın yeniliği, yüzyıllardır görülen desenleri modern matematikle açıklama biçimiydi.</p></details>
 <details><summary>Özbenzerlik, fraktallar ve yarı kristaller</summary>
-<p>Bir ongeni küçük ongenler, papyonlar ve uzun altıgenlerle doldur. Sonra aynı işlemi küçük taşlara uygula. Uygulamadaki ◈ modellerinde <b>0</b> ana taşları, <b>1–3</b> art arda yapılan bölmeleri gösterir. Her adımda kenar uzunluğu yaklaşık 8,47’ye bölünür.</p>
+<p>Bir ongeni küçük ongenler, papyonlar ve uzun altıgenlerle doldur. Sonra aynı işlemi küçük taşlara uygula. ◈ işaretli girih modellerinde <b>0</b> ana taşları, <b>1–3</b> art arda yapılan bölmeleri gösterir. Her adımda kenar uzunluğu yaklaşık 8,47’ye bölünür.</p>
 <p>Farklı ölçeklerde benzer biçimlerin görülmesine <b>özbenzerlik</b> denir. Buradaki sonlu bölmeler fraktal etkisi verir. Bir duvarda iki ölçeğin bulunması, ustaların işlemi sonsuza kadar tekrarladığı anlamına gelmez.</p>
 <p><b>Periyodik</b> döşemeyi belli bir uzaklık kadar kaydırınca desen kendi üzerine oturur. Penrose döşemesinde tüm düzlemi eşleştiren böyle bir kaydırma yoktur. Tek bir on kollu yıldız, bütün desenin yarı periyodik olduğunu kanıtlamaz. Uygulamadaki sürekli ağların çoğu bir bölgenin tekrarıyla üretilir.</p>
 <button id="trySplit">Ongenin bölünmesini incele ↗</button></details>
+<details><summary>Penrose ve diğer döşemeler</summary>
+<p><b>Penrose P2</b> bir uçurtma ile içbükey bir oku, <b>P3</b> ise dar açıları 36° ve 72° olan iki eşkenar dörtgeni birleştirir. Desenleri düzlemde aynı düzeni öteleyerek üretmek mümkün değildir. Küçük bölgelerde benzer yıldızlar arayabilirsin. Renkli şeritler, karoların üzerinde kullanılan dekoratif bir yorumdur.</p>
+<p>Penrose modellerinde <b>0–3</b> tuşlarıyla aynı bölgeyi daha küçük karolara ayır. Her adımda kenarlar altın orana (yaklaşık 1,618) bölünür. <b>T</b> ile süsleme çizgilerini kaldırıp asıl karoları incele.</p>
+<p><b>Ammann–Beenker</b> karesi ve 45°’lik eşkenar dörtgeniyle sekiz yönlü desenler üretir. <b>Kagome</b> modelinde her köşede üçgenler ve altıgenler sırayla buluşur. <b>Rhombille</b> modelinde aynı dörtgenin üç yönü bir küp yanılsaması verir.</p>
+<p><b>Truchet</b> deseninde her karede iki çeyrek çember vardır. Karelerin yönü değiştikçe çemberler birbirine bağlanır. T tuşu kareleri gösterir.</p>
+<button id="tryPenrose">Penrose karolarını incele ↗</button></details>
 <details id="shortcuts"><summary>Klavye kısayolları</summary><dl>
 <dt>← / →</dt><dd>Önceki / sonraki desen</dd><dt>↑ / ↓</dt><dd>Sonraki / önceki palete yumuşak geçiş</dd><dt>C</dt><dd>Renk döngüsünü başlat / duraklat</dd><dt>[ / ]</dt><dd>Renk geçişini yavaşlat / hızlandır</dd>
 <dt>0 – 3</dt><dd>Ana taş ve bölmeler (◈)</dd><dt>Boşluk</dt><dd>Zoom’u başlat / duraklat</dd><dt>Z</dt><dd>Zoom yönünü değiştir</dd><dt>+ / −</dt><dd>Hızı artır / azalt</dd>
 <dt>T</dt><dd>Taşları göster / gizle</dd><dt>B</dt><dd>Büyük desen (bölme açıkken)</dd><dt>S</dt><dd>Sürekli döşeme (◈ Ongen, Papyon, Uzun altıgen)</dd>
 <dt>H</dt><dd>Menüyü gizle / göster</dd><dt>F</dt><dd>Tam ekranı aç / kapat</dd><dt>R</dt><dd>Görünümü sıfırla</dd><dt>P</dt><dd>PNG kaydet</dd><dt>İ / I</dt><dd>Bilgiyi aç / kapat</dd><dt>Esc</dt><dd>Paneli kapat veya zoom’u durdur</dd></dl></details>
 <details><summary>Kaynaklar ve ileri okuma</summary>
+<a href="https://pure.tue.nl/ws/files/4269555/253166.pdf">Penrose döşemeleri · Uçurtma ve ok</a>
+<a href="https://www.lipn.fr/~fernique/qc/debruijn2.pdf">N. G. de Bruijn · Çoklu ızgara yöntemi</a>
 <a href="https://www.getty.edu/publications/virtuallibrary/pdf/9780892363353.pdf">Gülru Necipoğlu · The Topkapı Scroll (PDF)</a>
 <a href="https://pubmed.ncbi.nlm.nih.gov/17322056/">Lu ve Steinhardt · Science, 2007</a>
 <a href="https://agakhan.fas.harvard.edu/sites/g/files/omnuum9891/files/agakhan/files/2007-2008newsletter.pdf#page=10">Harvard Aga Khan Programı · Peter Lu’nun araştırma öyküsü</a>
@@ -101,15 +111,21 @@ body.clean header,body.clean footer{display:none}
 <script>
 const $=s=>document.querySelector(s), c=$('canvas'),screenCtx=c.getContext('2d'),mode=$('#mode'),pal=$('#palette'),size=$('#size'),edges=$('#edges');
 const words={
-tr:['Ongen ve papyon|Altıgen|Eşkenar dörtgen|Beşgen rozet|İsfahan · Çift kat|Ongen ve mekik|Dönüşümlü sıralar|Kâşân · Yıldız ve haç|Elhamra · Sekiz köşe|Altı kollu yıldız|On iki kollu yıldız|◈ Ongen|◈ Papyon|◈ Uzun altıgen|◈ Ongen ve papyon|◈ Mekik ağı|◈ Dönüşümlü ağ|◈ Altıgen ağı|Beş taş · Taç|Beş taş · Çark|Beş taş · Papyon şeridi|Beş taş · Çift mekik|Beş taş · Baklava|Beş taş · İkiz papyon|◈ Papyon zinciri|◈ Örgü|◈ Üç mekik','Turkuaz|Lacivert|Toprak|İsfahan|Kâşân|Elhamra|İlhanlı|Timurlu','Taşları göster','Desen seç. Rengi değiştir. Resmi sürükle. Fare tekeri ile büyüt veya küçült. Uzun kenarı seç. PNG ile resmi kaydet.','Yumuşak renk geçişleri','Sıfırla'],
+tr:['Ongen ve papyon|Altıgen|Eşkenar dörtgen|Beşgen rozet|İsfahan · Çift kat|Ongen ve mekik|Dönüşümlü sıralar|Kâşân · Yıldız ve haç|Elhamra · Sekiz köşe|Altı kollu yıldız|On iki kollu yıldız|◈ Ongen|◈ Papyon|◈ Uzun altıgen|◈ Ongen ve papyon|◈ Mekik ağı|◈ Dönüşümlü ağ|◈ Altıgen ağı|Beş taş · Taç|Beş taş · Çark|Beş taş · Papyon şeridi|Beş taş · Çift mekik|Beş taş · Baklava|Beş taş · İkiz papyon|◈ Papyon zinciri|◈ Örgü|◈ Üç mekik','Turkuaz|Lacivert|Toprak|İsfahan|Kâşân|Elhamra|İlhanlı|Timurlu','Taşları göster','Desen seç. Rengi değiştir. Resmi sürükle. Fare tekeri ile büyüt veya küçült. Uzun kenarı seç. PNG ile resmi kaydet.','Penrose ve diğer döşemeler','Sıfırla'],
 de:['Zehneck und Schleife|Sechseck|Raute|Fünfeckrosette|Isfahan · Zwei Ebenen|Zehneck und Spindel|Wechselnde Reihen|Kaschan · Stern und Kreuz|Alhambra · Achtstern|Sechsstern|Zwölfstern|◈ Zehneck|◈ Schleife|◈ Langes Sechseck|◈ Zehneck und Schleife|◈ Spindelnetz|◈ Wechselnetz|◈ Sechsecknetz|Fünf Steine · Krone|Fünf Steine · Rad|Fünf Steine · Schleifenband|Fünf Steine · Doppelspindel|Fünf Steine · Rauten|Fünf Steine · Doppelschleife|◈ Schleifenkette|◈ Geflecht|◈ Drei Spindeln','Türkis|Dunkelblau|Erde|Isfahan|Kaschan|Alhambra|Ilchaniden|Timuriden','Steine zeigen','Wähle ein Muster und eine Farbe. Ziehe das Bild. Mit dem Mausrad wird es größer oder kleiner. Wähle die Länge der langen Seite. Klicke auf PNG.','Einzeiliges Menü','Zurücksetzen'],
 en:['Decagon and bow tie|Hexagon|Rhombus|Pentagon rosette|Isfahan · Two layers|Decagon and spindle|Alternating rows|Kashan · Star and cross|Alhambra · Eight points|Six-pointed star|Twelve-pointed star|◈ Decagon|◈ Bow tie|◈ Long hexagon|◈ Decagon and bow tie|◈ Spindle mesh|◈ Alternating mesh|◈ Hexagon mesh|Five tiles · Crown|Five tiles · Wheel|Five tiles · Bow tie band|Five tiles · Twin spindles|Five tiles · Diamonds|Five tiles · Twin bows|◈ Bow tie chain|◈ Weave|◈ Three spindles','Turquoise|Navy|Earth|Isfahan|Kashan|Alhambra|Ilkhanid|Timurid','Show tiles','Pick a pattern and a color. Drag the picture. Use the wheel to zoom. Choose the long side in pixels. Click PNG to save.','Single-row menu','Reset']};
+const extraNames=['◈ Penrose P2 · Uçurtma ve ok','◈ Penrose P3 · Eşkenar dörtgenler','Ammann–Beenker','Kare ve sekizgen','Kagome · Üçgen ve altıgen','Üçgen ve onikigen','Kare, altıgen ve onikigen','Küp görünümü · Rhombille','Truchet · Çeyrek çemberler'];
 const depth=$('#depth'),large=$('#large');
 const local={tr:['Ana taş','1. bölme','2. bölme','Büyük desen','◈ işaretli desenlerde bölme seç. Küçük taşları görmek için yaklaş.'],de:['Grundform','1. Teilung','2. Teilung','Großes Muster','Wähle bei ◈ eine Teilung. Zoome hinein. Dann siehst du die kleinen Steine.'],en:['Base','1st split','2nd split','Large pattern','Pick a split for ◈ patterns. Zoom in to see the small tiles.']};
 function translate(){
  let t=words['tr'];document.documentElement.lang='tr';
  [mode,pal].forEach((el,i)=>{let k=el.selectedIndex;el.replaceChildren(...t[i].split('|').map(v=>new Option(v)));el.selectedIndex=Math.max(k,0)});
- let a=local['tr'],level=depth.selectedIndex;depth.replaceChildren(...[...a.slice(0,3),a[2].replace('2','3')].map(v=>new Option(v)));depth.selectedIndex=level<0?1:level;$('i').textContent=a[3];$('#looptext').textContent={tr:'Sürekli',de:'Endlos',en:'Continuous'}['tr'];$('#edges + span').textContent=t[2];$('footer').textContent='v4.1 · '+t[4];$('#reset').title=t[5];
+ const classic=document.createElement('optgroup');classic.label='Girih ve yıldız desenleri';
+ const selected=mode.selectedIndex;classic.append(...Array.from(mode.options));mode.append(classic);mode.selectedIndex=selected;
+ const more=document.createElement('optgroup');more.label='Diğer döşemeler';
+ for(const name of extraNames)more.append(new Option(name));
+ mode.append(more);
+ let a=local['tr'],level=depth.selectedIndex;depth.replaceChildren(...[...a.slice(0,3),a[2].replace('2','3')].map(v=>new Option(v)));depth.selectedIndex=level<0?1:level;$('i').textContent=a[3];$('#looptext').textContent={tr:'Sürekli',de:'Endlos',en:'Continuous'}['tr'];$('#edges + span').textContent=t[2];$('footer').textContent='v4.2 · '+t[4];$('#reset').title=t[5];
  const desc={tr:'PNG uzun kenarı',de:'Lange PNG-Seite',en:'PNG longest side'}['tr'];
  $('#resolution').title=desc;$('#resolution').setAttribute('aria-label',desc)
 }
@@ -248,7 +264,7 @@ function motif(p){
  return {shape,lines,inside:area}
 }
 let offset=[0,0],cache=new Map();
-const defaults=[0,1,2,0,3,3,7,4,5,6,7,3,7,6,3,1,7,0,4,5,3,7,5,4,3,7,0];
+const defaults=[0,1,2,0,3,3,7,4,5,6,7,3,7,6,3,1,7,0,4,5,3,7,5,4,3,7,0,3,7,1,5,4,0,7,6,3];
 // Darb-i Imam dissection, geometry reconstructed from Fig. 25, Bridges 2008, p.303.
 // https://archive.bridgesmathart.org/2008/bridges2008-297.pdf
 // A child is [shape, centre x, centre y, bearing of the first edge] in unit-edge coordinates.
@@ -287,7 +303,7 @@ function actualMode(){
  return i>=11&&i<=13&&continuous.checked?[14,24,17][i-11]:i
 }
 function five(i){return i>=20&&i<=23}
-function recursive(i){return i>=11&&i<=17||i>=24}
+function recursive(i){return i>=11&&i<=17||i>=24&&i<=26}
 // Cache only the small-scale interior. Each texture follows the actual subdivision.
 const miniCache=new Map();
 function miniature(t,n,col){
@@ -344,7 +360,7 @@ function tileFrame(type,n,col,px){
  return tile
 }
 function renderNew(id,s,W,H,col,paint,repeat,k){
- const [tiles,A,B]=patterns[id];
+ const [tiles,A,B]=patterns[id]||[];
  if(id===18||id===19){
   tiles.forEach((p,i)=>{
    if(!cache.has(p))cache.set(p,motif(p));const o=cache.get(p);
@@ -426,8 +442,156 @@ function draw(){
  screenCtx.resetTransform();screenCtx.globalAlpha=1;screenCtx.globalCompositeOperation="copy";
  screenCtx.drawImage(buffer,x,y,c.width,c.height,0,0,c.width,c.height)
 }
+
+// Geometry in world coordinates. Reuse an expanded patch while the camera moves.
+const golden=(1+Math.sqrt(5))/2;
+let patch=null;
+function compose(id,level,x,y,rx,ry){
+ const phi=golden,pieces=[],pad=3;
+ const near=(a,b,r)=>Math.abs(a-x)<rx+r&&Math.abs(b-y)<ry+r;
+ function emit(kind,p){
+  const [a,b]=center(p);
+  if(near(a,b,pad))pieces.push([kind,p]);
+ }
+ const radius=Math.hypot(Math.abs(x)+rx,Math.abs(y)+ry)+10;
+ const between=(a,b)=>add(a,mul(sub(b,a),1/phi));
+ if(id===27){
+  // P2. The dart heading points from its tip toward the concave vertex.
+  let steps=8;while(phi**steps<radius*3)steps+=4;
+  let row=seq(5,i=>[0,0,0,72*i-90]);
+  for(let n=steps+level;n>0;n--){
+   const side=phi**(n-level),next=new Map();
+   function put(t,a,b,d){
+    if(!near(a,b,side*3))return;
+    d=(d+720)%360;
+    next.set([t,Math.round(a*1e5),Math.round(b*1e5),d].join(','),[t,a,b,d])
+   }
+   for(const [t,a,b,d] of row){
+    if(t)put(0,a,b,d);
+    for(const sign of [-1,1]){
+     const [u,v]=unit(d+36*sign);
+     if(!t)put(1,a,b,d+36*sign);
+     put(t,a+side*u,b+side*v,d-(t?144:108)*sign)
+    }
+   }
+   row=next.values()
+  }
+  const side=phi**(-level);
+  for(const [t,a,b,d] of row){
+   const f=(angle,r=side)=>add([a,b],mul(unit(angle),r));
+   emit(t,[[a,b],f(d-36),f(d,t?side/phi:side),f(d+36)])
+  }
+ }else if(id===28){
+  // P3. Subdivide Robinson triangles, then join each pair across its base.
+  let n=10;while(phi**n<radius*2)n+=4;
+  const seen=new Set();
+  function half(type,a,b,c,count){
+   if(!near(a[0],a[1],2*phi**(count-level)))return;
+   if(!count){
+    const middle=mid(b,c),key=middle.map(q=>Math.round(q*1e6)).join(',');
+    if(seen.has(key))return;
+    seen.add(key);emit(type,[a,b,sub(add(b,c),a),c]);return
+   }
+   if(!type){
+    const p=between(a,b);half(0,c,p,b,count-1);half(1,p,c,a,count-1)
+   }else{
+    const q=between(b,a),r=between(b,c);
+    half(1,r,c,a,count-1);half(1,q,r,b,count-1);half(0,r,q,a,count-1)
+   }
+  }
+  const ring=seq(10,i=>mul(unit(36*i-90),phi**n));
+  for(let i=0;i<10;i++)half(0,[0,0],ring[(i+i%2)%10],ring[(i+1-i%2)%10],n+level)
+ }else if(id===29){
+  // Dual of four grids at 45 degrees. The offsets avoid triple intersections.
+  const dirs=seq(4,i=>unit(45*i)),bias=[.137,.263,.421,.079];
+  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
+  const shiftCenter=dirs.reduce((z,u,i)=>add(z,mul(u,.5-bias[i])),[0,0]);
+  const source=mul(sub([x,y],shiftCenter),.5);
+  const ranges=dirs.map((u,i)=>{
+   const m=dot(source,u)-bias[i],r=(Math.abs(u[0])*rx+Math.abs(u[1])*ry)/2+4;
+   return [Math.floor(m-r),Math.ceil(m+r)]
+  });
+  for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){
+   const u=dirs[i],v=dirs[j],det=cross(u,v);
+   for(let h=ranges[i][0];h<=ranges[i][1];h++)for(let l=ranges[j][0];l<=ranges[j][1];l++){
+    const a=h+bias[i],b=l+bias[j],pt=[(a*v[1]-b*u[1])/det,(b*u[0]-a*v[0])/det];
+    const p=dirs.reduce((v,e,k)=>add(v,mul(e,k===i?h:k===j?l:Math.ceil(dot(pt,e)-bias[k]))),[0,0]);
+    emit(j-i===2?0:1,[p,add(p,u),add(add(p,u),v),add(p,v)])
+   }
+  }
+ }else{
+  const sqrt3=Math.sqrt(3),square=id===30||id===35;
+  const step=[1+Math.SQRT2,2,2+sqrt3,3+sqrt3,sqrt3,1][id-30];
+  const dy=step*(square?1:sqrt3/2);
+  for(let j=Math.floor((y-ry-7)/dy);j<=(y+ry+7)/dy;j++){
+   const dx=square?0:j*step/2;
+   for(let i=Math.floor((x-rx-dx-7)/step);i<=(x+rx-dx+7)/step;i++){
+    const p=[i*step+dx,j*dy],at=(a,r)=>add(p,mul(unit(a),r));
+    function reg(t,n,a,z=p){emit(t,shift(regular(n,.5/Math.sin(Math.PI/n),a),z))}
+    if(id===30){reg(0,8,22.5);reg(1,4,0,add(p,[step/2,step/2]))}
+    if(id===31){reg(0,6,0);reg(1,3,-90,at(30,step/sqrt3));reg(2,3,90,at(90,step/sqrt3))}
+    if(id===32||id===33){
+     reg(0,12,15);
+     if(id===32){reg(1,3,-90,at(30,step/sqrt3));reg(1,3,90,at(90,step/sqrt3))}
+     else{
+      for(const a of [0,60,120])reg(1,4,a+45,at(a,step/2));
+      for(const a of [30,90])reg(2,6,0,at(a,step/sqrt3))
+     }
+    }
+    if(id===34)for(let l=0;l<3;l++){
+     const a=120*l+30;emit(l,[p,at(a,1),at(a+60,1),at(a+120,1)])
+    }
+    if(id===35){
+     let hash=Math.imul(i,1597334677)^Math.imul(j,3812015801);
+     hash=Math.imul(hash^(hash>>>16),0x45d9f3b);
+     emit((hash>>>16)&1,[p,add(p,[1,0]),add(p,[1,1]),add(p,[0,1])])
+    }
+   }
+  }
+ }
+ return pieces
+}
+function drawOther(id,W,H,s,paint){
+ const level=id<29?depth.selectedIndex:0,x=-offset[0],y=-offset[1],rx=W/(2*s),ry=H/(2*s);
+ if(!patch||patch.id!==id||patch.level!==level||Math.abs(x-patch.x)+rx>patch.rx||Math.abs(y-patch.y)+ry>patch.ry){
+  const X=rx*1.25+1,Y=ry*1.25+1;
+  const fills=seq(3,()=>new Path2D()),grid=new Path2D(),ornament=new Path2D();
+  for(const [t,p] of compose(id,level,x,y,X,Y)){
+   for(const out of [fills[t],grid]){
+    out.moveTo(...p[0]);for(let j=1;j<p.length;j++)out.lineTo(...p[j]);out.closePath()
+   }
+   if(id===35){
+    for(let i=t;i<4;i+=2){
+     const a=i*Math.PI/2,[cx,cy]=p[i];
+     ornament.moveTo(cx+.5*Math.cos(a),cy+.5*Math.sin(a));ornament.arc(cx,cy,.5,a,a+Math.PI/2)
+    }
+   }else{
+    const mids=p.map((q,i)=>mid(q,p[(i+1)%p.length]));
+    if(id===27){
+     ornament.moveTo(...mids[3]);ornament.quadraticCurveTo(...p[0],...mids[0]);
+     ornament.moveTo(...mids[1]);
+     if(t)ornament.lineTo(...p[2]);
+     else ornament.quadraticCurveTo(...p[2],...mids[2]);
+     if(t)ornament.lineTo(...mids[2])
+    }else if(id!==34)ornament.addPath(path(mids))
+   }
+  }
+  patch={id,level,x,y,rx:X,ry:Y,fills,grid,ornament}
+ }
+ const side=golden**(-level);
+ if(id!==35||edges.checked)patch.fills.forEach((f,i)=>paint(f,(id===27?[0,1,6]:id===34?[1,0,5]:[1,5,6])[i]));
+ if(id!==35||edges.checked){
+  paint(patch.grid,2,side*.048);paint(patch.grid,4,side*(edges.checked?.027:.014))
+ }
+ if((!edges.checked&&id!==34)||id===35){
+  paint(patch.ornament,2,id===35?.24:side*.055);
+  paint(patch.ornament,3,id===35?.17:side*.029);
+  if(id===35)paint(patch.ornament,4,.038)
+ }
+}
+
 function render(W,H,k,s,id,col=current){
- const [tiles,A,B]=patterns[id];
+ const [tiles,A,B]=patterns[id]||[];
  ctx.globalCompositeOperation="source-over";ctx.fillStyle=col[0];ctx.fillRect(0,0,ctx.canvas.width,ctx.canvas.height);
  ctx.setTransform(k*s,0,0,k*s,k*W/2,k*H/2);ctx.translate(...offset);
  ctx.lineJoin=ctx.lineCap='round';
@@ -445,6 +609,7 @@ function render(W,H,k,s,id,col=current){
     fn(new DOMMatrix().scale(scale).translate(i*a[0]+j*b[0],j*b[1]))
   }
  }
+ if(id>=27){drawOther(id,W,H,s,paint);return}
  if(id>=11){renderNew(id,s,W,H,col,paint,repeat,k);return}
  const grid=new Path2D(),ink=new Path2D(),fields=seq(3,()=>new Path2D());
  if(id<7){
@@ -576,6 +741,7 @@ function toggleGuide(){
 info.onclick=toggleGuide;
 $('#closeInfo').onclick=toggleGuide;
 guide.onclick=e=>{if(e.target===guide){const r=guide.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)guide.close()}};
+$('#tryPenrose').onclick=()=>{guide.close();edges.checked=true;mode.selectedIndex=27;depth.selectedIndex=1;mode.onchange()};
 $('#tryTiles').onclick=()=>{guide.close();edges.checked=true;mode.selectedIndex=20;mode.onchange()};
 $('#trySplit').onclick=()=>{guide.close();edges.checked=true;continuous.checked=false;mode.selectedIndex=11;depth.selectedIndex=1;large.checked=false;mode.onchange()};
 let previousSpeed=45;
@@ -602,7 +768,7 @@ document.addEventListener('keydown',e=>{
   case 'arrowup':case 'arrowdown':cycle(pal,key==='arrowup'?1:-1);break;
   case 'c':colorButton.click();break;
   case '[':case ']':colorRate.value=+colorRate.value+(key===']'?5:-5);colorRate.oninput();break;
-  case '0':case '1':case '2':case '3':if(!depth.hidden){depth.selectedIndex=Number(key);depth.onchange()}break;
+  case '0':case '1':case '2':case '3':if(!depth.disabled){depth.selectedIndex=Number(key);depth.onchange()}break;
   case ' ':pauseOrPlay();break;
   case 'z':if(direction)autoZoom(-direction);else{nextDirection*=-1;autoZoom(0)}break;
   case '+':case '=':case '-':speed.value=+speed.value+(key==='-'?-5:5);speed.oninput();break;
@@ -618,12 +784,14 @@ document.addEventListener('keydown',e=>{
 function reset(keepMotion=false){
  if(!keepMotion){nextDirection=1;autoZoom(0)}
  offset=[0,0];let id=actualMode(),w=c.clientWidth,h=c.clientHeight;
- size.min=id>=11?Math.log(id===18||id===19?4:14)*1000:7;size.max=id>=11?11000:170;
- let fit=id>=20||mode.selectedIndex!==id?Math.max(40,Math.min(w/9,h/6.5,160)):id===11?Math.min(w,h)/3.45:id===12?Math.min(w/1.2,h/2.1):id===13?Math.min(w/2.85,h/1.45):id>=18?Math.min(w,h)/11.9:Math.min(390,Math.max(160,Math.min(w,h)*.47));
+ size.min=id>=27?Math.log(id<29?Math.max(28,Math.sqrt(w*h/1500)):14)*1000:id>=11?Math.log(id===18||id===19?4:14)*1000:7;size.max=id>=27?Math.log(1200)*1000:id>=11?11000:170;
+ let fit=id>=30&&id<=33?Math.min(96,Math.max(35,Math.min(w,h)/10)):id>=27?Math.min(185,Math.max(58,Math.min(w,h)/5.8)):id>=20||mode.selectedIndex!==id?Math.max(40,Math.min(w/9,h/6.5,160)):id===11?Math.min(w,h)/3.45:id===12?Math.min(w/1.2,h/2.1):id===13?Math.min(w/2.85,h/1.45):id>=18?Math.min(w,h)/11.9:Math.min(390,Math.max(160,Math.min(w,h)*.47));
  size.value=id>=11?Math.log(fit)*1000:id===3?Math.max(23,Math.min(140,Math.min(w,h)/7)):id>=7?94:65;draw()
 }
 $('#reset').onclick=()=>reset();
-function options(){let id=mode.selectedIndex;$('#loop').hidden=id<11||id>13;depth.hidden=!recursive(id);$('#overlay').hidden=depth.hidden||!depth.selectedIndex}
+function options(){let id=mode.selectedIndex;$('#loop').hidden=id<11||id>13;depth.disabled=!(recursive(id)||id===27||id===28);
+ depth.title=depth.disabled?'Bu desende bölme yok':'Bölme seviyesi (0–3)';
+ $('#overlay').hidden=!recursive(id)||!depth.selectedIndex}
 mode.onchange=()=>{chooseDefault();options();reset(true)};
 continuous.onchange=()=>{options();reset(true)};
 depth.onchange=()=>{options();draw()};
@@ -666,5 +834,5 @@ $('header').addEventListener('wheel',e=>{
   e.preventDefault();bar.scrollLeft+=e.deltaY
  }
 },{passive:false});
-new ResizeObserver(draw).observe(c);mode.selectedIndex=20;mode.onchange()
+new ResizeObserver(draw).observe(c);mode.selectedIndex=27;mode.onchange()
 </script></html>
