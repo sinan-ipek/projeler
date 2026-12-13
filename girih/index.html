@@ -1,4 +1,4 @@
-<!-- v3.6 · Girih · Otomatik zoom -->
+<!-- v3.7 · Girih · Otomatik zoom -->
 <!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Girih</title>
 <style>*{box-sizing:border-box}
 body{margin:0;background:#102e48;color:#14353a;font:13px system-ui;overflow:hidden}
@@ -30,11 +30,11 @@ i{font-style:normal}
 [hidden]{display:none!important}
 footer{position:fixed;bottom:6px;left:10px;font-size:11px;color:#ccc;text-shadow:0 1px 3px #000,0 0 4px #000;pointer-events:none}
 @media(max-width:1250px){strong{display:none}header{gap:4px;padding:6px}label,button{padding:0 5px}select{padding:0 3px}}
-.auto{padding:0;width:33px;font:700 14px system-ui}
+.auto{padding:0;width:72px;font:700 12px system-ui}
 .auto[aria-pressed=true]{background:#ffda42;color:#142f36}
 #speed{width:clamp(54px,6vw,92px)}
 </style>
-<header><strong>Girih</strong><a aria-label="Home" href="https://sinan-ipek.github.io/projeler/index.html"><svg width="25" height="25" viewBox="0 0 24 24"><path d="M1 11 12 1 23 11H20V22H14V14H10V22H4V11Z"/></svg></a><nav><select id="mode"></select><label hidden id="loop"><input type="checkbox" id="continuous" checked><span id="looptext"></span></label><select id="palette"></select><label><input id="edges" type="checkbox"><span></span></label><select id="depth"></select><label id="overlay"><input type="checkbox" checked id="large"><i></i></label><label>− <input id="size" type="range" min="7" step="any" max="170" value="65" aria-label="Zoom"> +</label><button id="out" class="auto" aria-label="Otomatik uzaklaştır" title="Otomatik uzaklaştır" aria-pressed="false">−</button><button id="in" class="auto" aria-label="Otomatik yakınlaştır" title="Otomatik yakınlaştır" aria-pressed="false">+</button><label>Hız<input type="range" id="speed" min="1" max="100" value="45" aria-label="Otomatik zoom hızı"></label><button id="reset">↺</button><div class="export"><select id="resolution"><option value="2048">2048 px</option><option value="4096" selected>4096 px</option><option value="8192">8192 px</option></select><button id="save">↓ PNG</button></div></nav></header>
+<header><strong>Girih</strong><a aria-label="Home" href="https://sinan-ipek.github.io/projeler/index.html"><svg width="25" height="25" viewBox="0 0 24 24"><path d="M1 11 12 1 23 11H20V22H14V14H10V22H4V11Z"/></svg></a><nav><select id="mode"></select><label hidden id="loop"><input type="checkbox" id="continuous" checked><span id="looptext"></span></label><select id="palette"></select><label><input id="edges" type="checkbox"><span></span></label><select id="depth"></select><label id="overlay"><input type="checkbox" checked id="large"><i></i></label><label>− <input id="size" type="range" min="7" step="any" max="170" value="65" aria-label="Zoom"> +</label><button id="auto" class="auto" title="Yakınlaştır" aria-pressed="false">Zoom +</button><label>Hız<input type="range" id="speed" min="0" max="100" value="45" aria-label="Otomatik zoom hızı"></label><button id="reset">↺</button><div class="export"><select id="resolution"><option value="2048">2048 px</option><option value="4096" selected>4096 px</option><option value="8192">8192 px</option></select><button id="save">↓ PNG</button></div></nav></header>
 <main><canvas></canvas></main><footer></footer>
 
 <script>
@@ -48,7 +48,7 @@ const local={tr:['Ana taş','1. bölme','2. bölme','Büyük desen','◈ işaret
 function translate(){
  let t=words['tr'];document.documentElement.lang='tr';
  [mode,pal].forEach((el,i)=>{let k=el.selectedIndex;el.replaceChildren(...t[i].split('|').map(v=>new Option(v)));el.selectedIndex=Math.max(k,0)});
- let a=local['tr'],level=depth.selectedIndex;depth.replaceChildren(...[...a.slice(0,3),a[2].replace('2','3')].map(v=>new Option(v)));depth.selectedIndex=level<0?1:level;$('i').textContent=a[3];$('#looptext').textContent={tr:'Sürekli',de:'Endlos',en:'Continuous'}['tr'];$('#edges + span').textContent=t[2];$('footer').textContent='v3.6 · '+t[4];$('#reset').title=t[5];
+ let a=local['tr'],level=depth.selectedIndex;depth.replaceChildren(...[...a.slice(0,3),a[2].replace('2','3')].map(v=>new Option(v)));depth.selectedIndex=level<0?1:level;$('i').textContent=a[3];$('#looptext').textContent={tr:'Sürekli',de:'Endlos',en:'Continuous'}['tr'];$('#edges + span').textContent=t[2];$('footer').textContent='v3.7 · '+t[4];$('#reset').title=t[5];
  const desc={tr:'PNG uzun kenarı',de:'Lange PNG-Seite',en:'PNG longest side'}['tr'];
  $('#resolution').title=desc;$('#resolution').setAttribute('aria-label',desc)
 }
@@ -368,19 +368,20 @@ function render(W,H,k,s,id){
  if(edges.checked){ctx.setLineDash([.085,.045]);ctx.lineWidth=2/s;ctx.strokeStyle='#ffec87';ctx.stroke(grid)}
 }
 function zoom(){return mode.selectedIndex>=11?Math.exp(+size.value/1000):+size.value}
-const speed=$('#speed'),automatic=[[$('#out'),-1],[$('#in'),1]];
-let direction=0,frame=0,lastTime=0;
+const speed=$('#speed'),zoomButton=$('#auto');
+let direction=0,nextDirection=1,frame=0,lastTime=0;
 function autoZoom(next){
  cancelAnimationFrame(frame);
  direction=next;
- for(const [button,sign] of automatic){
-  const active=direction===sign;
-  button.setAttribute('aria-pressed',String(active));
-  button.textContent=active?'Ⅱ':sign>0?'▸+':'▸−';
-  button.title=active?'Durdur':button.getAttribute('aria-label')
- }
- if(direction){lastTime=performance.now();frame=requestAnimationFrame(advance)}
+ if(next)nextDirection=-next;
+ const moving=direction!==0&&+speed.value>0;
+ zoomButton.setAttribute('aria-pressed',String(moving));
+ zoomButton.textContent='Zoom '+((direction||nextDirection)>0?'+':'−');
+ zoomButton.title=nextDirection>0?'Yakınlaştır':'Uzaklaştır';
+ if(moving){lastTime=performance.now();frame=requestAnimationFrame(advance)}
 }
+zoomButton.onclick=()=>autoZoom(nextDirection);
+speed.oninput=()=>autoZoom(direction);
 function advance(now){
  if(!direction)return;
  const elapsed=Math.max(0,Math.min(100,now-lastTime))/1000;
@@ -390,18 +391,17 @@ function advance(now){
  const value=mode.selectedIndex>=11?+size.value+delta*1000:+size.value*Math.exp(delta);
  size.value=Math.min(+size.max,Math.max(+size.min,value));
  draw();
- if(value<=+size.min||value>=+size.max)autoZoom(0);
+ if((direction<0&&value<=+size.min)||(direction>0&&value>=+size.max))autoZoom(0);
  else frame=requestAnimationFrame(advance)
 }
-for(const [button,sign] of automatic)button.onclick=()=>autoZoom(direction===sign?0:sign);
-function halt(){if(direction)autoZoom(0)}
+function halt(){if(direction){nextDirection=1;autoZoom(0)}}
 autoZoom(0);
 size.addEventListener('input',halt);
 size.addEventListener('pointerdown',halt);
 document.addEventListener('visibilitychange',halt);
 document.addEventListener('keydown',e=>{if(e.key==='Escape')halt()});
 function reset(){
- halt();
+ nextDirection=1;autoZoom(0);
  offset=[0,0];let id=actualMode(),w=c.clientWidth,h=c.clientHeight;
  size.min=id>=11?Math.log(id===18||id===19?4:14)*1000:7;size.max=id>=11?11000:170;
  let fit=id>=20||mode.selectedIndex!==id?Math.max(40,Math.min(w/9,h/6.5,160)):id===11?Math.min(w,h)/3.45:id===12?Math.min(w/1.2,h/2.1):id===13?Math.min(w/2.85,h/1.45):id>=18?Math.min(w,h)/11.9:Math.min(390,Math.max(160,Math.min(w,h)*.47));
