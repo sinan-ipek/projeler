@@ -1,7 +1,7 @@
-/* Ceyda 3 · v1.44.49 · 4 Aufgaben / 6 bilingual solved cards. */
+/* Ceyda 3 · v1.44.50 · S.35 + S.37 · 14 bilingual solved cards. */
 (function(){'use strict';window.CHECKLIST_PACK={
   "id": "ceyda-3-proportionale-zuordnungen-s35-2026",
-  "title": "Ceyda 3 · Einstieg: Proportionale Zuordnungen · S. 35",
+  "title": "Ceyda 3 · Proportionale Zuordnungen · S. 35 und S. 37",
   "onlySolvedAnswers": true,
   "questions": [
     {
@@ -81,10 +81,114 @@
       "german": "Berechne mithilfe des Dreisatzes, wie viel Milch für 6 Pfannkuchen benötigt wird. Ergänze die Wertetabelle.\nAnzahl Pfannkuchen: 8 | 1 | 6\nMilchmenge (in ml): 500 | ? | ?",
       "turkish": "Üçlü kural (Dreisatz) kullanarak 6 pankek için gerekli süt miktarını bul ve tabloyu doldur.\n8 pankek: 500 ml; 1 pankek: ?; 6 pankek: ?",
       "solution": "8 pankek → 500 ml.\n1 pankek → 500÷8=62,5 ml.\n6 pankek → 62,5·6=375 ml.\nTablo: 8→500, 1→62,5, 6→375.\nCevap: 6 pankek için 375 ml süt gerekir."
+    },
+    {
+      "id": "ceyda3-s37-1a",
+      "page": 37,
+      "exercise": "Trainingsblatt – Proportionale Zuordnungen",
+      "number": "1 a",
+      "kind": "exercise",
+      "star": false,
+      "plus": false,
+      "answerMode": "worked-solution",
+      "german": "Mit der Nahrung sollen täglich mindestens 75 mg Vitamin C und 13 mg Vitamin E aufgenommen werden.\na) In 100 g Bananen stecken 10 mg Vitamin C. Berechne mit dem Dreisatz, wie viele g Bananen du essen musst, um den Tagesbedarf an Vitamin C ausschließlich damit decken zu können.",
+      "turkish": "Günlük en az 75 mg C vitamini ve 13 mg E vitamini alınmalıdır.\na) 100 g muz 10 mg C vitamini içeriyor. Yalnızca muz yiyerek 75 mg C vitamini almak için kaç gram muz gerekir?",
+      "solution": "100 g → 10 mg Vitamin C.\n10 g → 1 mg.\n75 mg → 75·10 g = 750 g.\nKontrol: 750/100·10=75 mg. Cevap: 750 g muz."
+    },
+    {
+      "id": "ceyda3-s37-1b",
+      "page": 37,
+      "exercise": "Trainingsblatt – Proportionale Zuordnungen",
+      "number": "1 b",
+      "kind": "exercise",
+      "star": false,
+      "plus": false,
+      "answerMode": "worked-solution",
+      "german": "In Erdbeeren finden sich in 100 g Frucht 60 mg Vitamin C und 0,1 mg Vitamin E. Jannik achtet darauf, dass er so viele Erdbeeren isst, dass der Tagesbedarf an Vitamin C gedeckt ist. Überprüfe rechnerisch, ob sein Bedarf an Vitamin E damit auch gedeckt ist.",
+      "turkish": "100 g çilekte 60 mg C vitamini ve 0,1 mg E vitamini var. Jannik C vitamini ihtiyacını çilekle karşılarsa E vitamini ihtiyacını da karşılayabilir mi?",
+      "solution": "C vitamini için gereken çilek miktarı: (75/60)·100=125 g.\n125 g içindeki E vitamini: 0,1·125/100=0,125 mg.\nGerekli E vitamini 13 mg olduğundan 0,125<13. Hayır, E vitamini ihtiyacı karşılanmaz."
+    },
+    {
+      "id": "ceyda3-s37-2a",
+      "page": 37,
+      "exercise": "Trainingsblatt – Proportionale Zuordnungen",
+      "number": "2 a",
+      "kind": "exercise",
+      "star": false,
+      "plus": false,
+      "answerMode": "worked-solution",
+      "german": "Zum Streichen einer Wand von 10 m² hat Familie Frisch 24 Liter Farbe benötigt. Um schnell ablesen zu können, was sie für andere Flächengrößen benötigen, möchte Herr Frisch eine Tabelle erstellen. Fülle sie aus.\nFläche x (in m²): 1 | 4 | 5 | 10 | 20 | 50\nFarbe y (in l): ? | ? | ? | 24 | ? | ?\nHandelt es sich um einen proportionalen Zusammenhang? Begründe.",
+      "turkish": "Frisch ailesi 10 m² duvar için 24 litre boya kullanıyor. 1, 4, 5, 10, 20 ve 50 m² için gereken boya miktarlarını tabloya yaz. İlişki doğru orantılı mı?",
+      "solution": "1 m² için: 24/10=2,4 litre.\nFormül: y=2,4x.\nx (m²): 1 | 4 | 5 | 10 | 20 | 50\ny (L): 2,4 | 9,6 | 12 | 24 | 48 | 120.\nHer x>0 için y/x=2,4 sabit; ilişki doğru orantılıdır."
+    },
+    {
+      "id": "ceyda3-s37-2b",
+      "page": 37,
+      "exercise": "Trainingsblatt – Proportionale Zuordnungen",
+      "number": "2 b",
+      "kind": "exercise",
+      "star": false,
+      "plus": false,
+      "answerMode": "worked-solution",
+      "german": "Tatsächlich möchte Herr Frisch immer 1/5 mehr Farbe vorrätig haben, als er ausgerechnet hat. Gib an, ob zwischen der Fläche x (in m²) und der vorrätigen Farbe y (in l) ein proportionaler Zusammenhang besteht.",
+      "turkish": "Bay Frisch hesapladığından her zaman 1/5 daha fazla boyayı el altında tutmak istiyor. Alan x ile bulundurduğu boya y arasında doğru orantı var mı?",
+      "solution": "Hesaplanan boya 2,4x litredir.\nEk rezerv: (1/5)·2,4x=0,48x.\nToplam: y=2,4x+0,48x=2,88x.\nOrantı katsayısı 2,88 L/m² sabit olduğu için evet, hâlâ doğru orantılıdır."
+    },
+    {
+      "id": "ceyda3-s37-2c",
+      "page": 37,
+      "exercise": "Trainingsblatt – Proportionale Zuordnungen",
+      "number": "2 c",
+      "kind": "exercise",
+      "star": false,
+      "plus": false,
+      "answerMode": "worked-solution",
+      "german": "Jedes Familienmitglied benötigt 15 Minuten, um 3 Quadratmeter zu streichen. Betrachte den Zusammenhang zwischen der Anzahl x der Familienmitglieder, die mithelfen, und der Zeit y, die sie benötigen, um 90 Quadratmeter zu streichen. Erstelle eine Wertetabelle für x=1 bis x=5 im Heft. Gib an, ob der betrachtete Zusammenhang proportional ist.",
+      "turkish": "Her aile üyesi 15 dakikada 3 m² alan boyayabiliyor. 90 m² alanın boyanması için çalışan kişi sayısı x ve geçen süre y arasındaki ilişkiyi araştır. x=1–5 tablosunu yap; doğru orantı mı?",
+      "solution": "Bir kişi 3 m²'yi 15 dakikada boyar; 90 m² için 90/3·15=450 dakika gerekir.\nx kişi aynı hızla birlikte çalışırsa y=450/x dakika.\nx: 1 | 2 | 3 | 4 | 5\ny (dakika): 450 | 225 | 150 | 112,5 | 90.\nx·y=450 sabittir; ilişki doğru değil, ters orantılıdır (antiproportional)."
+    },
+    {
+      "id": "ceyda3-s37-3a",
+      "page": 37,
+      "exercise": "Trainingsblatt – Proportionale Zuordnungen",
+      "number": "3 a",
+      "kind": "exercise",
+      "star": false,
+      "plus": false,
+      "answerMode": "worked-solution",
+      "german": "Der Benzinverbrauch für einen Pkw bei einer konstanten Geschwindigkeit von 120 km/h ist mit 8,4 Liter auf 100 km angegeben.\na) Berechne, wie viele Liter Benzin der Pkw bei dieser Geschwindigkeit auf 400 km (600 km, 50 km, 250 km) benötigt.",
+      "turkish": "120 km/sa sabit hızla giden bir otomobil 100 km'de 8,4 L yakıt tüketiyor. 400, 600, 50 ve 250 km yol için tüketimi hesapla.",
+      "solution": "100 km'de 8,4 L, yani kilometrede 8,4/100=0,084 L.\n400 km: 33,6 L.\n600 km: 50,4 L.\n50 km: 4,2 L.\n250 km: 21 L.\nÇözüm: her mesafeyi 0,084 ile çarp."
+    },
+    {
+      "id": "ceyda3-s37-3b",
+      "page": 37,
+      "exercise": "Trainingsblatt – Proportionale Zuordnungen",
+      "number": "3 b",
+      "kind": "exercise",
+      "star": false,
+      "plus": false,
+      "answerMode": "worked-solution",
+      "german": "Gib eine Formel an, mit der man den Benzinverbrauch y für die Streckenlänge x in Kilometern berechnen kann.",
+      "turkish": "x kilometre yol için tüketilen y litre benzini veren formülü yaz.",
+      "solution": "y=(8,4/100)x=0,084x.\nx kilometre, y litredir. Orantı katsayısı q=0,084 L/km."
+    },
+    {
+      "id": "ceyda3-s37-3c",
+      "page": 37,
+      "exercise": "Trainingsblatt – Proportionale Zuordnungen",
+      "number": "3 c",
+      "kind": "exercise",
+      "star": false,
+      "plus": false,
+      "answerMode": "worked-solution",
+      "german": "Ein Liter Normalbenzin kostet 1,40 €. Gib eine Formel an, mit der man die Benzinkosten y ausrechnen kann, wenn man x Kilometer gefahren ist.",
+      "turkish": "Benzinin litresi 1,40 € ise x kilometrelik yolculuğun yakıt maliyetini y cinsinden veren formülü yaz.",
+      "solution": "Kilometre başına 0,084 L, her litre 1,40 €.\nMaliyet y=0,084x·1,40=0,1176x €.\nÖrnek: 100 km için 11,76 €."
     }
   ],
   "info": {
-    "source": "Kullanıcının paylaştığı S.35 'Einstieg: Proportionale Zuordnungen' fotoğrafı",
-    "note": "Dört ana soru, alt maddeleriyle 6 kart. Kaynaktaki boş koordinat kareleri fotoğraf olarak gömülmedi. Çözümler bağımsız hazırlanmıştır."
+    "source": "Kullanıcının paylaştığı S.35 'Einstieg: Proportionale Zuordnungen' ve S.37 'Trainingsblatt' fotoğrafları",
+    "note": "Sayfa 35: 4 ana soru, 6 kart; Sayfa 37: 3 ana soru, 8 kart. Toplam 14 kart. Çözümler bağımsız hazırlanmıştır; soru kimlikleri ve kayıt anahtarı korunmuştur."
   }
 };})();
