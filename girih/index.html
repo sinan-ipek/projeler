@@ -1,4 +1,4 @@
-<!-- v4.2 · Girih · Penrose ve diğer döşemeler -->
+<!-- v5.0 · Girih · Animasyon ve klavye kontrolü -->
 <!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Girih</title>
 <style>*{box-sizing:border-box}
 body{margin:0;background:#102e48;color:#14353a;font:13px system-ui;overflow:hidden}
@@ -58,9 +58,40 @@ body.clean header,body.clean footer{display:none}
 @media(max-width:1400px){header{gap:4px;padding:6px}header strong{display:none}header label,header button{padding:0 5px}header select{padding:0 3px}}
 #depth:disabled{opacity:1;color:#686e73;background:#d8dcdd;cursor:not-allowed}
 #mode{max-width:230px}
+#motion{position:fixed;right:10px;top:52px;z-index:4;width:min(385px,calc(100vw - 20px));max-height:calc(100dvh - 65px);display:flex;flex-direction:column;background:#fffdf6f7;box-shadow:0 12px 50px #001c2866;border-radius:13px;overflow:hidden;font:13px system-ui}
+body.clean #motion{display:none}
+#motion .bar{background:#0e3941;color:white;padding:9px 10px 9px 14px;display:flex;align-items:center;gap:6px}
+.bar b{flex:1;font-size:15px}
+#motion .bar button{background:#285059;color:white;box-shadow:none}
+#motion button[aria-pressed=true],#controls #animate[aria-expanded=true]{background:#ffdb58;color:#163941}
+#motion .scroll{overflow:auto;overscroll-behavior:contain;padding:0 12px 12px}
+#fxTip{font-size:12px;line-height:1.55;padding:10px 0}
+#motion summary{cursor:pointer;font-weight:700;color:#116569;padding:9px 0;border-top:1px solid #c5d5cf}
+.fxRow{padding:4px 0 7px;display:grid;grid-template-columns:1fr 30px;gap:5px}
+.fxRow.selected{box-shadow:inset 3px 0 #c88b21;padding-left:6px}
+.fxRow button{background:#e2eee9;box-shadow:none;justify-content:flex-start;gap:9px}
+.fxRow button:disabled{opacity:.55}
+.fxRow small{grid-column:1/-1;color:#58696e}
+.fxRow kbd{font:bold 12px system-ui;width:21px;text-align:center;border-radius:4px;background:#ffffffaf;padding:2px}
+.fxSliders{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.fxSliders label{padding:0;gap:5px;font:11px system-ui;background:none;box-shadow:none;min-width:0}
+.fxSliders input{width:0;min-width:38px;flex:1}
+#musicBox{display:grid;gap:9px;padding:8px 0}
+#musicBox>*{max-width:100%;width:100%}#musicBox audio{height:36px}
+#fxStatus{color:#8f3919}
+#animate{width:29px;font-size:15px}
 </style>
-<header id="controls"><strong>Girih</strong><a aria-label="Home" href="https://sinan-ipek.github.io/projeler/index.html"><svg width="25" height="25" viewBox="0 0 24 24"><path d="M1 11 12 1 23 11H20V22H14V14H10V22H4V11Z"/></svg></a><button id="info" aria-label="Girih hakkında bilgi" aria-haspopup="dialog" title="Bilgi ve kısayollar (İ)">ⓘ</button><nav><select id="mode" aria-label="Döşeme"></select><label hidden id="loop"><input type="checkbox" id="continuous" checked><span id="looptext"></span></label><select id="palette" aria-label="Renk paleti"></select><button class="auto" id="colorPlay" aria-pressed="false">▷ Renk</button><label>Hız<input type="range" id="colorRate" min="1" max="100" value="41" aria-label="Renk geçiş hızı"></label><label><input id="edges" type="checkbox"><span></span></label><select id="depth" aria-label="Bölme seviyesi"></select><label id="overlay"><input type="checkbox" checked id="large"><i></i></label><label>− <input id="size" type="range" min="7" step="any" max="170" value="65" aria-label="Zoom"> +</label><button id="auto" class="auto" title="Yakınlaştır" aria-pressed="false">Zoom +</button><label>Hız<input type="range" id="speed" min="0" max="100" value="45" aria-label="Otomatik zoom hızı"></label><button id="reset">↺</button><div class="export"><select id="resolution"><option value="2048">2048 px</option><option value="4096" selected>4096 px</option><option value="8192">8192 px</option></select><button id="save">↓ PNG</button></div></nav></header>
-<main><canvas></canvas></main><footer></footer><dialog id="guide" aria-labelledby="heading">
+<header id="controls"><strong>Girih</strong><a aria-label="Home" href="https://sinan-ipek.github.io/projeler/index.html"><svg width="25" height="25" viewBox="0 0 24 24"><path d="M1 11 12 1 23 11H20V22H14V14H10V22H4V11Z"/></svg></a><button id="animate" title="Animasyonlar (A)" aria-expanded="false" aria-label="Animasyonlar">A</button><button id="info" aria-label="Girih hakkında bilgi" aria-haspopup="dialog" title="Bilgi ve kısayollar (İ)">ⓘ</button><nav><select id="mode" aria-label="Döşeme"></select><label hidden id="loop"><input type="checkbox" id="continuous" checked><span id="looptext"></span></label><select id="palette" aria-label="Renk paleti"></select><button class="auto" id="colorPlay" aria-pressed="false">▷ Renk</button><label>Hız<input type="range" id="colorRate" min="1" max="100" value="41" aria-label="Renk geçiş hızı"></label><label><input id="edges" type="checkbox"><span></span></label><select id="depth" aria-label="Bölme seviyesi"></select><label id="overlay"><input type="checkbox" checked id="large"><i></i></label><label>− <input id="size" type="range" min="7" step="any" max="170" value="65" aria-label="Zoom"> +</label><button id="auto" class="auto" title="Yakınlaştır" aria-pressed="false">Zoom +</button><label>Hız<input type="range" id="speed" min="0" max="100" value="45" aria-label="Otomatik zoom hızı"></label><button id="reset">↺</button><div class="export"><select id="resolution"><option value="2048">2048 px</option><option value="4096" selected>4096 px</option><option value="8192">8192 px</option></select><button id="save">↓ PNG</button></div></nav></header>
+<main><canvas></canvas></main><footer></footer><aside id="motion" hidden aria-label="Animasyon paneli">
+<div class="bar"><b>Hareketler</b><button id="freeze" title="Ctrl + Boşluk">Duraklat</button><button id="clearFx" title="Ctrl + Backspace">Sıfırla</button><button id="hideFx" title="A">×</button></div>
+<div class="scroll">
+<div id="fxTip">Tuşla aç veya kapat. Shift ile yönü değiştir.<br>Ctrl + ← → hız · Ctrl + ↑ ↓ şiddet</div>
+<div id="fxList"></div>
+<div id="musicBox"><input id="track" type="file" accept="audio/*" aria-label="Müzik seç"><audio id="player" controls loop></audio>
+<small>Dosya cihazında çalar. Seçtikten sonra Enter ile çal veya duraklat.</small></div>
+<div id="fxStatus" role="status"></div>
+</div></aside>
+<dialog id="guide" aria-labelledby="heading">
 <div class="cap"><h1 id="heading">Girih döşemeleri</h1><button id="closeInfo" aria-label="Kapat" autofocus>×</button></div>
 <div class="reader">
 <div id="tiles" aria-label="Beş klasik girih taşı"></div>
@@ -86,12 +117,16 @@ body.clean header,body.clean footer{display:none}
 <p>Farklı ölçeklerde benzer biçimlerin görülmesine <b>özbenzerlik</b> denir. Buradaki sonlu bölmeler fraktal etkisi verir. Bir duvarda iki ölçeğin bulunması, ustaların işlemi sonsuza kadar tekrarladığı anlamına gelmez.</p>
 <p><b>Periyodik</b> döşemeyi belli bir uzaklık kadar kaydırınca desen kendi üzerine oturur. Penrose döşemesinde tüm düzlemi eşleştiren böyle bir kaydırma yoktur. Tek bir on kollu yıldız, bütün desenin yarı periyodik olduğunu kanıtlamaz. Uygulamadaki sürekli ağların çoğu bir bölgenin tekrarıyla üretilir.</p>
 <button id="trySplit">Ongenin bölünmesini incele ↗</button></details>
-<details><summary>Penrose ve diğer döşemeler</summary>
+<details><summary>Animasyon ve klavye kontrolü</summary>
 <p><b>Penrose P2</b> bir uçurtma ile içbükey bir oku, <b>P3</b> ise dar açıları 36° ve 72° olan iki eşkenar dörtgeni birleştirir. Desenleri düzlemde aynı düzeni öteleyerek üretmek mümkün değildir. Küçük bölgelerde benzer yıldızlar arayabilirsin. Renkli şeritler, karoların üzerinde kullanılan dekoratif bir yorumdur.</p>
 <p>Penrose modellerinde <b>0–3</b> tuşlarıyla aynı bölgeyi daha küçük karolara ayır. Her adımda kenarlar altın orana (yaklaşık 1,618) bölünür. <b>T</b> ile süsleme çizgilerini kaldırıp asıl karoları incele.</p>
 <p><b>Ammann–Beenker</b> karesi ve 45°’lik eşkenar dörtgeniyle sekiz yönlü desenler üretir. <b>Kagome</b> modelinde her köşede üçgenler ve altıgenler sırayla buluşur. <b>Rhombille</b> modelinde aynı dörtgenin üç yönü bir küp yanılsaması verir.</p>
 <p><b>Truchet</b> deseninde her karede iki çeyrek çember vardır. Karelerin yönü değiştikçe çemberler birbirine bağlanır. T tuşu kareleri gösterir.</p>
 <button id="tryPenrose">Penrose karolarını incele ↗</button></details>
+<details><summary>Animasyon kısayolları</summary>
+<p>A ile paneli aç. H ile tüm menüleri gizle. Bir tuşa basarak hareketi başlat veya kapat. Shift ile aynı tuşa basarak yönünü tersine çevir. Ctrl + ← / → son hareketin hızını, Ctrl + ↑ / ↓ şiddetini değiştirir. Shift + C renk akışını, Shift + Boşluk zoom yönünü değiştirir. Ctrl + Boşluk paneldeki efektleri duraklatır. Ctrl + Backspace efektleri sıfırlar.</p>
+<dl id="fxKeys"></dl>
+<p>Ş, Ö, Ç için İngilizce klavyede sırasıyla noktalı virgül, virgül ve nokta kullanılır. Ses için panelden bir dosya seç. Fazon için Penrose P3 veya Ammann–Beenker seç. P3 fazon modunda beş ızgarayla kurulan başka bir Penrose yerleşimine geçer. Spiral, iki ölçek arasındaki yumuşak geçişle sürekli yakınlaşma izlenimi verir.</p></details>
 <details id="shortcuts"><summary>Klavye kısayolları</summary><dl>
 <dt>← / →</dt><dd>Önceki / sonraki desen</dd><dt>↑ / ↓</dt><dd>Sonraki / önceki palete yumuşak geçiş</dd><dt>C</dt><dd>Renk döngüsünü başlat / duraklat</dd><dt>[ / ]</dt><dd>Renk geçişini yavaşlat / hızlandır</dd>
 <dt>0 – 3</dt><dd>Ana taş ve bölmeler (◈)</dd><dt>Boşluk</dt><dd>Zoom’u başlat / duraklat</dd><dt>Z</dt><dd>Zoom yönünü değiştir</dd><dt>+ / −</dt><dd>Hızı artır / azalt</dd>
@@ -111,7 +146,7 @@ body.clean header,body.clean footer{display:none}
 <script>
 const $=s=>document.querySelector(s), c=$('canvas'),screenCtx=c.getContext('2d'),mode=$('#mode'),pal=$('#palette'),size=$('#size'),edges=$('#edges');
 const words={
-tr:['Ongen ve papyon|Altıgen|Eşkenar dörtgen|Beşgen rozet|İsfahan · Çift kat|Ongen ve mekik|Dönüşümlü sıralar|Kâşân · Yıldız ve haç|Elhamra · Sekiz köşe|Altı kollu yıldız|On iki kollu yıldız|◈ Ongen|◈ Papyon|◈ Uzun altıgen|◈ Ongen ve papyon|◈ Mekik ağı|◈ Dönüşümlü ağ|◈ Altıgen ağı|Beş taş · Taç|Beş taş · Çark|Beş taş · Papyon şeridi|Beş taş · Çift mekik|Beş taş · Baklava|Beş taş · İkiz papyon|◈ Papyon zinciri|◈ Örgü|◈ Üç mekik','Turkuaz|Lacivert|Toprak|İsfahan|Kâşân|Elhamra|İlhanlı|Timurlu','Taşları göster','Desen seç. Rengi değiştir. Resmi sürükle. Fare tekeri ile büyüt veya küçült. Uzun kenarı seç. PNG ile resmi kaydet.','Penrose ve diğer döşemeler','Sıfırla'],
+tr:['Ongen ve papyon|Altıgen|Eşkenar dörtgen|Beşgen rozet|İsfahan · Çift kat|Ongen ve mekik|Dönüşümlü sıralar|Kâşân · Yıldız ve haç|Elhamra · Sekiz köşe|Altı kollu yıldız|On iki kollu yıldız|◈ Ongen|◈ Papyon|◈ Uzun altıgen|◈ Ongen ve papyon|◈ Mekik ağı|◈ Dönüşümlü ağ|◈ Altıgen ağı|Beş taş · Taç|Beş taş · Çark|Beş taş · Papyon şeridi|Beş taş · Çift mekik|Beş taş · Baklava|Beş taş · İkiz papyon|◈ Papyon zinciri|◈ Örgü|◈ Üç mekik','Turkuaz|Lacivert|Toprak|İsfahan|Kâşân|Elhamra|İlhanlı|Timurlu','Taşları göster','Desen seç. Rengi değiştir. Resmi sürükle. Fare tekeri ile büyüt veya küçült. Uzun kenarı seç. PNG ile resmi kaydet.','Animasyon ve klavye kontrolü','Sıfırla'],
 de:['Zehneck und Schleife|Sechseck|Raute|Fünfeckrosette|Isfahan · Zwei Ebenen|Zehneck und Spindel|Wechselnde Reihen|Kaschan · Stern und Kreuz|Alhambra · Achtstern|Sechsstern|Zwölfstern|◈ Zehneck|◈ Schleife|◈ Langes Sechseck|◈ Zehneck und Schleife|◈ Spindelnetz|◈ Wechselnetz|◈ Sechsecknetz|Fünf Steine · Krone|Fünf Steine · Rad|Fünf Steine · Schleifenband|Fünf Steine · Doppelspindel|Fünf Steine · Rauten|Fünf Steine · Doppelschleife|◈ Schleifenkette|◈ Geflecht|◈ Drei Spindeln','Türkis|Dunkelblau|Erde|Isfahan|Kaschan|Alhambra|Ilchaniden|Timuriden','Steine zeigen','Wähle ein Muster und eine Farbe. Ziehe das Bild. Mit dem Mausrad wird es größer oder kleiner. Wähle die Länge der langen Seite. Klicke auf PNG.','Einzeiliges Menü','Zurücksetzen'],
 en:['Decagon and bow tie|Hexagon|Rhombus|Pentagon rosette|Isfahan · Two layers|Decagon and spindle|Alternating rows|Kashan · Star and cross|Alhambra · Eight points|Six-pointed star|Twelve-pointed star|◈ Decagon|◈ Bow tie|◈ Long hexagon|◈ Decagon and bow tie|◈ Spindle mesh|◈ Alternating mesh|◈ Hexagon mesh|Five tiles · Crown|Five tiles · Wheel|Five tiles · Bow tie band|Five tiles · Twin spindles|Five tiles · Diamonds|Five tiles · Twin bows|◈ Bow tie chain|◈ Weave|◈ Three spindles','Turquoise|Navy|Earth|Isfahan|Kashan|Alhambra|Ilkhanid|Timurid','Show tiles','Pick a pattern and a color. Drag the picture. Use the wheel to zoom. Choose the long side in pixels. Click PNG to save.','Single-row menu','Reset']};
 const extraNames=['◈ Penrose P2 · Uçurtma ve ok','◈ Penrose P3 · Eşkenar dörtgenler','Ammann–Beenker','Kare ve sekizgen','Kagome · Üçgen ve altıgen','Üçgen ve onikigen','Kare, altıgen ve onikigen','Küp görünümü · Rhombille','Truchet · Çeyrek çemberler'];
@@ -125,7 +160,7 @@ function translate(){
  const more=document.createElement('optgroup');more.label='Diğer döşemeler';
  for(const name of extraNames)more.append(new Option(name));
  mode.append(more);
- let a=local['tr'],level=depth.selectedIndex;depth.replaceChildren(...[...a.slice(0,3),a[2].replace('2','3')].map(v=>new Option(v)));depth.selectedIndex=level<0?1:level;$('i').textContent=a[3];$('#looptext').textContent={tr:'Sürekli',de:'Endlos',en:'Continuous'}['tr'];$('#edges + span').textContent=t[2];$('footer').textContent='v4.2 · '+t[4];$('#reset').title=t[5];
+ let a=local['tr'],level=depth.selectedIndex;depth.replaceChildren(...[...a.slice(0,3),a[2].replace('2','3')].map(v=>new Option(v)));depth.selectedIndex=level<0?1:level;$('i').textContent=a[3];$('#looptext').textContent={tr:'Sürekli',de:'Endlos',en:'Continuous'}['tr'];$('#edges + span').textContent=t[2];$('footer').textContent='v5.0 · '+t[4];$('#reset').title=t[5];
  const desc={tr:'PNG uzun kenarı',de:'Lange PNG-Seite',en:'PNG longest side'}['tr'];
  $('#resolution').title=desc;$('#resolution').setAttribute('aria-label',desc)
 }
@@ -153,7 +188,7 @@ function rateInfo(){
  colorRate.setAttribute('aria-valuetext',colorRate.title);
  return seconds*1000
 }
-let duration=rateInfo();
+let duration=rateInfo(),paletteSign=1;
 colorRate.oninput=()=>{duration=rateInfo()};
 function colorStatus(){
  colorButton.setAttribute('aria-pressed',String(cycling));
@@ -174,15 +209,15 @@ function advanceColor(now){
  current=progress===1?colors[goal]:mixPalette(fromPalette,colors[goal],t);
  if(progress===1){
   pal.selectedIndex=goal;manual=false;
-  if(cycling)target((goal+1)%colors.length,false);
+  if(cycling)target((goal+paletteSign+colors.length)%colors.length,false);
   else goal=null
  }
- if(!direction||!+speed.value)draw();
+ if((!hasFx()||fxPaused)&&(!direction||!+speed.value))draw();
  if(cycling||manual)colorFrame=requestAnimationFrame(advanceColor)
 }
 colorButton.onclick=()=>{
  cycling=!cycling;
- if(cycling&&goal==null)target((pal.selectedIndex+1)%colors.length,false);
+ if(cycling&&goal==null)target((pal.selectedIndex+paletteSign+colors.length)%colors.length,false);
  if(!cycling)manual=false;
  colorStatus();scheduleColor()
 };
@@ -237,6 +272,298 @@ const rt=Math.sqrt(3),oct=star(8,1,Math.SQRT1_2/Math.cos(Math.PI/8)),six=star(6,
 const D=2*Math.cos(15*rad);
 patterns.push([[oct],[2,0],[0,2]],[[regular(8,Math.SQRT2/1.306562965,22.5)],[2,0],[0,2]],[[six],[2,0],[1,rt]],[[regular(12,1,15)],[D,0],[D/2,D*rt/2]]);
 function path(p){let t=new Path2D();t.moveTo(...p[0]);p.slice(1).forEach(q=>t.lineTo(...q));t.closePath();return t}
+// Motion controls. Phase is measured in cycles. Period and frequency are reciprocal.
+const panel=$('#motion'),animButton=$('#animate'),player=$('#player');
+const fx={},bindings=new Map();
+let selectedFx=null,fxPaused=false,fxFrame=0,fxClock=0,lastPaint=0,sound=0,trackURL,audioCtx,meter,bins;
+let angleDeg=54,bend=0,strokeGain=1,fadeBig=1,phason=0,levelOverride=null;
+const tau=Math.PI*2;
+const groups=[
+ ['Kamera',[
+ ['rotation','D','Dönüş',32],['panX','X','Yatay kayma',17],['panY','Y','Dikey kayma',20],['orbit','O','Dairesel gezinme',16],['spiral','J','Sonsuz spiral',14],['tilt','V','Perspektif',21]]],
+ ['Geometri',[
+ ['angle','G','Şerit açısı',9],['width','K','Şerit kalınlığı',7],['round','U','Köşe yuvarlama',12],['layers','L','Büyük ve küçük desen',11],['depth','N','Bölme döngüsü',32],['phason','Q','Fazon',22]]],
+ ['Dalgalar',[
+ ['water','W','Su halkaları',5],['breath','E','Nefes alma',7],['vortex','M','Girdap',14],['sine','4','Sinüs dalgası',8],['lens','5','Hareketli mercek',14]]],
+ ['Işık ve renk',[
+ ['flow','6','Şeritte ışık',4],['rainbow','7','Renk dalgası',11],['twinkle','8','Yıldız parıltısı',8],['metal','9','Metalik yansıma',13],['relief','Ö','Kabartma ve gölge',14],['neon','Ç','Neon',6]]],
+ ['Ses',[['audio','Ş','Müziğe tepki',3]]]
+];
+function availability(name){
+ const i=mode.selectedIndex;
+ if(['angle','round'].includes(name)&&!(i<=6||i>=11&&i<=26))return 'Klasik girih modellerinde çalışır.';
+ if(name==='layers'&&!recursive(i))return '◈ işaretli girihleri seç.';
+ if(name==='depth'&&!(recursive(i)||i===27||i===28))return '◈ işaretli bir model seç.';
+ if(name==='phason'&&i!==28&&i!==29)return 'Penrose P3 veya Ammann–Beenker seç.';
+ return ''
+}
+for(const [title,items] of groups){
+ const section=document.createElement('details');section.open=title==='Kamera';
+ section.innerHTML='<summary>'+title+'</summary>';$('#fxList').append(section);
+ for(const [id,key,label,period] of items){
+  const row=document.createElement('div');row.className='fxRow';
+  row.innerHTML='<button aria-pressed="false"><kbd>'+key+'</kbd>'+label+'</button><button title="Yönü değiştir · Shift + '+key+'">→</button><small hidden></small><div class="fxSliders"><label>Hız<input type="range" min="0" max="100" step="1" aria-label="'+label+' hızı"><output></output></label><label>Şiddet<input type="range" min="0" max="100" value="60" aria-label="'+label+' şiddeti"><output></output></label></div>';
+  section.append(row);
+  const [toggle,reverse]=row.querySelectorAll('button'),[rate,strength]=row.querySelectorAll('input');
+  const f=fx[id]={id,key,row,toggle,reverse,rate,strength,on:false,sign:1,phase:0,amp:.6,period};
+  $('#fxKeys').insertAdjacentHTML('beforeend','<dt>'+key+'</dt><dd>'+label+'</dd>');bindings.set(key,f);rate.value=Math.round(100*Math.log(120/period)/Math.log(120));
+  toggle.onclick=()=>operate(f,false);reverse.onclick=()=>operate(f,true);
+  rate.oninput=strength.oninput=()=>{selectFx(f);tune(f);redraw()};
+  tune(f)
+ }
+}
+function selectFx(f){selectedFx?.row.classList.remove('selected');selectedFx=f;f.row.classList.add('selected')}
+function tune(f){
+ f.period=120**(1-f.rate.value/100);f.amp=f.strength.value/100;
+ const [a,b]=f.row.querySelectorAll('output');a.value=f.period.toFixed(1)+' sn';b.value=f.strength.value+'%';
+ f.rate.title='Bir döngü '+a.value
+}
+function refreshFx(){
+ for(const f of Object.values(fx)){
+  const msg=availability(f.id),note=f.row.querySelector('small');
+  f.available=!msg;note.hidden=!msg;note.textContent=msg;
+  for(const el of f.row.querySelectorAll('button,input'))el.disabled=!!msg;
+  f.toggle.setAttribute('aria-pressed',String(f.on));f.reverse.textContent=f.sign>0?'→':'←'
+ }
+ scheduleFx()
+}
+function live(name){const f=fx[name];return f.on&&f.available}
+function amp(name){return live(name)?fx[name].amp:0}
+function phase(name){return fx[name].phase*tau}
+function wave(name){return amp(name)*Math.sin(phase(name))}
+function hasFx(){return Object.values(fx).some(f=>f.on&&f.available)}
+function operate(f,reverse){
+ if(!f.available)return;
+ selectFx(f);
+ if(reverse)f.sign*=-1;else f.on=!f.on;
+ if(f.id==='layers'&&f.on){large.checked=true;if(!depth.selectedIndex)depth.selectedIndex=1;options()}
+ if(f.id==='audio'&&f.on&&!trackURL&&!document.body.classList.contains('clean'))$('#track').click();
+ refreshFx();redraw()
+}
+function showMotion(){
+ panel.hidden=!panel.hidden;animButton.setAttribute('aria-expanded',String(!panel.hidden))
+}
+animButton.onclick=$('#hideFx').onclick=showMotion;
+function scheduleFx(){
+ if(fxFrame||fxPaused||document.hidden||!hasFx())return;
+ fxClock=performance.now();fxFrame=requestAnimationFrame(tickFx)
+}
+function tickFx(now){
+ fxFrame=0;
+ if(fxPaused||document.hidden||!hasFx())return;
+ const dt=Math.max(0,Math.min(.2,(now-fxClock)/1000));fxClock=now;
+ for(const f of Object.values(fx))if(f.on&&f.available)f.phase+=dt*f.sign/f.period*(['rotation','panX','panY'].includes(f.id)?f.amp:1);
+ if(meter&&live('audio')){
+  meter.getByteFrequencyData(bins);
+  let sum=0;for(let i=1;i<32;i++)sum+=bins[i];
+  sound+=(sum/(31*255)-sound)*Math.min(1,dt*18)
+ }
+ if(!direction||!+speed.value)draw();
+ fxFrame=requestAnimationFrame(tickFx)
+}
+function freezeFx(){
+ fxPaused=!fxPaused;
+ $('#freeze').textContent=fxPaused?'Sürdür':'Duraklat';
+ if(fxPaused){cancelAnimationFrame(fxFrame);fxFrame=0}
+ else scheduleFx()
+}
+$('#freeze').onclick=freezeFx;
+function clearFx(){
+ for(const f of Object.values(fx)){f.on=false;f.phase=0;f.sign=1}
+ if(fxPaused)freezeFx();
+ player.pause();sound=0;refreshFx();draw()
+}
+$('#clearFx').onclick=clearFx;
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){fxClock=performance.now();scheduleFx()}});
+async function playTrack(){
+ try{
+  if(!audioCtx){
+   audioCtx=new AudioContext();meter=audioCtx.createAnalyser();meter.fftSize=1024;
+   bins=new Uint8Array(meter.frequencyBinCount);audioCtx.createMediaElementSource(player).connect(meter);meter.connect(audioCtx.destination)
+  }
+  await audioCtx.resume();await player.play();$('#fxStatus').textContent=''
+ }catch{$('#fxStatus').textContent='Ses dosyası açılamadı. Başka bir dosya seç.'}
+}
+$('#track').onchange=e=>{
+ const file=e.target.files[0];if(!file)return;
+ if(trackURL)URL.revokeObjectURL(trackURL);
+ trackURL=URL.createObjectURL(file);player.src=trackURL;
+ fx.audio.on=true;selectFx(fx.audio);refreshFx();playTrack()
+};
+function shortcut(e){
+ if(e.altKey||e.metaKey||e.isComposing)return false;
+ const k=e.key.toUpperCase();
+ if(e.ctrlKey){
+  if(e.code==='Space'||k==='BACKSPACE'){
+   if(!e.repeat)(k==='BACKSPACE'?clearFx:freezeFx)();return true
+  }
+  if(selectedFx&&k.startsWith('ARROW')){
+   const control=['ARROWLEFT','ARROWRIGHT'].includes(k)?selectedFx.rate:selectedFx.strength;
+   control.value=+control.value+(['ARROWUP','ARROWRIGHT'].includes(k)?4:-4);
+   control.oninput();return true
+  }
+  return false
+ }
+ if(e.shiftKey&&k==='C'){
+  if(!e.repeat){
+   paletteSign*=-1;
+   if(goal!==null&&!manual){
+    const previous=pal.selectedIndex;
+    pal.selectedIndex=goal;target(previous,false);scheduleColor()
+   }
+  }
+  return true
+ }
+ if(e.shiftKey&&e.code==='Space'){if(!e.repeat){if(direction)autoZoom(-direction);else{nextDirection*=-1;autoZoom(0)}}return true}
+ if(k==='A'){if(!e.repeat){if(document.body.classList.contains('clean'))panel.hidden=true;document.body.classList.remove('clean');showMotion()}return true}
+ if(k==='ENTER'&&trackURL&&(document.body.classList.contains('clean')||e.target===document.body||e.target===player)){if(!e.repeat){if(player.paused)playTrack();else player.pause()}return true}
+ const code=bindings.has(k)?k:{Comma:'Ö',Period:'Ç',Semicolon:'Ş'}[e.code]||(/^Digit[4-9]$/.test(e.code)?e.code.slice(-1):k);
+ const f=bindings.get(code);if(!f)return false;
+ if(!e.repeat)operate(f,e.shiftKey);return true
+}
+const gpu=document.createElement('canvas'),surfaces=[document.createElement('canvas'),document.createElement('canvas')];
+let gl,program,texture,shaderFailed=false,sourceKey='',geometryKey='',geomTime=0;
+function setupGL(){
+ gl=gpu.getContext('webgl',{alpha:false,antialias:false,preserveDrawingBuffer:true});
+ if(!gl)return false;
+ program=gl.createProgram();
+ function compile(kind,source){
+  const shader=gl.createShader(kind);gl.shaderSource(shader,source);gl.compileShader(shader);
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+  gl.attachShader(program,shader)
+ }
+ compile(gl.VERTEX_SHADER,'attribute vec2 p;varying vec2 uv;void main(){uv=vec2(p.x,-p.y)*.5+.5;gl_Position=vec4(p,0.,1.);}');
+ compile(gl.FRAGMENT_SHADER,`
+ precision highp float;
+ varying vec2 uv;
+ uniform sampler2D img;
+ uniform vec2 view,area,pixel;
+ uniform vec4 cam,water,swell,twist,cloth,lens,light,metal,glow,star,music;
+ mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
+ vec3 sampleAt(vec2 q){
+  vec2 p=abs(mod(q+0.5,2.)-1.);
+  return texture2D(img,1.-p).rgb;
+ }
+ float lum(vec3 c){return dot(c,vec3(.299,.587,.114));}
+ void main(){
+  vec2 p=(uv-.5)*view;
+  float r=length(p);
+  p*=1.+cam.y*p.y;
+  p*=1.-swell.x*.13*sin(swell.y-4.*r)-music.x*.10;
+  p+=.042*cloth.x*vec2(sin(12.*p.y-cloth.y),cos(10.*p.x-cloth.y));
+  p+=.024*water.x*sin(39.*r-water.y)*p/max(.05,r);
+  vec2 eye=vec2(.31*cos(lens.y),.24*sin(lens.y)),d=p-eye;
+  p-=d*(1.-smoothstep(.0,.32,length(d)))*lens.x*.95;
+  p=rot(cam.x+twist.x*2.7*sin(twist.y)*exp(-4.*r))*p;
+  vec2 q=p/area;
+  float z=fract(cam.z);
+  vec2 pt=q*exp2(-z*cam.w);
+  vec3 c=sampleAt(pt);
+  if(cam.w>0.)c=mix(c,sampleAt(pt*exp2(cam.w)),smoothstep(.58,1.,z));
+  if(light.x>0.){
+   vec3 tint=.5+.5*cos(vec3(0.,2.094,4.189)+16.*r-light.y);
+   c=mix(c,tint*(.26+lum(c)),.67*light.x);
+  }
+  if(metal.x>0.){
+   float f=pow(.5+.5*cos(10.*dot(p,vec2(.8,.55))-metal.y+lum(c)*3.),8.);
+   c+=metal.x*(vec3(.87,.86,.72)*f-.10);
+  }
+  if(metal.z>0.){
+   vec2 v=vec2(cos(metal.w),sin(metal.w))*pixel*2.;
+   c+=metal.z*(lum(sampleAt(pt+v))-lum(sampleAt(pt-v)))*1.3;
+  }
+  if(star.x>0.){
+   float peak=pow(.5+.5*sin(p.x*24.+star.y)*cos(p.y*18.-star.y),9.);
+   c+=star.x*peak*smoothstep(.15,.83,lum(c))*1.6;
+  }
+  if(glow.x>0.){
+   vec3 bloom=vec3(0.);
+   for(int i=1;i<=3;i++){
+    vec2 h=pixel*float(i)*2.;
+    bloom+=sampleAt(pt+h)+sampleAt(pt-h)+sampleAt(pt+vec2(h.x,-h.y))+sampleAt(pt+vec2(-h.x,h.y));
+   }
+   c+=glow.x*(.72+.28*sin(glow.y))*(max(bloom/12.-.12,0.)+c*.37);
+  }
+  c+=music.x*vec3(.24,.17,.10);
+  gl_FragColor=vec4(c,1.);
+ }`);
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ gl.useProgram(program);
+ const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
+ const a=gl.getAttribLocation(program,'p');gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,2,gl.FLOAT,false,0,0);
+ texture=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,texture);
+ for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE);
+ for(const filter of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,filter,gl.LINEAR);
+ return true
+}
+function refreshGeometry(){
+ const angle=54+wave('angle')*13,curve=amp('round')*(.5+.5*Math.sin(phase('round')));
+ const key=[angle.toFixed(2),curve.toFixed(3)].join('/');
+ if(geometryKey!==key){
+  geometryKey=key;angleDeg=angle;bend=curve;
+  cache.clear();miniCache.clear();movingTiles.clear();stillKey=viewKey='';
+  for(const [t,p] of Object.entries(seed))motifs[t]=motif(p)
+ }
+ const prev=phason;phason=wave('phason');
+ if(prev!==phason)patch=null;
+ strokeGain=1+.8*wave('width');fadeBig=1-amp('layers')*(.5+.5*Math.sin(phase('layers')))
+}
+function fxDraw(dest,w,h,k,s,id,exporting=false){
+ refreshGeometry();
+ const beat=amp('audio')*sound*(.8+.2*Math.sin(phase('audio')));
+ const angle=(live('rotation')?phase('rotation'):0)+phase('spiral')*amp('spiral');
+ const spin=live('rotation')||live('spiral')||live('vortex');
+ const extra=['tilt','water','breath','sine','lens'].some(live)?1.35:1;
+ const W=Math.ceil((spin?Math.hypot(w,h):w)*extra),H=Math.ceil((spin?Math.hypot(w,h):h)*extra);
+ const density=Math.min(k,(exporting?8192:2350)/Math.max(W,H));
+ const saved=offset,saveCtx=ctx;
+ const orbit=amp('orbit')*.2*Math.min(w,h)/s;
+ const pX=live('panX')?fx.panX.phase:0,pY=live('panY')?fx.panY.phase:0;
+ offset=add(offset,[pX*w/s+orbit*Math.cos(phase('orbit')),pY*h/s+orbit*Math.sin(phase('orbit'))]);
+ const stage=live('depth')?1.5+1.5*Math.min(1,amp('depth')*1.67)*Math.sin(phase('depth')-Math.PI/2):depth.selectedIndex;
+ const lo=Math.floor(stage),hi=Math.ceil(stage),alpha=stage-lo;
+ const key=[W,H,density,s,id,...offset,...current,edges.checked,large.checked,geometryKey,strokeGain,fadeBig,phason,stage,live('flow')?phase('flow'):0,exporting].join('/');
+ const fresh=key!==sourceKey;
+ try{
+  if(fresh){
+   for(let j=0;j<=(lo===hi?0:1);j++){
+    const layer=surfaces[j],lw=Math.round(W*density),lh=Math.round(H*density);
+    if(layer.width!==lw||layer.height!==lh){layer.width=lw;layer.height=lh}
+    ctx=layer.getContext('2d');ctx.resetTransform();ctx.globalAlpha=1;ctx.setLineDash([]);
+    levelOverride=j?hi:lo;
+    render(W,H,density,s,id)
+   }
+   if(lo!==hi){
+    const g=surfaces[0].getContext('2d');g.save();g.resetTransform();g.globalAlpha=alpha*alpha*(3-2*alpha);g.drawImage(surfaces[1],0,0);g.restore()
+   }
+   sourceKey=key
+  }
+ }finally{levelOverride=null;offset=saved;ctx=saveCtx}
+ const out=dest.canvas;
+ if(out.width!==Math.round(w*k))out.width=Math.round(w*k);
+ if(out.height!==Math.round(h*k))out.height=Math.round(h*k);
+ dest.resetTransform();dest.globalAlpha=1;dest.globalCompositeOperation='source-over';
+ if(!program&&!shaderFailed){
+  try{shaderFailed=!setupGL()}catch(err){console.error(err);shaderFailed=true}
+  if(shaderFailed)$('#fxStatus').textContent='WebGL kapalı. Bazı dalga ve ışık efektleri için donanım hızlandırmasını açın.'
+ }
+ if(shaderFailed||gl.isContextLost()){
+  dest.save();dest.translate(out.width/2,out.height/2);dest.rotate(-angle);dest.scale(k,k);dest.drawImage(surfaces[0],-W/2,-H/2,W,H);dest.restore();return
+ }
+ if(gpu.width!==out.width||gpu.height!==out.height){gpu.width=out.width;gpu.height=out.height}
+ gl.viewport(0,0,gpu.width,gpu.height);
+ if(fresh)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,surfaces[0]);
+ const loc=n=>gl.getUniformLocation(program,n),pair=(name,a,b)=>gl.uniform2f(loc(name),a,b);
+ const vec=(name,a,b,c=0,d=0)=>gl.uniform4f(loc(name),a,b,c,d);
+ const m=Math.min(w,h);
+ pair('view',w/m,h/m);pair('area',W/m,H/m);pair('pixel',1/W,1/H);
+ vec('cam',angle,.66*wave('tilt'),fx.spiral.phase,amp('spiral')*1.2);
+ for(const [u,f] of Object.entries({water:'water',swell:'breath',twist:'vortex',cloth:'sine',lens:'lens',light:'rainbow',glow:'neon',star:'twinkle'}))vec(u,amp(f),phase(f));
+ vec('metal',amp('metal'),phase('metal'),amp('relief'),phase('relief'));vec('music',beat,0);
+ gl.drawArrays(gl.TRIANGLES,0,3);dest.drawImage(gpu,0,0)
+}
+
 function motif(p){
  let lines=new Path2D(),n=p.length,inside=[],concave=[];
  for(let i=0;i<n;i++){
@@ -247,12 +574,17 @@ function motif(p){
  b=mid(p[(i+3)%n],p[(i+4)%n]);
  let h=sub(b,a),center=mid(a,b),normal=[-h[1],h[0]];
  if(cross(h,sub(v,a))<0)normal=mul(normal,-1);
- v=add(center,mul(normal,.5*Math.tan(18*rad)))
+ v=add(center,mul(normal,.5*Math.tan((72-angleDeg)*rad)))
  }else{
  let half=Math.acos(Math.max(-1,Math.min(1,4*(u[0]*w[0]+u[1]*w[1]))))/2;
- v=add(v,mul(add(u,w),.5*Math.sin(54*rad)/Math.sin(126*rad-half)/Math.cos(half)))
+ v=add(v,mul(add(u,w),.5*Math.sin(angleDeg*rad)/Math.sin((180-angleDeg)*rad-half)/Math.cos(half)))
  }
- inside.push(a,v);lines.moveTo(...a);lines.lineTo(...v);lines.lineTo(...b)
+ inside.push(a,v);lines.moveTo(...a);
+ if(bend>.001){
+  const u=add(v,mul(sub(a,v),bend*.75)),w=add(v,mul(sub(b,v),bend*.75));
+  lines.lineTo(...u);lines.quadraticCurveTo(...v,...w)
+ }else lines.lineTo(...v);
+ lines.lineTo(...b)
  }
  let shape=new Path2D();shape.moveTo(...p[0]);p.slice(1).forEach(q=>shape.lineTo(...q));shape.closePath();let area=new Path2D();
  if(concave.length){
@@ -368,7 +700,7 @@ function renderNew(id,s,W,H,col,paint,repeat,k){
    if(edges.checked)paint(o.shape,4,1.4/s)
   });return
  }
- let level=five(id)?0:depth.selectedIndex;
+ let level=five(id)?0:(levelOverride??depth.selectedIndex);
  const requested=level;
  const detailScale=ctx.canvas===pngCanvas?Math.max(1,Math.min(k,Math.sqrt(6000000/(W*H)))):1;
  while(level>0&&s*detailScale/ratio**level<8)level--;
@@ -414,7 +746,7 @@ function renderNew(id,s,W,H,col,paint,repeat,k){
  for(let i=level;i>=0;i--){
   if(i<requested&&!large.checked)continue;
   const {lines,scale}=layers[i],w=scale*(i===requested?.067:.041);
-  ctx.globalAlpha=edges.checked?(i===requested?.42:.85):1;
+  ctx.globalAlpha=(edges.checked?(i===requested?.42:.85):1)*(i<requested?fadeBig:live("layers")?.24+.76*(1-fadeBig):1);
   paint(lines,2,w*1.55);paint(lines,i===requested&&i>0?4:3,w);
   if(!edges.checked&&w*s>2)paint(lines,4,w*.30)
  }
@@ -427,6 +759,8 @@ const buffer=document.createElement('canvas');
 function draw(){
  const w=c.clientWidth,h=c.clientHeight,k=Math.min(2,devicePixelRatio),s=zoom(),id=actualMode();
  if(!w||!h)return;
+ if(hasFx()){fxDraw(screenCtx,w,h,k,s,id);return}
+ if(sourceKey){sourceKey='';refreshGeometry();viewKey=stillKey=''}
  if(goal!=null&&(!direction||!+speed.value)&&!drag){blendStill(w,h,k,s,id);return}
  const pad=goal==null&&recursive(id)&&s/ratio**depth.selectedIndex<15?120:0;
  if(!pad){viewKey='';ctx=screenCtx;c.width=w*k;c.height=h*k;render(w,h,k,s,id);return}
@@ -481,7 +815,7 @@ function compose(id,level,x,y,rx,ry){
    const f=(angle,r=side)=>add([a,b],mul(unit(angle),r));
    emit(t,[[a,b],f(d-36),f(d,t?side/phi:side),f(d+36)])
   }
- }else if(id===28){
+ }else if(id===28&&!live("phason")){
   // P3. Subdivide Robinson triangles, then join each pair across its base.
   let n=10;while(phi**n<radius*2)n+=4;
   const seen=new Set();
@@ -501,22 +835,25 @@ function compose(id,level,x,y,rx,ry){
   }
   const ring=seq(10,i=>mul(unit(36*i-90),phi**n));
   for(let i=0;i<10;i++)half(0,[0,0],ring[(i+i%2)%10],ring[(i+1-i%2)%10],n+level)
- }else if(id===29){
+ }else if(id===29||id===28){
   // Dual of four grids at 45 degrees. The offsets avoid triple intersections.
-  const dirs=seq(4,i=>unit(45*i)),bias=[.137,.263,.421,.079];
+  const n=id===28?5:4,side=id===28?golden**(-level):1;
+  const dirs=seq(n,i=>unit(i*(n===5?72:45)));
+  const base=n===5?[.121,-.203,.313,-.157,-.074]:[.137,.263,.421,.079];
+  const bias=base.map((b,i)=>b+phason*Math.cos((n===5?144:135)*i*rad+.34));
   const dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
   const shiftCenter=dirs.reduce((z,u,i)=>add(z,mul(u,.5-bias[i])),[0,0]);
-  const source=mul(sub([x,y],shiftCenter),.5);
+  const source=mul(sub([x/side,y/side],shiftCenter),2/n);
   const ranges=dirs.map((u,i)=>{
-   const m=dot(source,u)-bias[i],r=(Math.abs(u[0])*rx+Math.abs(u[1])*ry)/2+4;
+   const m=dot(source,u)-bias[i],r=(Math.abs(u[0])*rx+Math.abs(u[1])*ry)*2/(n*side)+4;
    return [Math.floor(m-r),Math.ceil(m+r)]
   });
-  for(let i=0;i<4;i++)for(let j=i+1;j<4;j++){
+  for(let i=0;i<n;i++)for(let j=i+1;j<n;j++){
    const u=dirs[i],v=dirs[j],det=cross(u,v);
    for(let h=ranges[i][0];h<=ranges[i][1];h++)for(let l=ranges[j][0];l<=ranges[j][1];l++){
     const a=h+bias[i],b=l+bias[j],pt=[(a*v[1]-b*u[1])/det,(b*u[0]-a*v[0])/det];
     const p=dirs.reduce((v,e,k)=>add(v,mul(e,k===i?h:k===j?l:Math.ceil(dot(pt,e)-bias[k]))),[0,0]);
-    emit(j-i===2?0:1,[p,add(p,u),add(add(p,u),v),add(p,v)])
+    emit(n===5?(det*det>.6?1:0):j-i===2?0:1,[p,add(p,u),add(add(p,u),v),add(p,v)].map(q=>mul(q,side)))
    }
   }
  }else{
@@ -552,8 +889,8 @@ function compose(id,level,x,y,rx,ry){
  return pieces
 }
 function drawOther(id,W,H,s,paint){
- const level=id<29?depth.selectedIndex:0,x=-offset[0],y=-offset[1],rx=W/(2*s),ry=H/(2*s);
- if(!patch||patch.id!==id||patch.level!==level||Math.abs(x-patch.x)+rx>patch.rx||Math.abs(y-patch.y)+ry>patch.ry){
+ const level=id<29?(levelOverride??depth.selectedIndex):0,x=-offset[0],y=-offset[1],rx=W/(2*s),ry=H/(2*s);
+ if(!patch||patch.phased!==live('phason')||patch.id!==id||patch.level!==level||Math.abs(x-patch.x)+rx>patch.rx||Math.abs(y-patch.y)+ry>patch.ry){
   const X=rx*1.25+1,Y=ry*1.25+1;
   const fills=seq(3,()=>new Path2D()),grid=new Path2D(),ornament=new Path2D();
   for(const [t,p] of compose(id,level,x,y,X,Y)){
@@ -576,7 +913,7 @@ function drawOther(id,W,H,s,paint){
     }else if(id!==34)ornament.addPath(path(mids))
    }
   }
-  patch={id,level,x,y,rx:X,ry:Y,fills,grid,ornament}
+  patch={id,phased:live("phason"),level,x,y,rx:X,ry:Y,fills,grid,ornament}
  }
  const side=golden**(-level);
  if(id!==35||edges.checked)patch.fills.forEach((f,i)=>paint(f,(id===27?[0,1,6]:id===34?[1,0,5]:[1,5,6])[i]));
@@ -596,7 +933,14 @@ function render(W,H,k,s,id,col=current){
  ctx.setTransform(k*s,0,0,k*s,k*W/2,k*H/2);ctx.translate(...offset);
  ctx.lineJoin=ctx.lineCap='round';
  function paint(t,index,width=0){
-  if(width){ctx.lineWidth=width;ctx.strokeStyle=col[index];ctx.stroke(t)}
+  if(width){
+   ctx.lineWidth=width*strokeGain;ctx.strokeStyle=col[index];ctx.stroke(t);
+   if(live('flow')&&index>=3){
+    ctx.save();const spacing=Math.max(width*12,.09);
+    ctx.setLineDash([spacing*.23,spacing*.77]);ctx.lineDashOffset=-fx.flow.phase*spacing;
+    ctx.globalAlpha*=amp('flow');ctx.lineWidth=width*1.35;ctx.strokeStyle='#fff9cb';ctx.stroke(t);ctx.restore()
+   }
+  }
   else{ctx.fillStyle=col[index];ctx.fill(t)}
  }
  function repeat(a,b,scale,fn){
@@ -754,12 +1098,13 @@ function pauseOrPlay(){
  else{if(!+speed.value)speed.value=previousSpeed;autoZoom(direction||nextDirection)}
 }
 document.addEventListener('keydown',e=>{
+ if(!guide.open&&!e.isComposing&&shortcut(e)){e.preventDefault();return}
  if(e.isComposing||e.metaKey||((e.ctrlKey||e.altKey)&&!['[',']'].includes(e.key)))return;
  let key=e.key.toLowerCase();
  if(['i','ı','İ','I'].includes(e.key))key='i';
  if(key==='i'){e.preventDefault();if(!e.repeat)toggleGuide();return}
  if(guide.open)return;
- if(key==='escape'){halt();return}
+ if(key==='escape'){halt();if(!panel.hidden)showMotion();return}
  if(!['arrowleft','arrowright','arrowup','arrowdown','0','1','2','3',' ','z','+','-','=','t','b','s','h','f','r','p','c','[',']'].includes(key))return;
  e.preventDefault();
  if(e.repeat&&!['+','-','=','[',']'].includes(key))return;
@@ -789,7 +1134,7 @@ function reset(keepMotion=false){
  size.value=id>=11?Math.log(fit)*1000:id===3?Math.max(23,Math.min(140,Math.min(w,h)/7)):id>=7?94:65;draw()
 }
 $('#reset').onclick=()=>reset();
-function options(){let id=mode.selectedIndex;$('#loop').hidden=id<11||id>13;depth.disabled=!(recursive(id)||id===27||id===28);
+function options(){refreshFx();let id=mode.selectedIndex;$('#loop').hidden=id<11||id>13;depth.disabled=!(recursive(id)||id===27||id===28);
  depth.title=depth.disabled?'Bu desende bölme yok':'Bölme seviyesi (0–3)';
  $('#overlay').hidden=!recursive(id)||!depth.selectedIndex}
 mode.onchange=()=>{chooseDefault();options();reset(true)};
@@ -813,7 +1158,7 @@ saveButton.onclick=async()=>{
   const previous=ctx;
   try{
    ctx=pngCanvas.getContext('2d',{alpha:false});
-   render(W,H,k,zoom(),actualMode());
+   if(hasFx())fxDraw(ctx,W,H,k,zoom(),actualMode(),true);else render(W,H,k,zoom(),actualMode());
   }finally{ctx=previous}
   const blob=await new Promise(resolve=>pngCanvas.toBlob(resolve,'image/png'));
   if(!blob)throw Error('PNG');
