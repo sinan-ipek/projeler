@@ -1,4 +1,4 @@
-/* Check Liste v1.44.49 — Tek ortak ders yükleyicisi.
+/* Check Liste v1.44.50 — Tek ortak ders yükleyicisi.
    Yalnızca ders veri kaynağı değişir: aynı HTML, çizim motoru ve PDF oluşturucu. */
 (function(){
  'use strict';
@@ -138,7 +138,7 @@
     if(!available)return;
     filterLambacherMenuPages(window.CHECKLIST_PACK);
    }else{
-    await load(selected.data+'?v='+(id==='ceyda-3'?'1.44.49':id==='munzur-arbeit'?'1.44.47':id==='cinar-2'?'1.44.45':id==='munzur-2'?'1.44.48':(id==='ecrin-2'?'1.44.44':(id==='atilla-1'?'1.44.42':((id==='uebungsblatt-8'||id==='mirac-2')?'1.44.40':'1.44.18')))));
+    await load(selected.data+'?v='+(id==='ceyda-3'?'1.44.50':id==='munzur-arbeit'?'1.44.47':id==='cinar-2'?'1.44.45':id==='munzur-2'?'1.44.48':(id==='ecrin-2'?'1.44.44':(id==='atilla-1'?'1.44.42':((id==='uebungsblatt-8'||id==='mirac-2')?'1.44.40':'1.44.18')))));
     if(!window.CHECKLIST_PACK||
        window.CHECKLIST_PACK.id!==selected.pack||
        !Array.isArray(window.CHECKLIST_PACK.questions))
