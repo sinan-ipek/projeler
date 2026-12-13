@@ -1,4 +1,4 @@
-<!-- v3.7 · Girih · Otomatik zoom -->
+<!-- v3.8 · Girih · Gizlenebilir menü -->
 <!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Girih</title>
 <style>*{box-sizing:border-box}
 body{margin:0;background:#102e48;color:#14353a;font:13px system-ui;overflow:hidden}
@@ -33,14 +33,20 @@ footer{position:fixed;bottom:6px;left:10px;font-size:11px;color:#ccc;text-shadow
 .auto{padding:0;width:72px;font:700 12px system-ui}
 .auto[aria-pressed=true]{background:#ffda42;color:#142f36}
 #speed{width:clamp(54px,6vw,92px)}
+header{right:67px;padding-right:2px}
+#toggleMenu{position:fixed;top:8px;right:9px;z-index:3;min-width:55px}
+body.clean header,body.clean footer{display:none}
+body.clean #toggleMenu{opacity:.55}
+body.clean #toggleMenu:is(:hover,:focus-visible){opacity:1}
+@media(max-width:1250px){#toggleMenu{top:6px;right:6px}header{right:64px}}
 </style>
-<header><strong>Girih</strong><a aria-label="Home" href="https://sinan-ipek.github.io/projeler/index.html"><svg width="25" height="25" viewBox="0 0 24 24"><path d="M1 11 12 1 23 11H20V22H14V14H10V22H4V11Z"/></svg></a><nav><select id="mode"></select><label hidden id="loop"><input type="checkbox" id="continuous" checked><span id="looptext"></span></label><select id="palette"></select><label><input id="edges" type="checkbox"><span></span></label><select id="depth"></select><label id="overlay"><input type="checkbox" checked id="large"><i></i></label><label>− <input id="size" type="range" min="7" step="any" max="170" value="65" aria-label="Zoom"> +</label><button id="auto" class="auto" title="Yakınlaştır" aria-pressed="false">Zoom +</button><label>Hız<input type="range" id="speed" min="0" max="100" value="45" aria-label="Otomatik zoom hızı"></label><button id="reset">↺</button><div class="export"><select id="resolution"><option value="2048">2048 px</option><option value="4096" selected>4096 px</option><option value="8192">8192 px</option></select><button id="save">↓ PNG</button></div></nav></header>
+<header id="controls"><strong>Girih</strong><a aria-label="Home" href="https://sinan-ipek.github.io/projeler/index.html"><svg width="25" height="25" viewBox="0 0 24 24"><path d="M1 11 12 1 23 11H20V22H14V14H10V22H4V11Z"/></svg></a><nav><select id="mode"></select><label hidden id="loop"><input type="checkbox" id="continuous" checked><span id="looptext"></span></label><select id="palette"></select><label><input id="edges" type="checkbox"><span></span></label><select id="depth"></select><label id="overlay"><input type="checkbox" checked id="large"><i></i></label><label>− <input id="size" type="range" min="7" step="any" max="170" value="65" aria-label="Zoom"> +</label><button id="auto" class="auto" title="Yakınlaştır" aria-pressed="false">Zoom +</button><label>Hız<input type="range" id="speed" min="0" max="100" value="45" aria-label="Otomatik zoom hızı"></label><button id="reset">↺</button><div class="export"><select id="resolution"><option value="2048">2048 px</option><option value="4096" selected>4096 px</option><option value="8192">8192 px</option></select><button id="save">↓ PNG</button></div></nav></header><button id="toggleMenu" aria-controls="controls" aria-expanded="true">Gizle</button>
 <main><canvas></canvas></main><footer></footer>
 
 <script>
 const $=s=>document.querySelector(s), c=$('canvas'),screenCtx=c.getContext('2d'),mode=$('#mode'),pal=$('#palette'),size=$('#size'),edges=$('#edges');
 const words={
-tr:['Ongen ve papyon|Altıgen|Eşkenar dörtgen|Beşgen rozet|İsfahan · Çift kat|Ongen ve mekik|Dönüşümlü sıralar|Kâşân · Yıldız ve haç|Elhamra · Sekiz köşe|Altı kollu yıldız|On iki kollu yıldız|◈ Ongen|◈ Papyon|◈ Uzun altıgen|◈ Ongen ve papyon|◈ Mekik ağı|◈ Dönüşümlü ağ|◈ Altıgen ağı|Beş taş · Taç|Beş taş · Çark|Beş taş · Papyon şeridi|Beş taş · Çift mekik|Beş taş · Baklava|Beş taş · İkiz papyon|◈ Papyon zinciri|◈ Örgü|◈ Üç mekik','Turkuaz|Lacivert|Toprak|İsfahan|Kâşân|Elhamra|İlhanlı|Timurlu','Taşları göster','Desen seç. Rengi değiştir. Resmi sürükle. Fare tekeri ile büyüt veya küçült. Uzun kenarı seç. PNG ile resmi kaydet.','Otomatik zoom','Sıfırla'],
+tr:['Ongen ve papyon|Altıgen|Eşkenar dörtgen|Beşgen rozet|İsfahan · Çift kat|Ongen ve mekik|Dönüşümlü sıralar|Kâşân · Yıldız ve haç|Elhamra · Sekiz köşe|Altı kollu yıldız|On iki kollu yıldız|◈ Ongen|◈ Papyon|◈ Uzun altıgen|◈ Ongen ve papyon|◈ Mekik ağı|◈ Dönüşümlü ağ|◈ Altıgen ağı|Beş taş · Taç|Beş taş · Çark|Beş taş · Papyon şeridi|Beş taş · Çift mekik|Beş taş · Baklava|Beş taş · İkiz papyon|◈ Papyon zinciri|◈ Örgü|◈ Üç mekik','Turkuaz|Lacivert|Toprak|İsfahan|Kâşân|Elhamra|İlhanlı|Timurlu','Taşları göster','Desen seç. Rengi değiştir. Resmi sürükle. Fare tekeri ile büyüt veya küçült. Uzun kenarı seç. PNG ile resmi kaydet.','Gizlenebilir menü','Sıfırla'],
 de:['Zehneck und Schleife|Sechseck|Raute|Fünfeckrosette|Isfahan · Zwei Ebenen|Zehneck und Spindel|Wechselnde Reihen|Kaschan · Stern und Kreuz|Alhambra · Achtstern|Sechsstern|Zwölfstern|◈ Zehneck|◈ Schleife|◈ Langes Sechseck|◈ Zehneck und Schleife|◈ Spindelnetz|◈ Wechselnetz|◈ Sechsecknetz|Fünf Steine · Krone|Fünf Steine · Rad|Fünf Steine · Schleifenband|Fünf Steine · Doppelspindel|Fünf Steine · Rauten|Fünf Steine · Doppelschleife|◈ Schleifenkette|◈ Geflecht|◈ Drei Spindeln','Türkis|Dunkelblau|Erde|Isfahan|Kaschan|Alhambra|Ilchaniden|Timuriden','Steine zeigen','Wähle ein Muster und eine Farbe. Ziehe das Bild. Mit dem Mausrad wird es größer oder kleiner. Wähle die Länge der langen Seite. Klicke auf PNG.','Einzeiliges Menü','Zurücksetzen'],
 en:['Decagon and bow tie|Hexagon|Rhombus|Pentagon rosette|Isfahan · Two layers|Decagon and spindle|Alternating rows|Kashan · Star and cross|Alhambra · Eight points|Six-pointed star|Twelve-pointed star|◈ Decagon|◈ Bow tie|◈ Long hexagon|◈ Decagon and bow tie|◈ Spindle mesh|◈ Alternating mesh|◈ Hexagon mesh|Five tiles · Crown|Five tiles · Wheel|Five tiles · Bow tie band|Five tiles · Twin spindles|Five tiles · Diamonds|Five tiles · Twin bows|◈ Bow tie chain|◈ Weave|◈ Three spindles','Turquoise|Navy|Earth|Isfahan|Kashan|Alhambra|Ilkhanid|Timurid','Show tiles','Pick a pattern and a color. Drag the picture. Use the wheel to zoom. Choose the long side in pixels. Click PNG to save.','Single-row menu','Reset']};
 const depth=$('#depth'),large=$('#large');
@@ -48,7 +54,7 @@ const local={tr:['Ana taş','1. bölme','2. bölme','Büyük desen','◈ işaret
 function translate(){
  let t=words['tr'];document.documentElement.lang='tr';
  [mode,pal].forEach((el,i)=>{let k=el.selectedIndex;el.replaceChildren(...t[i].split('|').map(v=>new Option(v)));el.selectedIndex=Math.max(k,0)});
- let a=local['tr'],level=depth.selectedIndex;depth.replaceChildren(...[...a.slice(0,3),a[2].replace('2','3')].map(v=>new Option(v)));depth.selectedIndex=level<0?1:level;$('i').textContent=a[3];$('#looptext').textContent={tr:'Sürekli',de:'Endlos',en:'Continuous'}['tr'];$('#edges + span').textContent=t[2];$('footer').textContent='v3.7 · '+t[4];$('#reset').title=t[5];
+ let a=local['tr'],level=depth.selectedIndex;depth.replaceChildren(...[...a.slice(0,3),a[2].replace('2','3')].map(v=>new Option(v)));depth.selectedIndex=level<0?1:level;$('i').textContent=a[3];$('#looptext').textContent={tr:'Sürekli',de:'Endlos',en:'Continuous'}['tr'];$('#edges + span').textContent=t[2];$('footer').textContent='v3.8 · '+t[4];$('#reset').title=t[5];
  const desc={tr:'PNG uzun kenarı',de:'Lange PNG-Seite',en:'PNG longest side'}['tr'];
  $('#resolution').title=desc;$('#resolution').setAttribute('aria-label',desc)
 }
@@ -451,5 +457,11 @@ $('header').addEventListener('wheel',e=>{
   e.preventDefault();bar.scrollLeft+=e.deltaY
  }
 },{passive:false});
+const toggleMenu=$('#toggleMenu');
+toggleMenu.onclick=()=>{
+ const hidden=document.body.classList.toggle('clean');
+ toggleMenu.textContent=hidden?'Göster':'Gizle';
+ toggleMenu.setAttribute('aria-expanded',String(!hidden));
+};
 new ResizeObserver(draw).observe(c);mode.selectedIndex=20;mode.onchange()
 </script></html>
