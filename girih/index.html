@@ -1,3 +1,4 @@
+<!-- v3.6 · Girih · Otomatik zoom -->
 <!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Girih</title>
 <style>*{box-sizing:border-box}
 body{margin:0;background:#102e48;color:#14353a;font:13px system-ui;overflow:hidden}
@@ -13,7 +14,7 @@ button,select,a,label{border:0;border-radius:6px;height:29px;padding:0 8px;font:
 a,label,button,.export{display:inline-flex;align-items:center;justify-content:center;gap:5px}
 select{field-sizing:content;padding:0 5px}
 option{background:#fffdf6;color:#14353a}
-a,#help,#reset{width:29px;padding:0;font-size:17px}
+a,#reset{width:29px;padding:0;font-size:17px}
 a{background:#ffda42;border-radius:4px}
 a svg{width:19px;height:19px}
 button:hover,select:hover,label:hover{background:#fff}
@@ -28,30 +29,30 @@ input{margin:0;accent-color:#086962;cursor:pointer}
 i{font-style:normal}
 [hidden]{display:none!important}
 footer{position:fixed;bottom:6px;left:10px;font-size:11px;color:#ccc;text-shadow:0 1px 3px #000,0 0 4px #000;pointer-events:none}
-dialog{border:none;border-radius:14px;max-width:min(360px,92vw);padding:24px;line-height:1.6;color:inherit;font-size:15px}
-dialog::backdrop{background:#00182599}
-dialog button{float:right}
 @media(max-width:1250px){strong{display:none}header{gap:4px;padding:6px}label,button{padding:0 5px}select{padding:0 3px}}
+.auto{padding:0;width:33px;font:700 14px system-ui}
+.auto[aria-pressed=true]{background:#ffda42;color:#142f36}
+#speed{width:clamp(54px,6vw,92px)}
 </style>
-<header><strong>Girih</strong><a aria-label="Home" href="https://sinan-ipek.github.io/projeler/index.html"><svg width="25" height="25" viewBox="0 0 24 24"><path d="M1 11 12 1 23 11H20V22H14V14H10V22H4V11Z"/></svg></a><select id="lang" aria-label="Language"><option value="tr">Türkçe</option><option value="de">Deutsch</option><option value="en">English</option></select><button id="help">?</button><nav><select id="mode"></select><label hidden id="loop"><input type="checkbox" id="continuous" checked><span id="looptext"></span></label><select id="palette"></select><label><input id="edges" type="checkbox"><span></span></label><select id="depth"></select><label id="overlay"><input type="checkbox" checked id="large"><i></i></label><label>− <input id="size" type="range" min="7" step="0.5" max="170" value="65" aria-label="Zoom"> +</label><button id="reset">↺</button><div class="export"><select id="resolution"><option value="2048">2048 px</option><option value="4096" selected>4096 px</option><option value="8192">8192 px</option></select><button id="save">↓ PNG</button></div></nav></header>
+<header><strong>Girih</strong><a aria-label="Home" href="https://sinan-ipek.github.io/projeler/index.html"><svg width="25" height="25" viewBox="0 0 24 24"><path d="M1 11 12 1 23 11H20V22H14V14H10V22H4V11Z"/></svg></a><nav><select id="mode"></select><label hidden id="loop"><input type="checkbox" id="continuous" checked><span id="looptext"></span></label><select id="palette"></select><label><input id="edges" type="checkbox"><span></span></label><select id="depth"></select><label id="overlay"><input type="checkbox" checked id="large"><i></i></label><label>− <input id="size" type="range" min="7" step="any" max="170" value="65" aria-label="Zoom"> +</label><button id="out" class="auto" aria-label="Otomatik uzaklaştır" title="Otomatik uzaklaştır" aria-pressed="false">−</button><button id="in" class="auto" aria-label="Otomatik yakınlaştır" title="Otomatik yakınlaştır" aria-pressed="false">+</button><label>Hız<input type="range" id="speed" min="1" max="100" value="45" aria-label="Otomatik zoom hızı"></label><button id="reset">↺</button><div class="export"><select id="resolution"><option value="2048">2048 px</option><option value="4096" selected>4096 px</option><option value="8192">8192 px</option></select><button id="save">↓ PNG</button></div></nav></header>
 <main><canvas></canvas></main><footer></footer>
-<dialog><button onclick="this.parentNode.close()">×</button><b>Girih</b><p></p></dialog>
+
 <script>
-const $=s=>document.querySelector(s), c=$('canvas'),screenCtx=c.getContext('2d'),mode=$('#mode'),pal=$('#palette'),lang=$('#lang'),size=$('#size'),edges=$('#edges');
+const $=s=>document.querySelector(s), c=$('canvas'),screenCtx=c.getContext('2d'),mode=$('#mode'),pal=$('#palette'),size=$('#size'),edges=$('#edges');
 const words={
-tr:['Ongen ve papyon|Altıgen|Eşkenar dörtgen|Beşgen rozet|İsfahan · Çift kat|Ongen ve mekik|Dönüşümlü sıralar|Kâşân · Yıldız ve haç|Elhamra · Sekiz köşe|Altı kollu yıldız|On iki kollu yıldız|◈ Ongen|◈ Papyon|◈ Uzun altıgen|◈ Ongen ve papyon|◈ Mekik ağı|◈ Dönüşümlü ağ|◈ Altıgen ağı|Beş taş · Taç|Beş taş · Çark|Beş taş · Papyon şeridi|Beş taş · Çift mekik|Beş taş · Baklava|Beş taş · İkiz papyon|◈ Papyon zinciri|◈ Örgü|◈ Üç mekik','Turkuaz|Lacivert|Toprak|İsfahan|Kâşân|Elhamra|İlhanlı|Timurlu','Taşları göster','Desen seç. Rengi değiştir. Resmi sürükle. Fare tekeri ile büyüt veya küçült. Uzun kenarı seç. PNG ile resmi kaydet.','Tek sıralı menü','Sıfırla'],
+tr:['Ongen ve papyon|Altıgen|Eşkenar dörtgen|Beşgen rozet|İsfahan · Çift kat|Ongen ve mekik|Dönüşümlü sıralar|Kâşân · Yıldız ve haç|Elhamra · Sekiz köşe|Altı kollu yıldız|On iki kollu yıldız|◈ Ongen|◈ Papyon|◈ Uzun altıgen|◈ Ongen ve papyon|◈ Mekik ağı|◈ Dönüşümlü ağ|◈ Altıgen ağı|Beş taş · Taç|Beş taş · Çark|Beş taş · Papyon şeridi|Beş taş · Çift mekik|Beş taş · Baklava|Beş taş · İkiz papyon|◈ Papyon zinciri|◈ Örgü|◈ Üç mekik','Turkuaz|Lacivert|Toprak|İsfahan|Kâşân|Elhamra|İlhanlı|Timurlu','Taşları göster','Desen seç. Rengi değiştir. Resmi sürükle. Fare tekeri ile büyüt veya küçült. Uzun kenarı seç. PNG ile resmi kaydet.','Otomatik zoom','Sıfırla'],
 de:['Zehneck und Schleife|Sechseck|Raute|Fünfeckrosette|Isfahan · Zwei Ebenen|Zehneck und Spindel|Wechselnde Reihen|Kaschan · Stern und Kreuz|Alhambra · Achtstern|Sechsstern|Zwölfstern|◈ Zehneck|◈ Schleife|◈ Langes Sechseck|◈ Zehneck und Schleife|◈ Spindelnetz|◈ Wechselnetz|◈ Sechsecknetz|Fünf Steine · Krone|Fünf Steine · Rad|Fünf Steine · Schleifenband|Fünf Steine · Doppelspindel|Fünf Steine · Rauten|Fünf Steine · Doppelschleife|◈ Schleifenkette|◈ Geflecht|◈ Drei Spindeln','Türkis|Dunkelblau|Erde|Isfahan|Kaschan|Alhambra|Ilchaniden|Timuriden','Steine zeigen','Wähle ein Muster und eine Farbe. Ziehe das Bild. Mit dem Mausrad wird es größer oder kleiner. Wähle die Länge der langen Seite. Klicke auf PNG.','Einzeiliges Menü','Zurücksetzen'],
 en:['Decagon and bow tie|Hexagon|Rhombus|Pentagon rosette|Isfahan · Two layers|Decagon and spindle|Alternating rows|Kashan · Star and cross|Alhambra · Eight points|Six-pointed star|Twelve-pointed star|◈ Decagon|◈ Bow tie|◈ Long hexagon|◈ Decagon and bow tie|◈ Spindle mesh|◈ Alternating mesh|◈ Hexagon mesh|Five tiles · Crown|Five tiles · Wheel|Five tiles · Bow tie band|Five tiles · Twin spindles|Five tiles · Diamonds|Five tiles · Twin bows|◈ Bow tie chain|◈ Weave|◈ Three spindles','Turquoise|Navy|Earth|Isfahan|Kashan|Alhambra|Ilkhanid|Timurid','Show tiles','Pick a pattern and a color. Drag the picture. Use the wheel to zoom. Choose the long side in pixels. Click PNG to save.','Single-row menu','Reset']};
 const depth=$('#depth'),large=$('#large');
 const local={tr:['Ana taş','1. bölme','2. bölme','Büyük desen','◈ işaretli desenlerde bölme seç. Küçük taşları görmek için yaklaş.'],de:['Grundform','1. Teilung','2. Teilung','Großes Muster','Wähle bei ◈ eine Teilung. Zoome hinein. Dann siehst du die kleinen Steine.'],en:['Base','1st split','2nd split','Large pattern','Pick a split for ◈ patterns. Zoom in to see the small tiles.']};
 function translate(){
- let t=words[lang.value];document.documentElement.lang=lang.value;
+ let t=words['tr'];document.documentElement.lang='tr';
  [mode,pal].forEach((el,i)=>{let k=el.selectedIndex;el.replaceChildren(...t[i].split('|').map(v=>new Option(v)));el.selectedIndex=Math.max(k,0)});
- let a=local[lang.value],level=depth.selectedIndex;depth.replaceChildren(...[...a.slice(0,3),a[2].replace('2','3')].map(v=>new Option(v)));depth.selectedIndex=level<0?1:level;$('i').textContent=a[3];$('#looptext').textContent={tr:'Sürekli',de:'Endlos',en:'Continuous'}[lang.value];$('#edges + span').textContent=t[2];$('p').textContent=t[3]+' '+a[4];$('footer').textContent='v3.5 · '+t[4];$('#reset').title=t[5];
- const desc={tr:'PNG uzun kenarı',de:'Lange PNG-Seite',en:'PNG longest side'}[lang.value];
+ let a=local['tr'],level=depth.selectedIndex;depth.replaceChildren(...[...a.slice(0,3),a[2].replace('2','3')].map(v=>new Option(v)));depth.selectedIndex=level<0?1:level;$('i').textContent=a[3];$('#looptext').textContent={tr:'Sürekli',de:'Endlos',en:'Continuous'}['tr'];$('#edges + span').textContent=t[2];$('footer').textContent='v3.6 · '+t[4];$('#reset').title=t[5];
+ const desc={tr:'PNG uzun kenarı',de:'Lange PNG-Seite',en:'PNG longest side'}['tr'];
  $('#resolution').title=desc;$('#resolution').setAttribute('aria-label',desc)
 }
-lang.onchange=translate;translate();$('#help').onclick=()=>$('dialog').showModal();
+translate();
 const colors=[['#073438','#106365','#09242e','#ffda91','#fff5d5'],['#101e40','#263e71','#060f29','#8bdadb','#f4faff'],['#632e28','#a55236','#3c1b19','#efb96d','#fff3d4']];
 // ground, glaze, dark outline, ribbon, highlight, accent, secondary glaze
 colors.push(
@@ -367,7 +368,40 @@ function render(W,H,k,s,id){
  if(edges.checked){ctx.setLineDash([.085,.045]);ctx.lineWidth=2/s;ctx.strokeStyle='#ffec87';ctx.stroke(grid)}
 }
 function zoom(){return mode.selectedIndex>=11?Math.exp(+size.value/1000):+size.value}
+const speed=$('#speed'),automatic=[[$('#out'),-1],[$('#in'),1]];
+let direction=0,frame=0,lastTime=0;
+function autoZoom(next){
+ cancelAnimationFrame(frame);
+ direction=next;
+ for(const [button,sign] of automatic){
+  const active=direction===sign;
+  button.setAttribute('aria-pressed',String(active));
+  button.textContent=active?'Ⅱ':sign>0?'▸+':'▸−';
+  button.title=active?'Durdur':button.getAttribute('aria-label')
+ }
+ if(direction){lastTime=performance.now();frame=requestAnimationFrame(advance)}
+}
+function advance(now){
+ if(!direction)return;
+ const elapsed=Math.max(0,Math.min(100,now-lastTime))/1000;
+ lastTime=now;
+ const rate=.025*Math.pow(48,(speed.value-1)/99);
+ const delta=direction*rate*elapsed;
+ const value=mode.selectedIndex>=11?+size.value+delta*1000:+size.value*Math.exp(delta);
+ size.value=Math.min(+size.max,Math.max(+size.min,value));
+ draw();
+ if(value<=+size.min||value>=+size.max)autoZoom(0);
+ else frame=requestAnimationFrame(advance)
+}
+for(const [button,sign] of automatic)button.onclick=()=>autoZoom(direction===sign?0:sign);
+function halt(){if(direction)autoZoom(0)}
+autoZoom(0);
+size.addEventListener('input',halt);
+size.addEventListener('pointerdown',halt);
+document.addEventListener('visibilitychange',halt);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')halt()});
 function reset(){
+ halt();
  offset=[0,0];let id=actualMode(),w=c.clientWidth,h=c.clientHeight;
  size.min=id>=11?Math.log(id===18||id===19?4:14)*1000:7;size.max=id>=11?11000:170;
  let fit=id>=20||mode.selectedIndex!==id?Math.max(40,Math.min(w/9,h/6.5,160)):id===11?Math.min(w,h)/3.45:id===12?Math.min(w/1.2,h/2.1):id===13?Math.min(w/2.85,h/1.45):id>=18?Math.min(w,h)/11.9:Math.min(390,Math.max(160,Math.min(w,h)*.47));
@@ -379,14 +413,14 @@ mode.onchange=()=>{pal.selectedIndex=defaults[mode.selectedIndex];options();rese
 continuous.onchange=()=>{options();reset()};
 depth.onchange=()=>{options();draw()};
 large.onchange=edges.onchange=pal.onchange=size.oninput=redraw;
-c.onwheel=e=>{e.preventDefault();let old=zoom();size.value=mode.selectedIndex>=11?+size.value-e.deltaY*1.5:old*Math.exp(-e.deltaY*.0015);if(zoom()===old)return;offset=add(offset,mul([e.offsetX-c.clientWidth/2,e.offsetY-c.clientHeight/2],1/zoom()-1/old));redraw()};
+c.onwheel=e=>{halt();e.preventDefault();let old=zoom();size.value=mode.selectedIndex>=11?+size.value-e.deltaY*1.5:old*Math.exp(-e.deltaY*.0015);if(zoom()===old)return;offset=add(offset,mul([e.offsetX-c.clientWidth/2,e.offsetY-c.clientHeight/2],1/zoom()-1/old));redraw()};
 let queued=false;function redraw(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;draw()})}
 let drag;c.onpointerdown=e=>{c.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY]};
 c.onpointermove=e=>{if(!drag)return;let p=[e.clientX,e.clientY];offset=add(offset,mul(sub(p,drag),1/zoom()));drag=p;redraw()};
 c.onlostpointercapture=()=>drag=null;
 const pngCanvas=document.createElement('canvas'),saveButton=$('#save'),resolution=$('#resolution');
 saveButton.onclick=async()=>{
- if(saveButton.disabled)return;
+ halt();if(saveButton.disabled)return;
  const W=c.clientWidth,H=c.clientHeight,k=+resolution.value/Math.max(W,H);
  const width=Math.max(1,Math.round(W*k)),height=Math.max(1,Math.round(H*k));
  const name='girih-'+(mode.selectedIndex+1)+'-'+width+'x'+height+'.png';
@@ -405,7 +439,7 @@ saveButton.onclick=async()=>{
   setTimeout(()=>URL.revokeObjectURL(url),60000)
  }catch(error){
   console.error(error);
-  alert({tr:'PNG oluşturulamadı. Daha küçük bir boyut seçin.',de:'PNG konnte nicht erstellt werden. Wähle eine kleinere Größe.',en:'Could not create the PNG. Choose a smaller size.'}[lang.value])
+  alert({tr:'PNG oluşturulamadı. Daha küçük bir boyut seçin.',de:'PNG konnte nicht erstellt werden. Wähle eine kleinere Größe.',en:'Could not create the PNG. Choose a smaller size.'}['tr'])
  }finally{
   pngCanvas.width=pngCanvas.height=1;
   saveButton.disabled=resolution.disabled=false;saveButton.textContent='↓ PNG'
