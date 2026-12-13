@@ -1,4 +1,4 @@
-/* Check Liste v1.44.48 — Tek ortak ders yükleyicisi.
+/* Check Liste v1.44.49 — Tek ortak ders yükleyicisi.
    Yalnızca ders veri kaynağı değişir: aynı HTML, çizim motoru ve PDF oluşturucu. */
 (function(){
  'use strict';
@@ -15,6 +15,7 @@
   'munzur-arbeit':{data:'./sets/munzur-arbeit/data.js',pack:'munzur-arbeit-zuordnungen-2026',name:'Munzur Arbeit'},
   'ceyda-1':{data:'./sets/ceyda-1/data.js',pack:'ceyda-1-proportional-2026',name:'Ceyda 1'},
   'ceyda-2':{data:'./sets/ceyda-2/data.js',pack:'ceyda-2-water-proportion-2026',name:'Ceyda 2'},
+  'ceyda-3':{data:'./sets/ceyda-3/data.js',pack:'ceyda-3-proportionale-zuordnungen-s35-2026',name:'Ceyda 3'},
   'lambacher-5':{pack:'lambacher-schweizer-5-nrw',name:'5. sınıf'},
   'lambacher-7':{data:'./sets/lambacher-schweizer-7/data.js',pack:'lambacher-schweizer-7-nrw',name:'7. sınıf'},
   'mirac-1':{data:'./sets/mirac-denklemler-2026/data.js',pack:'mirac-denklemler-2026',name:'Miraç 1'},
@@ -137,7 +138,7 @@
     if(!available)return;
     filterLambacherMenuPages(window.CHECKLIST_PACK);
    }else{
-    await load(selected.data+'?v='+(id==='munzur-arbeit'?'1.44.47':id==='cinar-2'?'1.44.45':id==='munzur-2'?'1.44.48':(id==='ecrin-2'?'1.44.44':(id==='atilla-1'?'1.44.42':((id==='uebungsblatt-8'||id==='mirac-2')?'1.44.40':'1.44.18')))));
+    await load(selected.data+'?v='+(id==='ceyda-3'?'1.44.49':id==='munzur-arbeit'?'1.44.47':id==='cinar-2'?'1.44.45':id==='munzur-2'?'1.44.48':(id==='ecrin-2'?'1.44.44':(id==='atilla-1'?'1.44.42':((id==='uebungsblatt-8'||id==='mirac-2')?'1.44.40':'1.44.18')))));
     if(!window.CHECKLIST_PACK||
        window.CHECKLIST_PACK.id!==selected.pack||
        !Array.isArray(window.CHECKLIST_PACK.questions))
