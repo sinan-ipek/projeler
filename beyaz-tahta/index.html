@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width,initial-scale=1" />
-<title>Beyaz Tahta v19.19</title>
+<title>Beyaz Tahta v19.20</title>
 <style>
   :root{
     --bg:#f6f7f9;
@@ -1347,7 +1347,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
-  <div id="appVersion" class="app-version" aria-label="Sürüm">v19.19 · Eksen kilitli taşıma ve doğru transformasyon tekrarı · checkpoint: v19.00</div>
+  <div id="appVersion" class="app-version" aria-label="Sürüm">v19.20 · Sağ tuşla geçici nesne taşıma · checkpoint: v19.00</div>
 
   <button id="creatorSignature"
           class="creator-signature"
@@ -1692,6 +1692,56 @@
   let panStartView = null;
 
   let rightPress = null;
+
+  function rightDragTargets(hit){
+    if(hit<0 || !objects[hit]) return [];
+    const indices=expandGroupedIndices(selectedIndices.includes(hit)?selectedIndices:[hit]);
+    if(indices.some(i=>!objects[i] || objects[i].locked)) return [];
+    return indices;
+  }
+
+  function beginRightObjectMove(rp){
+    const indices=rightDragTargets(rp.hit);
+    if(!indices.length) return false;
+    rp.moveItems=indices.map(i=>({id:ensureObjectId(objects[i]),object:cloneObject(objects[i])}));
+    rp.moveDelta={dx:0,dy:0};
+    rp.movePivot=selectionPivot && selectedIndices.every(i=>indices.includes(i))
+      ? {...selectionPivot}:null;
+    return true;
+  }
+
+  function updateRightObjectMove(rp,dx,dy,shift){
+    const d=constrainMoveDelta(dx/viewZoom,dy/viewZoom,shift);
+    for(const item of rp.moveItems){
+      const i=objects.findIndex(o=>o && o.id===item.id);
+      if(i<0 || objects[i].locked) continue;
+      const moved=cloneObject(item.object);
+      translateObject(moved,d.dx,d.dy);
+      objects[i]=moved;
+    }
+    if(rp.movePivot) selectionPivot={x:rp.movePivot.x+d.dx,y:rp.movePivot.y+d.dy};
+    rp.moveDelta=d;
+    return d;
+  }
+
+  function finishRightObjectMove(rp,cancel=false){
+    if(cancel){
+      for(const item of rp.moveItems){
+        const i=objects.findIndex(o=>o && o.id===item.id);
+        if(i>=0 && !objects[i].locked) objects[i]=cloneObject(item.object);
+      }
+      if(rp.movePivot) selectionPivot={...rp.movePivot};
+      return;
+    }
+    const d=rp.moveDelta;
+    if(!d || Math.hypot(d.dx,d.dy)<=1e-5) return;
+    const items=rp.moveItems.map(item=>({...item,index:objects.findIndex(o=>o && o.id===item.id)}))
+      .filter(item=>item.index>=0 && !objects[item.index].locked);
+    if(!items.length) return;
+    pushUndoEntry({type:'object-states',items});
+    markBoardDirty();
+  }
+
   let contextTargetIndices = [];
   let lastCanvasPointerWorld = null;
 
@@ -12715,7 +12765,7 @@
         o.baseVertices=o.baseVertices.map(p=>({x:p.x+dx,y:p.y+dy}));
       }
     }else if(o.kind==='stroke'){
-      o.points=o.points.map(p=>({x:p.x+dx,y:p.y+dy}));
+      o.points=o.points.map(p=>({...p,x:p.x+dx,y:p.y+dy}));
     }
   }
 
@@ -17239,12 +17289,12 @@
     const screenP=screenPointFromEvent(e);
     const p=pFromEvent(e);
     lastCanvasPointerWorld={x:p.x,y:p.y};
-    if(mode==='pen' && !bezierDragInfo){
+    if(!rightPress && mode==='pen' && !bezierDragInfo){
       updateBezierHover(p);
       redraw();
     }
 
-    if(mode==='pen' && bezierDragInfo && e.pointerId===bezierPointerId){
+    if(!rightPress && mode==='pen' && bezierDragInfo && e.pointerId===bezierPointerId){
       const o=objects[bezierDragInfo.index];
       const a=o && o.anchors && o.anchors[bezierDragInfo.anchorIndex];
       if(a){
@@ -17344,11 +17394,21 @@
 
       if(!rightPress.dragged && Math.hypot(dx,dy)>4){
         rightPress.dragged=true;
-        isPanning=true;
-        panPointerId=e.pointerId;
-        panStartScreen=rightPress.startScreen;
-        panStartView=rightPress.startView;
+        if(!beginRightObjectMove(rightPress)){
+          // Locked objects remain immovable; the old pan gesture is retained.
+          isPanning=true;
+          panPointerId=e.pointerId;
+          panStartScreen=rightPress.startScreen;
+          panStartView=rightPress.startView;
+        }
         canvas.style.cursor='grabbing';
+      }
+
+      if(rightPress.moveItems){
+        updateRightObjectMove(rightPress,dx,dy,e.shiftKey);
+        statusEl.textContent='Sağ tuş — nesne taşınıyor';
+        redraw();
+        return;
       }
 
       if(rightPress.dragged){
@@ -18155,6 +18215,19 @@
     if(rightPress && e.pointerId===rightPress.pointerId){
       const rp=rightPress;
       rightPress=null;
+
+      if(rp.moveItems){
+        if(e.type==='pointerup'){
+          const end=screenPointFromEvent(e);
+          updateRightObjectMove(rp,end.x-rp.startScreen.x,end.y-rp.startScreen.y,e.shiftKey);
+        }
+        finishRightObjectMove(rp,e.type==='pointercancel');
+        restoreToolCursor();
+        if(mode==='pen') updateBezierHover(pFromEvent(e));
+        statusEl.textContent=e.type==='pointercancel'?'Taşıma iptal edildi':'Nesne taşındı — önceki araç aktif';
+        redraw();
+        return;
+      }
 
       if(e.type==='pointercancel'){
         isPanning=false;
