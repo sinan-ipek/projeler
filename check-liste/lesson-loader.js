@@ -1,4 +1,4 @@
-/* Check Liste v1.44.50 — Tek ortak ders yükleyicisi.
+/* Check Liste v1.44.52 — Tek ortak ders yükleyicisi.
    Yalnızca ders veri kaynağı değişir: aynı HTML, çizim motoru ve PDF oluşturucu. */
 (function(){
  'use strict';
@@ -35,7 +35,8 @@
   'uebungsblatt-5':{data:'./sets/uebungsblatt-5/data.js',pack:'tu-dortmund-mafi1-uebungsblatt-05-2026',name:'Übungsblatt 5'},
   'uebungsblatt-6':{data:'./sets/uebungsblatt-6/data.js',pack:'tu-dortmund-mafi1-uebungsblatt-06-2026',name:'Übungsblatt 6'},
   'uebungsblatt-7':{data:'./sets/uebungsblatt-7/data.js',pack:'tu-dortmund-mafi1-uebungsblatt-07-2026',name:'Übungsblatt 7'},
-  'uebungsblatt-8':{data:'./sets/uebungsblatt-8/data.js',pack:'tu-dortmund-mafi1-uebungsblatt-08-2026',name:'Übungsblatt 8'}
+  'uebungsblatt-8':{data:'./sets/uebungsblatt-8/data.js',pack:'tu-dortmund-mafi1-uebungsblatt-08-2026',name:'Übungsblatt 8'},
+  'uebungsblatt-9':{data:'./sets/uebungsblatt-9/data.js',pack:'tu-dortmund-mafi1-uebungsblatt-09-2026',name:'Übungsblatt 9'}
  });
  const selected=sources[id];
  const status=document.getElementById('exportStatus');
@@ -138,7 +139,7 @@
     if(!available)return;
     filterLambacherMenuPages(window.CHECKLIST_PACK);
    }else{
-    await load(selected.data+'?v='+(id==='ceyda-3'?'1.44.50':id==='munzur-arbeit'?'1.44.47':id==='cinar-2'?'1.44.45':id==='munzur-2'?'1.44.48':(id==='ecrin-2'?'1.44.44':(id==='atilla-1'?'1.44.42':((id==='uebungsblatt-8'||id==='mirac-2')?'1.44.40':'1.44.18')))));
+    await load(selected.data+'?v='+(id==='uebungsblatt-9'?'1.44.52':id==='ceyda-3'?'1.44.50':id==='munzur-arbeit'?'1.44.47':id==='cinar-2'?'1.44.45':id==='munzur-2'?'1.44.48':(id==='ecrin-2'?'1.44.44':(id==='atilla-1'?'1.44.42':((id==='uebungsblatt-8'||id==='mirac-2')?'1.44.40':'1.44.18')))));
     if(!window.CHECKLIST_PACK||
        window.CHECKLIST_PACK.id!==selected.pack||
        !Array.isArray(window.CHECKLIST_PACK.questions))
