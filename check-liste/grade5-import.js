@@ -1,7 +1,8 @@
 /* Check Liste: private, incremental grade-5 ZIP importer. No uploaded script is executed. */
 (function(){
  'use strict';
- const ID='lambacher-schweizer-5-nrw',DB='check-liste-private-figures-v1',STORE='files',KEY=ID+':__study__.json';
+ const auxiliary=document.currentScript?.dataset.auxiliary==='true';
+ const ID=auxiliary?'grade5-yardimci':'lambacher-schweizer-5-nrw',DB='check-liste-private-figures-v1',STORE='files',KEY=ID+':__study__.json';
  const MAX_ZIP=160*1024*1024,MAX_CARDS=30000;
  const decoder=new TextDecoder('utf-8',{fatal:true});
  const fail=msg=>{throw new Error(msg);};
@@ -75,7 +76,7 @@
   if(!study||study.id!==ID||!Array.isArray(study.questions)||!study.questions.length||study.questions.length>MAX_CARDS)fail('Bu ZIP 5. sınıf çalışma paketi değil.');
   const names=new Set(zip.images.map(x=>x.filename)),ids=new Set(),refs=new Set();
   const questions=study.questions.map(q=>{
-   if(!q||typeof q.id!=='string'||!/^ls5-[a-zA-Z0-9_.-]+$/.test(q.id)||ids.has(q.id)||!Number.isInteger(q.page)||q.page<1||q.page>1000||typeof q.german!=='string'||typeof q.turkish!=='string'||typeof q.number!=='string'&&typeof q.number!=='number')fail('Geçersiz veya çift soru kimliği.');
+   if(!q||typeof q.id!=='string'||!(auxiliary?/^5Y-[a-zA-Z0-9_.-]+$/:/^ls5-[a-zA-Z0-9_.-]+$/).test(q.id)||ids.has(q.id)||!Number.isInteger(q.page)||q.page<1||q.page>1000||typeof q.german!=='string'||typeof q.turkish!=='string'||typeof q.number!=='string'&&typeof q.number!=='number')fail('Geçersiz veya çift soru kimliği.');
    ids.add(q.id);
    // Copy only fields used by the shared renderer. Never accept remote image URLs or executable data.
    const card={id:q.id,page:q.page,number:String(q.number),kind:String(q.kind||'exercise'),german:q.german,turkish:q.turkish};
@@ -100,7 +101,7 @@
   for(const part of parts)for(const card of part.questions)cards.set(card.id,card);
   if(cards.size>MAX_CARDS)fail('Çok fazla soru.');
   // Stable sort preserves the original exercise order within each page.
-  return {id:ID,grade:5,title:'5. sınıf · Lambacher Schweizer',questions:[...cards.values()].sort((a,b)=>a.page-b.page)};
+  return {id:ID,grade:5,title:auxiliary?'5. sınıf yardımcı':'5. sınıf · Lambacher Schweizer',questions:[...cards.values()].sort((a,b)=>a.page-b.page)};
  }
  function openDB(){
   return new Promise((resolve,reject)=>{
@@ -135,13 +136,13 @@
   };
   return window.navigator?.locks?window.navigator.locks.request(ID,save):save();
  }
- window.CheckListeGrade5=Object.freeze({importFiles,hasStudy});
- const $=id=>document.getElementById(id);
+ window[auxiliary?'CheckListeGrade5Aux':'CheckListeGrade5']=Object.freeze({importFiles,hasStudy});
+ const $=id=>document.getElementById(auxiliary?id.replace(/^grade5/,'grade5Aux'):id);
  const choice=$('grade5Choice');if(!choice)return;
  const toggle=$('grade5Toggle'),menu=$('grade5Menu'),upload=$('grade5Upload'),input=$('grade5File'),start=$('grade5Start'),status=$('grade5Status'),language=$('language');
  const labels={tr:['5. sınıf','Çalışmayı aç','ZIP yükle / ekle','Yükleniyor…','Yüklenemedi: ',' kart hazır.'],de:['5. Klasse','Übungen öffnen','ZIP hinzufügen','Wird geladen…','Fehler: ',' Aufgaben bereit.'],en:['Grade 5','Open exercises','Add ZIP files','Loading…','Could not upload: ',' cards ready.']};
  const t=()=>labels[language.value]||labels.tr;
- const translate=()=>{toggle.textContent=t()[0];start.textContent=t()[1];upload.textContent=t()[2];};
+ const translate=()=>{toggle.textContent=auxiliary?({tr:'5. sınıf yardımcı',de:'5. Klasse Übungsbuch',en:'Grade 5 workbook'}[language.value]||'5. sınıf yardımcı'):t()[0];start.textContent=t()[1];upload.textContent=t()[2];};
  translate();language.addEventListener('change',translate);
  function show(on){menu.hidden=!on;toggle.setAttribute('aria-expanded',String(on));}
  toggle.addEventListener('click',()=>show(menu.hidden));
@@ -153,7 +154,7 @@
  input.addEventListener('change',async()=>{
   const files=[...input.files];if(!files.length)return;
   upload.disabled=true;status.textContent=t()[3];
-  try{const r=await importFiles(files,msg=>status.textContent=msg);status.textContent=r.questions+t()[5];await refresh();location.assign('./lesson.html?set=lambacher-5')}
+  try{const r=await importFiles(files,msg=>status.textContent=msg);status.textContent=r.questions+t()[5];await refresh();location.assign('./lesson.html?set='+(auxiliary?'grade5-yardimci':'lambacher-5'))}
   catch(e){status.textContent=t()[4]+(e.message||e)}
   finally{upload.disabled=false;input.value='';void refresh()}
  });
