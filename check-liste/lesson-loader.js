@@ -16,6 +16,7 @@
   'ceyda-1':{data:'./sets/ceyda-1/data.js',pack:'ceyda-1-proportional-2026',name:'Ceyda 1'},
   'ceyda-2':{data:'./sets/ceyda-2/data.js',pack:'ceyda-2-water-proportion-2026',name:'Ceyda 2'},
   'ceyda-3':{data:'./sets/ceyda-3/data.js',pack:'ceyda-3-proportionale-zuordnungen-s35-2026',name:'Ceyda 3'},
+  'grade5-yardimci':{pack:'grade5-yardimci',name:'5. sınıf yardımcı'},
   'lambacher-5':{pack:'lambacher-schweizer-5-nrw',name:'5. sınıf'},
   'lambacher-7':{data:'./sets/lambacher-schweizer-7/data.js',pack:'lambacher-schweizer-7-nrw',name:'7. sınıf'},
   'mirac-1':{data:'./sets/mirac-denklemler-2026/data.js',pack:'mirac-denklemler-2026',name:'Miraç 1'},
@@ -121,7 +122,7 @@
    const r=indexedDB.open('check-liste-private-figures-v1',1);
    r.onupgradeneeded=()=>{if(!r.result.objectStoreNames.contains('files'))r.result.createObjectStore('files');};
    r.onerror=()=>reject(r.error);
-   r.onsuccess=()=>{const db=r.result,tx=db.transaction('files','readonly'),req=tx.objectStore('files').get('lambacher-schweizer-5-nrw:__study__.json');
+   r.onsuccess=()=>{const db=r.result,tx=db.transaction('files','readonly'),req=tx.objectStore('files').get(selected.pack+':__study__.json');
     req.onsuccess=()=>{resolve(req.result||null);db.close()};req.onerror=()=>{reject(req.error);db.close()};};
   });
   if(!stored){const msg='5. sınıf çalışması henüz yüklenmedi. Ana sayfa → 5. sınıf → ZIP yükle / ekle.';
@@ -132,7 +133,7 @@
  }
  async function start(){
   try{
-   if(id==='lambacher-5'){
+   if(id==='lambacher-5'||id==='grade5-yardimci'){
     if(!await loadGrade5FromBrowser())return;
    }else if(id==='lambacher-7'){
     const available=await loadGrade7FromBrowser();
