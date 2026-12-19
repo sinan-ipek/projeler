@@ -1,4 +1,4 @@
-/* Reward 3D Rabbit v3.12.0 — dans eden tavşan ve paraşütlü uçak ödülü.
+/* Reward 3D Rabbit v3.13.0 — motor sesli uçak ve beş farklı hediye.
    Shared Chess3D loader starts only when a feature requests 3D.
    3D work runs only during success; SVG remains the fallback. */
 (()=>{
@@ -8,47 +8,119 @@
     if(!rewardBag.length){rewardBag=['rabbit','rabbit','plane'];for(let i=rewardBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rewardBag[i],rewardBag[j]]=[rewardBag[j],rewardBag[i]];}}
     return rewardBag.pop();
   }
+  // Beş kutu ödülü eşit sıklıkta; aynı ödül iki kez arka arkaya çıkmaz.
+  const prizes=["roses","candies","confetti","rabbit","ring"];
+  let prizeBag=[],lastPrize=null,pendingMotor=null;
+  function nextPrize(){
+    if(!prizeBag.length){
+      prizeBag=prizes.slice();
+      for(let i=prizeBag.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [prizeBag[i],prizeBag[j]]=[prizeBag[j],prizeBag[i]];
+      }
+      if(prizeBag[prizeBag.length-1]===lastPrize){
+        [prizeBag[0],prizeBag[prizeBag.length-1]]=[prizeBag[prizeBag.length-1],prizeBag[0]];
+      }
+    }
+    return lastPrize=prizeBag.pop();
+  }
+  // Motor sesi tamamen tarayıcıda üretilir: piston ritmi, pervane uğultusu ve hava sesi.
+  // Ses ayarı kapatılınca anında sessizleşir; uçak gidince AudioContext kapatılır.
+  function createPlaneMotor(soundAllowed){
+    if(typeof soundAllowed!=="function"||!soundAllowed())return null;
+    const AC=window.AudioContext||window.webkitAudioContext;
+    if(!AC)return null;
+    let context=null,source=null,closed=false;
+    try{
+      context=new AC();
+      const rate=context.sampleRate,duration=2,count=Math.round(rate*duration);
+      const buffer=context.createBuffer(1,count,rate),data=buffer.getChannelData(0);
+      let noise=0;
+      for(let i=0;i<count;i++){
+        const t=i/rate,p=2*Math.PI*42*t,b=2*Math.PI*14*t;
+        noise=.93*noise+.07*(Math.random()*2-1);
+        const piston=.34*Math.sin(p)+.21*Math.sin(2*p+.4)+.13*Math.sin(3*p+.75)+.10*Math.sin(4*p)+.064*Math.sin(5*p);
+        const chop=.47+.53*Math.pow(.5+.5*Math.sin(b),2);
+        data[i]=piston*(.64+.36*chop)+noise*(.45+.90*chop)+.085*Math.sin(b);
+      }
+      source=context.createBufferSource();source.buffer=buffer;source.loop=true;
+      const filter=context.createBiquadFilter();filter.type="lowpass";filter.frequency.value=1050;filter.Q.value=.55;
+      const gain=context.createGain();gain.gain.value=0;
+      source.connect(filter);filter.connect(gain);
+      const pan=typeof context.createStereoPanner==="function"?context.createStereoPanner():null;
+      if(pan){gain.connect(pan);pan.connect(context.destination);}else gain.connect(context.destination);
+      source.start();context.resume().catch(()=>{});
+      return {
+        update(t,x){
+          if(closed)return;
+          x=Math.max(-1.4,Math.min(1.4,x));
+          const time=context.currentTime;
+          // Yaklaşırken yükselen, uzaklaşırken düşen motor devri ve ses seviyesi.
+          const envelope=Math.min(1,t/.35)*Math.max(0,Math.min(1,(4.78-t)/.55));
+          const volume=soundAllowed()?(.030+.20*Math.exp(-2.2*x*x))*envelope:0;
+          gain.gain.setTargetAtTime(volume,time,.035);
+          source.playbackRate.setTargetAtTime(1-.12*Math.tanh(x*2)+.018*Math.sin(t*7),time,.045);
+          filter.frequency.setTargetAtTime(650+570*Math.exp(-x*x),time,.06);
+          if(pan)pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,x)),time,.05);
+        },
+        close(){
+          if(closed)return;closed=true;
+          try{source.stop();}catch(e){}
+          try{context.close().catch(()=>{});}catch(e){}
+        }
+      };
+    }catch(e){
+      try{source?.stop();}catch(e){}
+      try{context?.close().catch(()=>{});}catch(e){}
+      return null;
+    }
+  }
   const preload=()=>window.Reward3D?.load()??Promise.resolve(null);
   function stop(){
     ticket++;
+    pendingMotor?.close();pendingMotor=null;
     if(session){session.stop();session=null;}
   }
-  async function dance(fallback,reward){
+  async function dance(fallback,reward,soundAllowed){
     stop();
     if(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
     const chosen=reward==='plane'||reward==='rabbit'?reward:nextReward();
     const mine=ticket;
+    const motor=chosen==="plane"?createPlaneMotor(soundAllowed):null;
+    pendingMotor=motor;
     let fallbackHandle=null;
     let fallbackShown=false;
     const showFallback=()=>{
       if(!fallbackShown&&ticket===mine){fallbackShown=true;fallbackHandle=fallback?.();}
     };
     let fallbackTimer=setTimeout(showFallback,350);
-    const THREE=await preload();
+    let THREE=null;try{THREE=await preload();}catch(e){}
     clearTimeout(fallbackTimer);
-    if(mine!==ticket)return;
+    if(mine!==ticket){motor?.close();return;}
+    pendingMotor=null;
     if(!THREE){
+      motor?.close();
       showFallback();
       return;
     }
     // On slow networks SVG may already be playing. Never allocate a new GPU
     // context when the audio/celebration has almost finished.
-    if(performance.now()-startedAt>(chosen==="plane"?5000:1500)){return;}
+    if(performance.now()-startedAt>(chosen==="plane"?5000:1500)){motor?.close();return;}
     try{
-      session=chosen==='plane'?createFlight(THREE):create(THREE);
+      session=chosen==='plane'?createFlight(THREE,motor):create(THREE);
       if(typeof fallbackHandle==="function")fallbackHandle();
       session.start();
     }catch(e){
       console.warn("Igor 3D rabbit unavailable",e);
-      session?.stop();session=null;
+      motor?.close();session?.stop();session=null;
       showFallback();
     }
   }
   let startedAt=0;
-  const api={dance(fallback,reward){startedAt=performance.now();return dance(fallback,reward)},stop,preload};
+  const api={dance(fallback,reward,soundAllowed){startedAt=performance.now();return dance(fallback,reward,soundAllowed)},stop,preload};
   window.Reward3DRabbit=api;
   // Tam ekran, bağımsız uçak ödülü. Ekrandaki diğer düğmeler tıklanabilir kalır.
-  function createFlight(T){
+  function createFlight(T,motor){
     const wrap=document.createElement("div");
     wrap.className="igor-3d-rabbit odul-ucak";
     wrap.setAttribute("aria-hidden","true");
@@ -176,32 +248,127 @@
     const shadowMat=new T.MeshBasicMaterial({color:0x20202a,transparent:true,opacity:0,depthWrite:false});
     materials.push(shadowMat);
     const shadow=mesh(scene,geo(new T.CircleGeometry(1,48)),shadowMat,0,0,-.8,.61,.12,1);
-    // Gül başları katmanlı taç yapraklardan, yeşil sap ve iki yapraktan oluşur.
-    const leaf=mat(0x238343),stem=mat(0x277240),petals=[0xc31438,0xe64260,0xf085a2].map(c=>mat(c,.63));
-    const cores=[0x8c0929,0xc22346,0xca4f73].map(c=>mat(c,.68));
-    const roses=[];
-    for(let i=0;i<26;i++){
-      const rose=new T.Group();scene.add(rose);rose.visible=false;
-      const color=petals[i%3],core=cores[i%3];
-      mesh(rose,cyl,stem,0,-.20,0,.017,.40,.017);
-      ell(rose,leaf,-.066,-.15,0,.079,.031,.023).rotation.z=.62;
-      ell(rose,leaf,.065,-.25,0,.082,.031,.023).rotation.z=-.52;
-      ell(rose,leaf,0,.008,0,.085,.045,.085);
-      // Kadeh biçiminde, dışa kıvrılmış iki sıra taç yaprak.
-      for(let j=0;j<5;j++){
-        const a=j*Math.PI*2/5;
-        const p=ell(rose,color,Math.cos(a)*.091,.102,Math.sin(a)*.091,.082,.105,.052);
-        p.rotation.y=-a+Math.PI/2;p.rotation.z=.36;
-      }
-      for(let j=0;j<4;j++){
-        const a=j*Math.PI/2+.63;
-        const p=ell(rose,color,Math.cos(a)*.047,.139,Math.sin(a)*.047,.054,.084,.041);
-        p.rotation.y=-a;p.rotation.z=.24;
-      }
-      ell(rose,core,0,.15,0,.048,.077,.049);
+    // Sadece seçilen kutu içeriğini oluştur; 3B çizim maliyeti düşük kalsın.
+    const prize=nextPrize();
+    wrap.dataset.prize=prize;
+    const particles=[];
+    let surpriseRabbit=null,ring=null;
+    const addParticle=(obj,i,style,scale=1)=>{
+      scene.add(obj);obj.visible=false;
       const sign=i%2===0?-1:1;
-      roses.push({rose,delay:(i%7)*.07,vx:sign*(.7+Math.random()*1.75),vy:2.55+Math.random()*2.2,
-        z:(Math.random()-.5)*1.8,spin:(Math.random()-.5)*4,scale:.82+Math.random()*.58});
+      particles.push({obj,style,delay:(i%7)*.07,vx:sign*(.7+Math.random()*1.75),
+        vy:2.55+Math.random()*2.2,z:(Math.random()-.5)*1.8,
+        spin:(Math.random()-.5)*4,scale});
+    };
+    if(prize==="roses"){
+      // Katmanlı taç yapraklar, yeşil sap ve iki yaprak.
+      const leaf=mat(0x238343),stem=mat(0x277240),petals=[0xc31438,0xe64260,0xf085a2].map(c=>mat(c,.63));
+      const cores=[0x8c0929,0xc22346,0xca4f73].map(c=>mat(c,.68));
+      for(let i=0;i<26;i++){
+        const rose=new T.Group();
+        const color=petals[i%3],core=cores[i%3];
+        mesh(rose,cyl,stem,0,-.20,0,.017,.40,.017);
+        ell(rose,leaf,-.066,-.15,0,.079,.031,.023).rotation.z=.62;
+        ell(rose,leaf,.065,-.25,0,.082,.031,.023).rotation.z=-.52;
+        ell(rose,leaf,0,.008,0,.085,.045,.085);
+        for(let j=0;j<5;j++){
+          const a=j*Math.PI*2/5;
+          const p=ell(rose,color,Math.cos(a)*.091,.102,Math.sin(a)*.091,.082,.105,.052);
+          p.rotation.y=-a+Math.PI/2;p.rotation.z=.36;
+        }
+        for(let j=0;j<4;j++){
+          const a=j*Math.PI/2+.63;
+          const p=ell(rose,color,Math.cos(a)*.047,.139,Math.sin(a)*.047,.054,.084,.041);
+          p.rotation.y=-a;p.rotation.z=.24;
+        }
+        ell(rose,core,0,.15,0,.048,.077,.049);
+        addParticle(rose,i,"rose",.82+Math.random()*.58);
+      }
+    }else if(prize==="candies"){
+      const palette=[0xee3349,0xff8829,0x24b6a4,0x3b83ee,0xbb58d8,0xffd340].map(c=>mat(c,.27));
+      const wrapper=mat(0xfff0d7,.38),twist=geo(new T.ConeGeometry(.12,.18,7));
+      const swirl=geo(new T.TorusGeometry(.090,.017,8,24));
+      for(let i=0;i<28;i++){
+        const candy=new T.Group(),color=palette[i%palette.length];
+        if(i%5===0){
+          // Çubuklu, renkli yuvarlak şeker.
+          mesh(candy,cyl,wrapper,0,-.13,0,.019,.34,.019);
+          ell(candy,color,0,.095,0,.16,.16,.085);
+          mesh(candy,swirl,wrapper,0,.095,.073);
+          ell(candy,wrapper,0,.095,.086,.036,.036,.012);
+        }else{
+          // İki ucu bükülmüş, ambalajlı bonbon.
+          ell(candy,color,0,0,0,.17,.10,.10);
+          for(const s of [-1,1]){
+            const endPiece=mesh(candy,twist,color,s*.21,0,0);
+            endPiece.rotation.z=s*Math.PI/2;
+            ell(candy,wrapper,s*.15,0,0,.021,.071,.071);
+          }
+          ell(candy,wrapper,-.035,.035,.092,.068,.018,.012);
+        }
+        addParticle(candy,i,"candy",.87+Math.random()*.58);
+      }
+    }else if(prize==="confetti"){
+      const colors=[0xffd137,0xf04766,0x72d9f4,0x6adb86,0xb581ff,0xff8a30].map(c=>mat(c,.52));
+      for(let i=0;i<72;i++){
+        const paper=new T.Group();
+        const isRibbon=i%8===0;
+        cub(paper,colors[i%colors.length],0,0,0,isRibbon?.075:.10,isRibbon?.34:.145,.012);
+        if(isRibbon){
+          cub(paper,colors[(i+2)%colors.length],.035,-.185,0,.075,.12,.012).rotation.z=.38;
+        }
+        addParticle(paper,i,"confetti",.7+Math.random()*.75);
+        const p=particles[particles.length-1];
+        p.vx=(Math.random()-.5)*4.9;p.vy=2.2+Math.random()*2.3;p.delay=Math.random()*.52;
+      }
+    }else if(prize==="rabbit"){
+      // Kutudan çıkan ikinci tavşan, pilot ile aynı görsel aileden.
+      const bunny=new T.Group();scene.add(bunny);bunny.visible=false;
+      const bellyMat=mat(0xfffbf4),mouthMat=mat(0x835b61),bowMat=mat(0xec496f);
+      ell(bunny,white,0,.58,0,.38,.45,.28);
+      ell(bunny,bellyMat,0,.57,.23,.27,.32,.11);
+      ell(bunny,white,0,1.22,0,.40,.38,.33);
+      const ears=[],arms=[];
+      for(const s of [-1,1]){
+        const ear=new T.Group();ear.position.set(s*.22,1.48,0);bunny.add(ear);ears.push(ear);
+        ell(ear,white,0,.31,0,.13,.39,.085);
+        ell(ear,pink,0,.32,.073,.075,.29,.032);
+        ell(bunny,ink,s*.15,1.27,.303,.045,.065,.028);
+        ell(bunny,bellyMat,s*.15-.012,1.29,.324,.015,.017,.012);
+        ell(bunny,bellyMat,s*.115,1.10,.29,.14,.12,.066);
+        ell(bunny,pink,s*.255,1.09,.24,.079,.045,.025);
+        const arm=new T.Group();arm.position.set(s*.32,.78,0);bunny.add(arm);arms.push(arm);
+        ell(arm,white,s*.095,-.17,.03,.13,.24,.13);
+        ell(bunny,white,s*.22,.14,.14,.19,.15,.25);
+        ell(bunny,pink,s*.22,.12,.36,.09,.04,.026);
+        ell(bunny,bowMat,s*.10,.87,.29,.15,.085,.045).rotation.z=s*.28;
+      }
+      ell(bunny,pink,0,1.145,.355,.073,.050,.042);
+      ell(bunny,mouthMat,0,1.06,.342,.045,.025,.013);
+      ell(bunny,gold,0,.87,.34,.047,.045,.029);
+      ell(bunny,white,.31,.48,-.22,.16,.16,.15);
+      surpriseRabbit={bunny,ears,arms};
+    }else if(prize==="ring"){
+      const model=new T.Group();scene.add(model);model.visible=false;
+      const goldRing=mat(0xffc336,.18,{metalness:.48});
+      const goldEdge=mat(0xffe6a1,.16,{metalness:.35});
+      mesh(model,geo(new T.TorusGeometry(.43,.090,20,64)),goldRing);
+      for(const z of [-.048,.048])mesh(model,geo(new T.TorusGeometry(.43,.027,12,64)),goldEdge,0,0,z);
+      // Sade altın yüzüğün üst kısmında tek, fasetli parlak taş.
+      const gemMat=mat(0xc8f4ff,.19,{metalness:.18,flatShading:true});
+      cub(model,goldRing,0,.48,0,.21,.10,.15);
+      mesh(model,geo(new T.OctahedronGeometry(1,0)),gemMat,0,.62,0,.16,.17,.14);
+      for(const x of [-.12,.12])for(const z of [-.08,.08])ell(model,goldRing,x,.585,z,.023,.10,.023);
+      const stars=[];
+      const starMat=new T.MeshBasicMaterial({color:0xfff7c7,transparent:true,opacity:.88,depthWrite:false});
+      materials.push(starMat);
+      for(let i=0;i<8;i++){
+        const star=new T.Group();scene.add(star);star.visible=false;
+        ell(star,starMat,0,0,0,.025,.13,.025);
+        ell(star,starMat,0,0,0,.13,.025,.025);
+        stars.push(star);
+      }
+      ring={model,stars};
     }
     let halfW=5,halfH=3,W=0,H=0;
     function resize(){
@@ -219,7 +386,7 @@
     let raf=0,stopped=false,started=0,last=0;
     function stop(){
       if(stopped)return;
-      stopped=true;cancelAnimationFrame(raf);wrap.remove();
+      stopped=true;cancelAnimationFrame(raf);wrap.remove();motor?.close();motor=null;
       renderer.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
       if(session?.stop===stop)session=null;
     }
@@ -235,6 +402,7 @@
       plane.rotation.set(.28+.035*Math.sin(t*3),-.39,.045*Math.sin(t*4));
       prop.rotation.x=t*43;scarfTail.rotation.z=.13*Math.sin(t*14);
       plane.visible=t<release*2+.18;
+      if(motor){if(plane.visible)motor.update(t,plane.position.x/halfW);else{motor.close();motor=null;}}
       const drop=clamp((t-release)/(land-release));
       const flightY=altitude-1.04+.085*Math.sin(release*5);
       if(t<release){
@@ -261,16 +429,56 @@
       shadowMat.opacity=.20*smooth((t-release)/(land-release));
       shadow.scale.x=.64+.29*(1-drop);
       lid.rotation.x=-1.85*smooth((t-open)/.36);
-      for(const r of roses){
+      for(const r of particles){
         const age=t-burst-r.delay;
-        r.rose.visible=age>=0;
-        if(age<0)continue;
-        const gravity=2.6;
-        const y=.53+r.vy*age-gravity*age*age/2;
-        r.rose.position.set(r.vx*age,ground+Math.max(.16,y),r.z*Math.min(1,age));
-        r.rose.rotation.set(.25+age*r.spin*.48,age*.7,r.spin*age*.62);
-        r.rose.scale.setScalar(r.scale*smooth(age/.15)*(1-smooth((age-2.1)/.8)));
-        if(age>2.9)r.rose.visible=false;
+        r.obj.visible=age>=0&&age<3.12;
+        if(!r.obj.visible)continue;
+        if(r.style==="confetti"){
+          // Kâğıtlar havada savrulur, döner ve daha yavaş düşer.
+          const yy=.53+r.vy*age-1.42*age*age;
+          r.obj.position.set(r.vx*age*.85+.17*Math.sin(age*7+r.spin),
+            ground+Math.max(.09,yy),r.z*Math.min(1,age));
+          r.obj.rotation.set(age*6+r.spin,age*8,age*4+r.spin);
+        }else{
+          const gravity=r.style==="candy"?2.9:2.6;
+          const yy=.53+r.vy*age-gravity*age*age/2;
+          r.obj.position.set(r.vx*age,ground+Math.max(.16,yy),r.z*Math.min(1,age));
+          r.obj.rotation.set(.25+age*r.spin*.48,age*.7,r.spin*age*.62);
+        }
+        r.obj.scale.setScalar(r.scale*smooth(age/.15)*(1-smooth((age-2.1)/.92)));
+      }
+      if(surpriseRabbit){
+        const {bunny,ears,arms}=surpriseRabbit;
+        const age=t-burst;bunny.visible=age>=0;
+        if(age>=0){
+          const hop=smooth(age/.82),danceAge=Math.max(0,age-.82);
+          bunny.position.set(1.02*hop,ground+.22*(1-hop)+.79*Math.sin(Math.PI*hop)+
+            .15*Math.abs(Math.sin(danceAge*8))*hop,.55*hop);
+          bunny.scale.setScalar((.19+.65*smooth(age/.4))*(1-smooth((t-(end-.40))/.40)));
+          bunny.rotation.y=.27*Math.sin(danceAge*6);
+          bunny.rotation.z=.11*Math.sin(danceAge*9);
+          ears.forEach((ear,i)=>ear.rotation.z=(i===0?.12:-.12)+.19*Math.sin(age*9+i));
+          arms.forEach((arm,i)=>arm.rotation.z=(i===0?-.75:.75)+.60*Math.sin(age*11+i*Math.PI));
+        }
+      }
+      if(ring){
+        const {model,stars}=ring;
+        const age=t-burst;model.visible=age>=0;
+        if(age>=0){
+          const emerge=smooth(age/.65);
+          model.position.set(0,ground+.30+1.29*emerge+.12*Math.sin(age*4),.6);
+          model.rotation.set(.12*Math.sin(age*2.7),.68*Math.sin(age*2.5),-.13*Math.sin(age*3));
+          model.scale.setScalar((.14+1.27*emerge)*(1-smooth((t-(end-.4))/.4)));
+          stars.forEach((s,i)=>{
+            const a=i*Math.PI*2/stars.length+age*.25;
+            const pulse=.5+.5*Math.sin(age*8+i*2.1);
+            s.visible=age>.45&&pulse>.15;
+            s.position.set(Math.cos(a)*(.92+.20*Math.sin(age*2+i)),
+              model.position.y+Math.sin(a)*(.92+.14*Math.cos(age*3+i)),.86);
+            s.scale.setScalar(pulse*(1-smooth((t-(end-.4))/.4)));
+            s.rotation.z=age*.8+i;
+          });
+        }
       }
       wrap.style.opacity=String(1-smooth((t-(end-.45))/.45));
       renderer.render(scene,camera);raf=requestAnimationFrame(frame);

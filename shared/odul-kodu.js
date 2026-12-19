@@ -1,4 +1,4 @@
-/* Ortak Ödül Kodu v1.3 — Satranç Igor kutlamasından ayrıştırıldı.
+/* Ortak Ödül Kodu v1.4 — Satranç Igor kutlamasından ayrıştırıldı.
    Kullanım: OdulKodu.kutla();   OdulKodu.temizle();
    Havai fişek, konfeti, rastgele kılıklı 3B tavşan ve paraşütlü uçak ödülü.
    Üç boyutlu tavşan yüklenemezse satrançtaki SVG tavşan kullanılır.
@@ -254,7 +254,7 @@ function kutla(options={}){
  if(options.sound!==false&&rewardPreferences.sound)playSound();
  igorFireworks();
  if(options.rabbit!==false&&rewardPreferences.rabbit){
-  if(window.Reward3DRabbit){window.Reward3DRabbit.dance(()=>{igorDanceRabbitSvg();return igorRabbitCleanup;},options.reward);}
+  if(window.Reward3DRabbit){window.Reward3DRabbit.dance(()=>{igorDanceRabbitSvg();return igorRabbitCleanup;},options.reward,()=>options.sound!==false&&rewardPreferences.sound);}
   else igorDanceRabbitSvg();
  }
 }
@@ -262,5 +262,5 @@ function temizle(){
  victorySound?.pause();
  igorFireworksCleanup?.();igorRabbitCleanup?.();window.Reward3DRabbit?.stop();
 }
-window.OdulKodu=Object.freeze({kutla,temizle,version:"1.3"});
+window.OdulKodu=Object.freeze({kutla,temizle,version:"1.4"});
 })();

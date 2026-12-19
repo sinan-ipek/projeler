@@ -1,6 +1,6 @@
-# Ödül Çerçevesi (v1.3)
+# Ödül Çerçevesi (v1.4)
 
-Havai fişek, konfeti etkili parçacıklar ve rastgele kılığa giren 3B tavşanın ortak sistemi. Yeni: tavşan açık kokpitli, pervaneli bir uçakla gelir; paraşütle hediye bırakır, kutu yere inince kapağı açılır ve 26 üç boyutlu gül fışkırır.
+Havai fişek, konfeti etkili parçacıklar ve rastgele kılığa giren 3B tavşanın ortak sistemi. Yeni: tavşan açık kokpitli, pervaneli bir uçakla gelir; paraşütle hediye bırakır, kutu yere inince kapağı açılır. Beş içerik eşit sıklıkta, tekrar etmeden sıralanır: 26 gül, 28 şeker, 72 konfeti parçası, dans eden tavşan veya altın yüzük. Uçak yaklaşırken motor sesi yükselir, uzaklaşırken azalır; ses tercihi geçerlidir.
 
 ## Başka bir projeye ekleme
 
@@ -8,8 +8,8 @@ Projenin index.html dosyasında, oyunun kendi JavaScript kodundan önce:
 
 ```html
 <script src="../shared/odul-3d-loader.js?v=1.0"></script>
-<script src="../shared/odul-tavsan-3d.js?v=3.12.0"></script>
-<script src="../shared/odul-kodu.js?v=1.3"></script>
+<script src="../shared/odul-tavsan-3d.js?v=3.13.0"></script>
+<script src="../shared/odul-kodu.js?v=1.4"></script>
 ```
 
 Her üç dosya da /projeler/shared/ klasöründedir. Göreli yolu uygulamanın klasör derinliğine göre ayarlayın.
