@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ödül Çerçevesi</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;min-height:100%;font-family:system-ui,Arial,sans-serif;color:#263247;background:#f5f8fc}
+body{min-height:100vh;min-height:100dvh;background:radial-gradient(ellipse at 50% 40%,#fff 0%,#edf3fb 76%)}
+header{display:flex;align-items:center;gap:12px;padding:14px 18px;flex-wrap:wrap}
+h1{font-size:clamp(18px,3vw,26px);font-weight:650;margin:0 auto 0 0}
+button,select,a.home{font:600 15px system-ui,Arial,sans-serif;border:1px solid #c8d2df;border-radius:10px;background:white;color:#263247;padding:10px 15px;cursor:pointer;min-height:43px;display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #4285ed;outline-offset:3px}a.home{width:43px;padding:0;background:#ffdd43;border-color:#e4bf28;border-radius:6px}
+.home span{width:23px;height:23px;background:#151515;clip-path:polygon(50% 5%,100% 48%,85% 48%,85% 95%,61% 95%,61% 65%,39% 65%,39% 95%,15% 95%,15% 48%,0 48%)}
+#help{width:43px;padding:0;font-size:22px}
+.bottom{position:fixed;left:50%;bottom:clamp(40px,6vh,70px);transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:10px;width:max-content;max-width:96vw;z-index:1}
+#plane{background:#1d6ac7;color:white;border-color:#1d6ac7;box-shadow:0 3px 8px #1370c82c}
+.version{position:fixed;bottom:8px;left:10px;font-size:11px;color:#7e8795}
+dialog{max-width:min(360px,92vw);border:1px solid #d5deeb;border-radius:14px;padding:22px;color:#263247;background:white;box-shadow:0 12px 50px #20334c25}
+dialog::backdrop{background:#172a4144}dialog p{margin:0 0 18px;line-height:1.55}
+</style>
+<script defer src="odul-3d-loader.js?v=1.0"></script>
+<script defer src="odul-tavsan-3d.js?v=3.12.0"></script>
+<script defer src="odul-kodu.js?v=1.3"></script>
+</head>
+<body>
+<header>
+<a class="home" href="../index.html" id="home" aria-label="Ana sayfa"><span aria-hidden="true"></span></a>
+<h1 id="title">Ödül Çerçevesi</h1>
+<select id="lang" aria-label="Dil"><option value="tr">Türkçe</option><option value="de">Deutsch</option><option value="en">English</option></select>
+<button id="help" type="button" aria-label="Yardım">?</button>
+</header>
+<main class="bottom">
+<button id="plane" type="button">Uçak ödülünü dene</button>
+<button id="random" type="button">Rastgele ödül</button>
+<button id="stop" type="button">Durdur</button>
+</main>
+<div class="version" id="version">v1.3 · Paraşütlü uçak ödülü</div>
+<dialog id="helpBox"><p id="helpText">Uçak düğmesine bas. Tavşan sana bir hediye getirir. Rastgele düğmesi başka ödüller de gösterir.</p><button id="close" type="button">Kapat</button></dialog>
+<script>
+window.addEventListener("DOMContentLoaded",()=>{
+ const by=id=>document.getElementById(id);
+ window.Reward3DRabbit?.preload(); // Bu sayfa yalnızca ödülleri denemek içindir.
+ const lex={
+ tr:{title:"Ödül Çerçevesi",plane:"Uçak ödülünü dene",random:"Rastgele ödül",stop:"Durdur",close:"Kapat",version:"v1.3 · Paraşütlü uçak ödülü",helpText:"Uçak düğmesine bas. Tavşan sana bir hediye getirir. Rastgele düğmesi başka ödüller de gösterir.",home:"Ana sayfa",help:"Yardım",lang:"Dil",sound:"Ses",rabbit:"Tavşan"},
+ de:{title:"Belohnungen",plane:"Flugzeug testen",random:"Zufällige Belohnung",stop:"Stopp",close:"Schließen",version:"v1.3 · Flugzeug mit Fallschirm",helpText:"Klicke auf Flugzeug. Der Hase bringt dir ein Geschenk. Mit Zufall siehst du auch andere Belohnungen.",home:"Startseite",help:"Hilfe",lang:"Sprache",sound:"Ton",rabbit:"Hase"},
+ en:{title:"Reward Framework",plane:"Try airplane reward",random:"Random reward",stop:"Stop",close:"Close",version:"v1.3 · Airplane and parachute",helpText:"Click the airplane button. The rabbit brings you a gift. The random button shows other rewards too.",home:"Home",help:"Help",lang:"Language",sound:"Sound",rabbit:"Rabbit"}
+ };
+ let lang="tr";try{const saved=localStorage.getItem("learnLanguage");if(lex[saved])lang=saved}catch(e){}
+ by("lang").value=lang;
+ function translate(){
+  const d=lex[lang];document.documentElement.lang=lang;document.title=d.title;
+  for(const id of ["title","plane","random","stop","close","version","helpText"])by(id).textContent=d[id];
+  for(const id of ["home","help","lang"])by(id).setAttribute("aria-label",d[id]);
+  for(const input of document.querySelectorAll("[data-reward-option]"))if(input.parentNode.lastChild?.nodeType===Node.TEXT_NODE)input.parentNode.lastChild.textContent=d[input.dataset.rewardOption];
+ }
+ by("lang").onchange=()=>{lang=by("lang").value;try{localStorage.setItem("learnLanguage",lang)}catch(e){}translate()};
+ by("help").onclick=()=>by("helpBox").showModal();by("close").onclick=()=>by("helpBox").close();
+ by("plane").onclick=()=>{window.OdulKodu?.kutla({reward:"plane"});translate()};
+ by("random").onclick=()=>{window.OdulKodu?.kutla();translate()};
+ by("stop").onclick=()=>window.OdulKodu?.temizle();
+ translate();
+});
+</script>
+</body></html>

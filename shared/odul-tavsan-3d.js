@@ -1,16 +1,22 @@
-/* Reward 3D Rabbit v3.11.4 — randomized location, wardrobe and hand props.
+/* Reward 3D Rabbit v3.12.0 — dans eden tavşan ve paraşütlü uçak ödülü.
    Shared Chess3D loader starts only when a feature requests 3D.
    3D work runs only during success; SVG remains the fallback. */
 (()=>{
   "use strict";
-  let session=null, ticket=0;
+  let session=null, ticket=0, rewardBag=[];
+  function nextReward(){
+    if(!rewardBag.length){rewardBag=['rabbit','rabbit','plane'];for(let i=rewardBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rewardBag[i],rewardBag[j]]=[rewardBag[j],rewardBag[i]];}}
+    return rewardBag.pop();
+  }
   const preload=()=>window.Reward3D?.load()??Promise.resolve(null);
   function stop(){
     ticket++;
     if(session){session.stop();session=null;}
   }
-  async function dance(fallback){
+  async function dance(fallback,reward){
     stop();
+    if(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
+    const chosen=reward==='plane'||reward==='rabbit'?reward:nextReward();
     const mine=ticket;
     let fallbackHandle=null;
     let fallbackShown=false;
@@ -27,9 +33,9 @@
     }
     // On slow networks SVG may already be playing. Never allocate a new GPU
     // context when the audio/celebration has almost finished.
-    if(performance.now()-startedAt>1500){return;}
+    if(performance.now()-startedAt>(chosen==="plane"?5000:1500)){return;}
     try{
-      session=create(THREE);
+      session=chosen==='plane'?createFlight(THREE):create(THREE);
       if(typeof fallbackHandle==="function")fallbackHandle();
       session.start();
     }catch(e){
@@ -39,8 +45,239 @@
     }
   }
   let startedAt=0;
-  const api={dance(fallback){startedAt=performance.now();return dance(fallback)},stop,preload};
+  const api={dance(fallback,reward){startedAt=performance.now();return dance(fallback,reward)},stop,preload};
   window.Reward3DRabbit=api;
+  // Tam ekran, bağımsız uçak ödülü. Ekrandaki diğer düğmeler tıklanabilir kalır.
+  function createFlight(T){
+    const wrap=document.createElement("div");
+    wrap.className="igor-3d-rabbit odul-ucak";
+    wrap.setAttribute("aria-hidden","true");
+    wrap.style.cssText="position:fixed;inset:0;pointer-events:none;z-index:10036;overflow:hidden";
+    const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:"low-power"});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.25));
+    renderer.setClearColor(0x000000,0);
+    renderer.outputColorSpace=T.SRGBColorSpace;
+    renderer.domElement.style.cssText="display:block;width:100%;height:100%";
+    wrap.appendChild(renderer.domElement);
+    const scene=new T.Scene();
+    const camera=new T.OrthographicCamera(-1,1,1,-1,.1,80);
+    camera.position.set(0,0,25);camera.lookAt(0,0,0);
+    scene.add(new T.HemisphereLight(0xfffaf3,0x8292ae,2.1));
+    const key=new T.DirectionalLight(0xfff4dd,2.7);key.position.set(-4,7,6);scene.add(key);
+    const rim=new T.DirectionalLight(0xb9e8ff,1.4);rim.position.set(4,4,-3);scene.add(rim);
+    const materials=[],geometries=[];
+    const mat=(color,roughness=.65,extra={})=>{
+      const m=new T.MeshStandardMaterial({color,roughness,...extra});materials.push(m);return m;
+    };
+    const geo=g=>(geometries.push(g),g);
+    const sphere=geo(new T.SphereGeometry(1,16,12));
+    const box=geo(new T.BoxGeometry(1,1,1));
+    const cyl=geo(new T.CylinderGeometry(1,1,1,24));
+    const mesh=(parent,g,m,x=0,y=0,z=0,sx=1,sy=1,sz=1)=>{
+      const o=new T.Mesh(g,m);o.position.set(x,y,z);o.scale.set(sx,sy,sz);parent.add(o);return o;
+    };
+    const ell=(p,m,x,y,z,sx,sy,sz)=>mesh(p,sphere,m,x,y,z,sx,sy,sz);
+    const cub=(p,m,x,y,z,sx,sy,sz)=>mesh(p,box,m,x,y,z,sx,sy,sz);
+    const line=(parent,m,a,b,r)=>{
+      const v=new T.Vector3(...a),d=new T.Vector3(...b).sub(v);
+      const o=mesh(parent,cyl,m,v.x+d.x/2,v.y+d.y/2,v.z+d.z/2,r,d.length(),r);
+      o.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),d.normalize());return o;
+    };
+    const red=mat(0xe83c39,.3),redDark=mat(0x9b1927,.55),cream=mat(0xffe6ae,.48);
+    const gold=mat(0xffbf36,.32,{metalness:.22}),metal=mat(0xbdcbd4,.3,{metalness:.55});
+    const dark=mat(0x222837),wood=mat(0x773b20,.45),rubber=mat(0x22242a);
+    const white=mat(0xfaf5ef),pink=mat(0xf4a7bc),ink=mat(0x26202b),scarf=mat(0x2a88d8,.47);
+    const plane=new T.Group();scene.add(plane);
+    // Kırmızı, açık kokpitli çift kanatlı uçak; ön taraf +x.
+    ell(plane,red,-.04,0,0,1.62,.37,.38);
+    ell(plane,cream,-.07,-.19,0,1.34,.19,.35);
+    const cowling=mesh(plane,cyl,red,1.18,.02,0,.385,.43,.385);cowling.rotation.z=-Math.PI/2;
+    mesh(plane,cyl,metal,1.42,.02,0,.30,.15,.30).rotation.z=-Math.PI/2;
+    ell(plane,dark,-.48,.29,0,.51,.10,.29);
+    for(const z of [-.27,.27])ell(plane,wood,-.48,.31,z,.47,.095,.065);
+    // İnce, aerodinamik kanatlar ve gerçek bağlantı çubukları.
+    for(const y of [-.23,.72]){
+      ell(plane,red,.42,y,0,.55,.09,1.58);
+      ell(plane,cream,.49,y+.045,0,.18,.045,1.46);
+    }
+    for(const z of [-1.03,1.03]){
+      line(plane,metal,[.12,-.17,z],[.12,.66,z],.029);
+      line(plane,metal,[.72,-.17,z],[.72,.66,z],.029);
+      line(plane,cream,[.12,-.18,z],[.72,.66,z],.014);
+    }
+    ell(plane,red,-1.34,.02,0,.45,.055,.73);
+    const fin=ell(plane,red,-1.39,.28,0,.34,.43,.055);fin.rotation.z=.25;
+    ell(plane,cream,-1.42,.41,0,.19,.19,.058);
+    for(const z of [-.45,.45]){
+      line(plane,metal,[.63,-.18,0],[.62,-.52,z],.035);
+      const tire=mesh(plane,cyl,rubber,.62,-.55,z,.19,.12,.19);tire.rotation.x=Math.PI/2;
+      mesh(plane,cyl,metal,.62,-.55,z,.105,.135,.105).rotation.x=Math.PI/2;
+    }
+    const prop=new T.Group();prop.position.set(1.57,.02,0);plane.add(prop);
+    for(let i=0;i<2;i++){
+      const blade=new T.Group();blade.rotation.x=i*Math.PI;prop.add(blade);
+      ell(blade,wood,0,.38,0,.056,.43,.105);
+      ell(blade,gold,0,.69,0,.059,.12,.09);
+    }
+    const blurMaterial=mat(0xf7cb86,.55,{transparent:true,opacity:.10,depthWrite:false,side:T.DoubleSide});
+    const blur=mesh(plane,geo(new T.CircleGeometry(.79,48)),blurMaterial,1.58,.02,0);
+    blur.rotation.y=Math.PI/2;
+    ell(plane,metal,1.64,.02,0,.15,.115,.115);
+    // Kokpitte oturan, gözleri ve kulakları görünen tavşan pilot.
+    const pilot=new T.Group();pilot.position.set(-.53,.28,0);pilot.rotation.y=.18;plane.add(pilot);
+    ell(pilot,white,0,.18,0,.28,.34,.22);
+    ell(pilot,white,0,.62,0,.34,.32,.28);
+    for(const s of [-1,1]){
+      const ear=new T.Group();ear.position.set(s*.16,.85,0);ear.rotation.z=-s*.12;pilot.add(ear);
+      ell(ear,white,0,.25,0,.105,.31,.072);
+      ell(ear,pink,0,.26,.061,.061,.235,.025);
+      ell(pilot,ink,s*.125,.68,.25,.041,.06,.025);
+      ell(pilot,white,s*.125-.014,.698,.271,.013,.017,.007);
+      ell(pilot,white,s*.10,.54,.24,.12,.092,.057);
+      ell(pilot,pink,s*.21,.55,.22,.07,.04,.026);
+      ell(pilot,white,s*.23,.24,.14,.12,.19,.12).rotation.z=-s*.4;
+    }
+    ell(pilot,pink,0,.575,.296,.065,.045,.035);
+    ell(pilot,ink,0,.50,.291,.038,.019,.016);
+    ell(pilot,scarf,0,.35,0,.27,.075,.235);
+    const scarfTail=new T.Group();scarfTail.position.set(-.18,.35,.19);pilot.add(scarfTail);
+    cub(scarfTail,scarf,-.22,0,0,.44,.12,.025);
+    // Kutunun altı boş gövdedir: kapak açılınca çiçekler içinden çıkar.
+    const parcel=new T.Group();scene.add(parcel);
+    const paper=mat(0xc52048,.44),inside=mat(0x80142d,.7),ribbon=mat(0xffcf54,.35);
+    cub(parcel,paper,0,.055,0,.72,.11,.62);
+    for(const z of [-.285,.285]){
+      cub(parcel,paper,0,.29,z,.72,.46,.05);
+      cub(parcel,ribbon,0,.29,z*1.10,.115,.46,.025);
+    }
+    for(const x of [-.335,.335]){
+      cub(parcel,paper,x,.29,0,.05,.46,.57);
+      cub(parcel,ribbon,x*1.10,.29,0,.025,.46,.115);
+    }
+    cub(parcel,inside,0,.115,0,.62,.03,.52);
+    const lid=new T.Group();lid.position.set(0,.52,-.31);parcel.add(lid);
+    cub(lid,paper,0,.045,.31,.78,.09,.68);
+    cub(lid,ribbon,0,.098,.31,.13,.025,.69);
+    cub(lid,ribbon,0,.098,.31,.79,.025,.13);
+    for(const s of [-1,1])ell(lid,ribbon,s*.115,.15,.31,.16,.065,.065).rotation.z=s*.38;
+    ell(lid,ribbon,0,.14,.31,.075,.065,.067);
+    // Sekiz dilimli, açılır paraşüt. İpler kutunun köşelerine iner.
+    const chute=new T.Group();parcel.add(chute);chute.position.y=.54;
+    const silk=[mat(0xffe7b0,.85,{side:T.DoubleSide}),mat(0xef4654,.8,{side:T.DoubleSide})];
+    const cord=mat(0xf8e8ce,.9);
+    for(let i=0;i<8;i++){
+      const canopy=geo(new T.SphereGeometry(1,8,12,i*Math.PI/4,Math.PI/4,0,Math.PI/2));
+      mesh(chute,canopy,silk[i%2],0,.87,0,.78,.43,.78);
+      const a=i*Math.PI/4;
+      line(chute,cord,[Math.cos(a)*.78,.87,Math.sin(a)*.78],
+        [Math.cos(a)*.30,.025,Math.sin(a)*.265],.0085);
+    }
+    // Yumuşak bir gölge, gerçek zemini olmayan eğitim sayfasında iniş düzlemini gösterir.
+    const shadowMat=new T.MeshBasicMaterial({color:0x20202a,transparent:true,opacity:0,depthWrite:false});
+    materials.push(shadowMat);
+    const shadow=mesh(scene,geo(new T.CircleGeometry(1,48)),shadowMat,0,0,-.8,.61,.12,1);
+    // Gül başları katmanlı taç yapraklardan, yeşil sap ve iki yapraktan oluşur.
+    const leaf=mat(0x238343),stem=mat(0x277240),petals=[0xc31438,0xe64260,0xf085a2].map(c=>mat(c,.63));
+    const cores=[0x8c0929,0xc22346,0xca4f73].map(c=>mat(c,.68));
+    const roses=[];
+    for(let i=0;i<26;i++){
+      const rose=new T.Group();scene.add(rose);rose.visible=false;
+      const color=petals[i%3],core=cores[i%3];
+      mesh(rose,cyl,stem,0,-.20,0,.017,.40,.017);
+      ell(rose,leaf,-.066,-.15,0,.079,.031,.023).rotation.z=.62;
+      ell(rose,leaf,.065,-.25,0,.082,.031,.023).rotation.z=-.52;
+      ell(rose,leaf,0,.008,0,.085,.045,.085);
+      // Kadeh biçiminde, dışa kıvrılmış iki sıra taç yaprak.
+      for(let j=0;j<5;j++){
+        const a=j*Math.PI*2/5;
+        const p=ell(rose,color,Math.cos(a)*.091,.102,Math.sin(a)*.091,.082,.105,.052);
+        p.rotation.y=-a+Math.PI/2;p.rotation.z=.36;
+      }
+      for(let j=0;j<4;j++){
+        const a=j*Math.PI/2+.63;
+        const p=ell(rose,color,Math.cos(a)*.047,.139,Math.sin(a)*.047,.054,.084,.041);
+        p.rotation.y=-a;p.rotation.z=.24;
+      }
+      ell(rose,core,0,.15,0,.048,.077,.049);
+      const sign=i%2===0?-1:1;
+      roses.push({rose,delay:(i%7)*.07,vx:sign*(.7+Math.random()*1.75),vy:2.55+Math.random()*2.2,
+        z:(Math.random()-.5)*1.8,spin:(Math.random()-.5)*4,scale:.82+Math.random()*.58});
+    }
+    let halfW=5,halfH=3,W=0,H=0;
+    function resize(){
+      const w=Math.max(1,innerWidth),h=Math.max(1,innerHeight);
+      if(w===W&&h===H)return;
+      W=w;H=h;
+      const unit=Math.max(1,Math.min(W/9,H/7,120));
+      halfW=W/(2*unit);halfH=H/(2*unit);
+      camera.left=-halfW;camera.right=halfW;camera.top=halfH;camera.bottom=-halfH;
+      camera.updateProjectionMatrix();renderer.setSize(W,H,false);
+    }
+    const clamp=v=>Math.max(0,Math.min(1,v));
+    const smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
+    const release=2.30,land=5.30,open=5.55,burst=5.92,end=9.6;
+    let raf=0,stopped=false,started=0,last=0;
+    function stop(){
+      if(stopped)return;
+      stopped=true;cancelAnimationFrame(raf);wrap.remove();
+      renderer.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
+      if(session?.stop===stop)session=null;
+    }
+    function frame(now){
+      if(stopped)return;
+      const t=(now-started)/1000;
+      if(t>=end){stop();return;}
+      if(now-last<25){raf=requestAnimationFrame(frame);return;}last=now;
+      resize();
+      const altitude=halfH*.42,ground=-halfH*.46;
+      // Önce soldan merkeze, sonra aynı hızla ekranın sağına.
+      plane.position.set((halfW+2.6)*(t/release-1),altitude+.085*Math.sin(t*5),0);
+      plane.rotation.set(.28+.035*Math.sin(t*3),-.39,.045*Math.sin(t*4));
+      prop.rotation.x=t*43;scarfTail.rotation.z=.13*Math.sin(t*14);
+      plane.visible=t<release*2+.18;
+      const drop=clamp((t-release)/(land-release));
+      const flightY=altitude-1.04+.085*Math.sin(release*5);
+      if(t<release){
+        parcel.position.set(plane.position.x,plane.position.y-1.04,0);
+        parcel.rotation.z=plane.rotation.z*.4;
+      }else{
+        // Önce kısa bir düşüş; paraşüt açılınca yavaş, yumuşak süzülme.
+        const progress=drop+.14*Math.sin(Math.PI*drop);
+        parcel.position.set(.39*Math.sin(drop*Math.PI*3)*Math.sin(drop*Math.PI),
+          flightY+(ground-flightY)*progress,0);
+        parcel.rotation.z=.15*Math.sin(drop*Math.PI*4)*Math.sin(drop*Math.PI);
+      }
+      const inflate=smooth((t-release-.12)/.5),collapse=smooth((t-land)/.48);
+      chute.visible=t>=release+.12&&t<land+.48;
+      chute.scale.setScalar(Math.max(.001,inflate*(1-collapse)));
+      chute.rotation.z=.1*Math.sin(t*4)-collapse*1.2;
+      chute.position.x=collapse*.5;
+      if(t>=land){
+        const dt=t-land;
+        parcel.position.set(0,ground+.10*Math.max(0,Math.sin(dt*13))*Math.max(0,1-dt/.40),0);
+        parcel.rotation.z=0;
+      }
+      shadow.position.y=ground-.03;
+      shadowMat.opacity=.20*smooth((t-release)/(land-release));
+      shadow.scale.x=.64+.29*(1-drop);
+      lid.rotation.x=-1.85*smooth((t-open)/.36);
+      for(const r of roses){
+        const age=t-burst-r.delay;
+        r.rose.visible=age>=0;
+        if(age<0)continue;
+        const gravity=2.6;
+        const y=.53+r.vy*age-gravity*age*age/2;
+        r.rose.position.set(r.vx*age,ground+Math.max(.16,y),r.z*Math.min(1,age));
+        r.rose.rotation.set(.25+age*r.spin*.48,age*.7,r.spin*age*.62);
+        r.rose.scale.setScalar(r.scale*smooth(age/.15)*(1-smooth((age-2.1)/.8)));
+        if(age>2.9)r.rose.visible=false;
+      }
+      wrap.style.opacity=String(1-smooth((t-(end-.45))/.45));
+      renderer.render(scene,camera);raf=requestAnimationFrame(frame);
+    }
+    return {start(){document.body.appendChild(wrap);resize();started=performance.now();raf=requestAnimationFrame(frame)},stop};
+  }
+
   function create(T){
     const cfg={
       blue:Math.random()<.25,
@@ -145,7 +382,7 @@
     // Bowtie: separate 3-D mesh lobes and a gold button.
     if(cfg.scarf){
       ell(root,scarfMat,0,1.60,.33,.45,.115,.22);
-      const strip=ell(root,scarfMat,.15,1.40,.40,.11,.27,.07);
+      const strip=mesh(root,geom(new T.BoxGeometry(.22,.54,.035)),scarfMat,.15,1.34,.43,1,1,1);
       strip.rotation.z=-.14;
     }else{
       const leftBow=ell(root,bow,-.17,1.60,.41,.21,.12,.075);
