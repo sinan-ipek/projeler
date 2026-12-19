@@ -1,32 +1,39 @@
-# Ödül Çerçevesi (v1.4)
+# Ödül Çerçevesi (v1.5)
 
-Havai fişek, konfeti etkili parçacıklar ve rastgele kılığa giren 3B tavşanın ortak sistemi. Yeni: tavşan açık kokpitli, pervaneli bir uçakla gelir; paraşütle hediye bırakır, kutu yere inince kapağı açılır. Beş içerik eşit sıklıkta, tekrar etmeden sıralanır: 26 gül, 28 şeker, 72 konfeti parçası, dans eden tavşan veya altın yüzük. Uçak yaklaşırken motor sesi yükselir, uzaklaşırken azalır; ses tercihi geçerlidir.
+Bütün eğitim uygulamaları için tek ödül kütüphanesi. Satranç, Pergel Oyunu (2B/3B) ve Dik ve Paralel Çizme uygulamasının gömülü pergel sayfası aynı dosyaları kullanır.
 
-## Başka bir projeye ekleme
+## Ödüller
 
-Projenin index.html dosyasında, oyunun kendi JavaScript kodundan önce:
+- Dans eden 3B tavşan: farklı kostümler ve elindeki nesneler.
+- Araba: farklı renklerde spor otomobil, motor sesi ve tavşan.
+- Kardan adam: farklı dekorlar, şerit atkı ve 200 hızlı kar tanesi.
+- Pervaneli uçak: motor sesi, paraşütlü paket; kutudan güller, şekerler, konfeti, tavşan veya altın yüzük çıkar.
+
+Dört ana ödül karıştırılmış torbadan eşit sıklıkta seçilir; art arda aynı ödül gelmez. Uçağın beş kutu içeriği de ayrı bir karıştırılmış torbadan seçilir.
+
+## Ekleme
+
+Uygulamanın kendi JavaScript kodundan önce:
 
 ```html
 <script src="../shared/odul-3d-loader.js?v=1.0"></script>
-<script src="../shared/odul-tavsan-3d.js?v=3.13.0"></script>
-<script src="../shared/odul-kodu.js?v=1.4"></script>
+<script src="../shared/odul-tavsan-3d.js?v=3.14.0"></script>
+<script src="../shared/odul-kodu.js?v=1.5"></script>
 ```
 
-Her üç dosya da /projeler/shared/ klasöründedir. Göreli yolu uygulamanın klasör derinliğine göre ayarlayın.
-
-Başarı doğrulandıktan sonra:
+Uygulamanın klasör derinliğine göre göreli yolu ayarlayın. Ödüle ilişkin bütün görseller, animasyonlar, motor sesleri ve tercihler ortak modülde kalmalıdır.
 
 ```js
-window.OdulKodu?.kutla();                   // Rastgele: iki dans, bir uçak
-window.OdulKodu?.kutla({reward:"plane"});   // Doğrudan uçak
-window.OdulKodu?.kutla({reward:"rabbit"});  // Doğrudan dans
-window.OdulKodu?.temizle();                 // Animasyonu kapat
+OdulKodu.kutla();                       // Rastgele ödül
+OdulKodu.kutla({reward:"rabbit"});      // Dans eden tavşan
+OdulKodu.kutla({reward:"car"});         // Araba
+OdulKodu.kutla({reward:"snow"});        // Kardan adam
+OdulKodu.kutla({reward:"plane"});       // Uçak ve hediye
+OdulKodu.temizle();                     // Aktif ödülü ve sesi kapat
 ```
 
-`kutla({sound:false})` ile müzik; `kutla({rabbit:false})` ile karakter animasyonu devre dışı bırakılabilir. Kullanıcının ses ve tavşan tercihleri sayfalar arasında korunur.
+`sound:false` veya `rabbit:false` ile tek kutlamanın ilgili özelliği kapatılır. Kendi kullanıcı arayüzü bulunan uygulamalar `controls:false`, `getPreferences()`, `setPreferences({sound:true,rabbit:true})` ve gerekirse `soundAllowed:()=>uygulamaSesiAcik` kullanabilir. Ses ve karakter tercihleri aynı site içindeki uygulamalarda ortaktır.
 
-**Oyunun başarı koşulunu ödül kodu belirlemez.** Oyun yalnızca başarı kesinleştiğinde kutla() çağırmalıdır. 3B model Three.js kütüphanesini yalnızca kutlama sırasında indirir. İndirilemezse animasyonlu SVG tavşanı gösterilir. İşletim sisteminde azaltılmış hareket etkinse karakter animasyonu atlanır.
+3B motor yalnızca gereken zamanda yüklenir; WebGL kullanılamadığında SVG tavşan yedek olarak gösterilir. Azaltılmış hareket tercihi desteklenir. Başarı koşulu uygulamanın kendisine aittir.
 
-Uçağı doğrudan denemek için: [odul-testi.html](odul-testi.html).
-
-Not: Satranç projesinin bağımsız kutlama kodu bu ortak modülden ayrıdır.
+[Ödülleri ayrı ayrı dene](odul-testi.html).

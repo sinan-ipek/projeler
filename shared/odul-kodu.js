@@ -1,6 +1,6 @@
-/* Ortak Ödül Kodu v1.4 — Satranç Igor kutlamasından ayrıştırıldı.
+/* Ortak Ödül Kodu v1.5 — Satranç Igor kutlamasından ayrıştırıldı.
    Kullanım: OdulKodu.kutla();   OdulKodu.temizle();
-   Havai fişek, konfeti, rastgele kılıklı 3B tavşan ve paraşütlü uçak ödülü.
+   Havai fişek, konfeti, 3B tavşan, araba, kardan adam ve paraşütlü uçak ödülleri.
    Üç boyutlu tavşan yüklenemezse satrançtaki SVG tavşan kullanılır.
 */
 (()=>{"use strict";
@@ -154,8 +154,32 @@ function igorDanceRabbitSvg(){
 // Kutular ödül verildiğinde görünür, değerleri diğer sayfalarda da korunur.
 const preferenceKey="projeler.odul.tercihler.v1";
 let rewardPreferences={sound:true,rabbit:true};
-try{rewardPreferences={...rewardPreferences,...JSON.parse(localStorage.getItem(preferenceKey)||"{}")}}catch(e){}
+try{
+ const saved=localStorage.getItem(preferenceKey);
+ if(saved){const previous=JSON.parse(saved);for(const key of ["sound","rabbit"])if(typeof previous?.[key]==="boolean")rewardPreferences[key]=previous[key];}
+ else{
+  // Eski satranç tercihleri bir kez ortak kütüphaneye taşınır.
+  const legacySound=localStorage.getItem("chess_igor_victory_sound"),legacyRabbit=localStorage.getItem("chess_igor_rabbit");
+  if(legacySound!==null)rewardPreferences.sound=legacySound!=="off";
+  if(legacyRabbit!==null)rewardPreferences.rabbit=legacyRabbit!=="off";
+  if(legacySound!==null||legacyRabbit!==null)localStorage.setItem(preferenceKey,JSON.stringify(rewardPreferences));
+ }
+}catch(e){}
 let rewardControls=null,hidePreferencesTimer=null;
+function getPreferences(){return {...rewardPreferences};}
+function applyPreferences(patch,persist=true){
+ if(!patch||typeof patch!=="object")return getPreferences();
+ for(const key of ["sound","rabbit"])if(typeof patch[key]==="boolean")rewardPreferences[key]=patch[key];
+ if(persist)try{localStorage.setItem(preferenceKey,JSON.stringify(rewardPreferences))}catch(e){}
+ if(!rewardPreferences.sound)victorySound?.pause();
+ if(!rewardPreferences.rabbit){igorRabbitCleanup?.();window.Reward3DRabbit?.stop();}
+ for(const input of rewardControls?.querySelectorAll("[data-reward-option]")||[])input.checked=rewardPreferences[input.dataset.rewardOption];
+ document.dispatchEvent(new CustomEvent("odul-tercih-degisti",{detail:getPreferences()}));
+ return getPreferences();
+}
+window.addEventListener("storage",e=>{
+ if(e.key===preferenceKey)try{applyPreferences(e.newValue?JSON.parse(e.newValue):{sound:true,rabbit:true},false)}catch(err){}
+});
 function prepareRewardControls(){
  if(rewardControls?.isConnected)return rewardControls;
  const box=document.createElement("div");
@@ -172,12 +196,7 @@ function prepareRewardControls(){
   input.checked=!!rewardPreferences[key];
   input.dataset.rewardOption=key;
   input.style.cssText="width:17px;height:17px;margin:0;accent-color:#2874c6;cursor:pointer";
-  input.addEventListener("change",()=>{
-   rewardPreferences[key]=input.checked;
-   try{localStorage.setItem(preferenceKey,JSON.stringify(rewardPreferences))}catch(e){}
-   if(key==="sound"&&!input.checked)victorySound?.pause();
-   if(key==="rabbit"&&!input.checked){igorRabbitCleanup?.();window.Reward3DRabbit?.stop();}
-  });
+  input.addEventListener("change",()=>applyPreferences({[key]:input.checked}));
   label.append(input,document.createTextNode(name));
   box.appendChild(label);
  }
@@ -241,20 +260,32 @@ function showRewardControls(){
 window.addEventListener("resize",()=>{if(rewardControls?.style.display==="flex")placeRewardControls()});
 const rewardScriptUrl=document.currentScript?.src||document.baseURI;
 let victorySound=null;
+function primeSound(){
+ try{
+  if(!victorySound){
+   victorySound=new Audio(new URL("../chess/sounds/igor-8bit-victory.mp3",rewardScriptUrl).href);
+   victorySound.preload="auto";victorySound.volume=.5;
+  }
+  return victorySound;
+ }catch(e){return null;}
+}
 function playSound(){
  try{
-  if(!victorySound){victorySound=new Audio(new URL("../chess/sounds/igor-8bit-victory.mp3",rewardScriptUrl).href);victorySound.volume=.5;}
-  victorySound.currentTime=0;victorySound.play().catch(()=>{});
+  const audio=primeSound();if(!audio)return;
+  audio.currentTime=0;audio.play().catch(()=>{});
  }catch(e){}
 }
+function stopSound(){victorySound?.pause();}
 function kutla(options={}){
  const now=performance.now();if(now-lastCelebration<650)return;
  lastCelebration=now;
- showRewardControls();
- if(options.sound!==false&&rewardPreferences.sound)playSound();
+ if(options.controls!==false)showRewardControls();
+ const soundAllowed=()=>options.sound!==false&&rewardPreferences.sound&&
+   (typeof options.soundAllowed!=="function"||options.soundAllowed());
+ if(soundAllowed())playSound();
  igorFireworks();
  if(options.rabbit!==false&&rewardPreferences.rabbit){
-  if(window.Reward3DRabbit){window.Reward3DRabbit.dance(()=>{igorDanceRabbitSvg();return igorRabbitCleanup;},options.reward,()=>options.sound!==false&&rewardPreferences.sound);}
+  if(window.Reward3DRabbit){window.Reward3DRabbit.dance(()=>{igorDanceRabbitSvg();return igorRabbitCleanup;},options.reward,soundAllowed);}
   else igorDanceRabbitSvg();
  }
 }
@@ -262,5 +293,5 @@ function temizle(){
  victorySound?.pause();
  igorFireworksCleanup?.();igorRabbitCleanup?.();window.Reward3DRabbit?.stop();
 }
-window.OdulKodu=Object.freeze({kutla,temizle,version:"1.4"});
+window.OdulKodu=Object.freeze({kutla,temizle,getPreferences,setPreferences:applyPreferences,primeSound,stopSound,version:"1.5"});
 })();
