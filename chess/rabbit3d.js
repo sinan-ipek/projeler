@@ -2,7 +2,8 @@
    Ödül modelleri yalnızca ../shared/odul-tavsan-3d.js dosyasındadır. */
 (()=>{
  "use strict";
- const url=new URL("../shared/odul-tavsan-3d.js?v=3.15.0",document.currentScript?.src||document.baseURI).href;
+ const url=new URL("../shared/odul-tavsan-3d.js?v=3.16.0",document.currentScript?.src||document.baseURI).href;
+ window.Reward3DAssetBase=url;
  let pending=null,ticket=0;
  function load(){
    if(window.Reward3DRabbit)return Promise.resolve(window.Reward3DRabbit);

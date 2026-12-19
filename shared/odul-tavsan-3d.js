@@ -1,10 +1,11 @@
-/* Reward 3D Rabbit v3.15.0 — seçili ödüllerden rastgele seçim.
+/* Reward 3D Rabbit v3.16.0 — beşinci ödül: anime karakteri.
    Shared Chess3D loader starts only when a feature requests 3D.
    3D work runs only during success; SVG remains the fallback. */
 (()=>{
   "use strict";
   let session=null,ticket=0,rewardBag=[],bagSignature="",lastReward=null,lastCar=-1,activeMode=null;
-  const rewardModes=["rabbit","car","snow","plane"];
+  const rewardModes=["rabbit","car","snow","plane","anime"];
+  const rewardAssetBase=document.currentScript?.src||window.Reward3DAssetBase||document.baseURI;
   function nextReward(allowed){
     const choices=rewardModes.filter(mode=>allowed.includes(mode));
     if(!choices.length)return null;
@@ -133,10 +134,15 @@
   }
   async function dance(fallback,reward,soundAllowed,allowed=rewardModes){
     stop();
-    if(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
+    const reduced=!!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches;
     const choices=rewardModes.filter(mode=>Array.isArray(allowed)&&allowed.includes(mode));
     const chosen=rewardModes.includes(reward)?(choices.includes(reward)?reward:null):nextReward(choices);
     if(!chosen)return;
+    // 2B portre için Three.js/WebGL yüklemek gerekmez.
+    if(chosen==='anime'){
+      activeMode=chosen;session=createAnimePortrait(reduced);session.start();return;
+    }
+    if(reduced)return;
     activeMode=chosen;
     const mine=ticket;
     const motor=chosen==="plane"?createPlaneMotor(soundAllowed):chosen==="car"?createCarMotor(soundAllowed):null;
@@ -172,6 +178,49 @@
   let startedAt=0;
   const api={dance(fallback,reward,soundAllowed,allowed){startedAt=performance.now();return dance(fallback,reward,soundAllowed,allowed)},stop,preload,activeReward:()=>activeMode};
   window.Reward3DRabbit=api;
+  // 2B anime portresi: gönderilen görsel aynen kullanılır.
+  function createAnimePortrait(reduced){
+    const wrap=document.createElement("div");
+    wrap.className="odul-anime-karakter";wrap.dataset.reward="anime";
+    wrap.setAttribute("aria-hidden","true");
+    wrap.style.cssText="position:fixed;left:50%;top:46%;width:min(310px,64vw,54vh);aspect-ratio:1;z-index:10036;pointer-events:none;transform-origin:center;opacity:0";
+    const img=document.createElement("img");
+    img.alt="";img.draggable=false;
+    img.style.cssText="display:block;width:100%;height:100%;object-fit:contain;border-radius:20px;box-shadow:0 12px 45px #4c227b66;user-select:none";
+    let raf=0,stopped=false,started=0,loadTimeout=0;
+    function stop(){
+      if(stopped)return;stopped=true;
+      cancelAnimationFrame(raf);clearTimeout(loadTimeout);
+      wrap.remove();
+      if(session?.stop===stop){session=null;activeMode=null;}
+    }
+    const clamp=n=>Math.max(0,Math.min(1,n));
+    function frame(now){
+      if(stopped)return;const t=(now-started)/1000;
+      if(t>=4.2){stop();return;}
+      if(reduced){wrap.style.opacity="1";wrap.style.transform="translate(-50%,-50%)";}
+      else{
+        const enter=clamp(t/.65),out=clamp((4.2-t)/.55);
+        const ease=1-Math.pow(1-enter,3);
+        const bob=6*Math.sin(t*3)*ease*out;
+        wrap.style.opacity=String(Math.min(enter*2,out));
+        wrap.style.transform=`translate(-50%,-50%) translateY(${(1-ease)*85+bob-(1-out)*30}px) scale(${(.72+.28*ease)*(.90+.10*out)}) rotate(${Math.sin(t*2)*2*ease*out}deg)`;
+      }
+      raf=requestAnimationFrame(frame);
+    }
+    function begin(){
+      if(stopped||started)return;
+      clearTimeout(loadTimeout);
+      started=performance.now()||.001;raf=requestAnimationFrame(frame);
+    }
+    return {start(){
+      wrap.appendChild(img);document.body.appendChild(wrap);
+      img.onload=begin;img.onerror=stop;
+      loadTimeout=setTimeout(stop,5000);
+      img.src=new URL("odul-anime.webp",rewardAssetBase||document.baseURI).href;
+      if(img.complete&&img.naturalWidth)begin();
+    },stop};
+  }
   // Tam ekran, bağımsız uçak ödülü. Ekrandaki diğer düğmeler tıklanabilir kalır.
   function createFlight(T,motor){
     const wrap=document.createElement("div");

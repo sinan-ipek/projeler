@@ -21,8 +21,8 @@ dialog{max-width:min(360px,92vw);border:1px solid #d5deeb;border-radius:14px;pad
 dialog::backdrop{background:#172a4144}dialog p{margin:0 0 18px;line-height:1.55}
 </style>
 <script defer src="odul-3d-loader.js?v=1.0"></script>
-<script defer src="odul-tavsan-3d.js?v=3.15.0"></script>
-<script defer src="odul-kodu.js?v=1.7"></script>
+<script defer src="odul-tavsan-3d.js?v=3.16.0"></script>
+<script defer src="odul-kodu.js?v=1.8"></script>
 </head>
 <body>
 <header>
@@ -36,10 +36,11 @@ dialog::backdrop{background:#172a4144}dialog p{margin:0 0 18px;line-height:1.55}
 <button id="car" type="button">Araba</button>
 <button id="snow" type="button">Kardan adam</button>
 <button id="dance" type="button">Dans eden tavşan</button>
+<button id="anime" type="button">Anime karakteri</button>
 <button id="random" type="button">Rastgele ödül</button>
 <button id="stop" type="button">Durdur</button>
 </main>
-<div class="version" id="version">v1.7 · Ödül seçim kutuları</div>
+<div class="version" id="version">v1.8 · Anime karakteri</div>
 <dialog id="helpBox"><p id="helpText">İstediğin ödülleri işaretle. Rastgele düğmesi sadece işaretli ödülleri seçer. Durdur düğmesi animasyonu kapatır.</p><button id="close" type="button">Kapat</button></dialog>
 <script>
 window.addEventListener("DOMContentLoaded",()=>{
@@ -47,21 +48,21 @@ window.addEventListener("DOMContentLoaded",()=>{
  window.OdulKodu?.pinControls();
  window.Reward3DRabbit?.preload(); // Bu sayfa yalnızca ödülleri denemek içindir.
  const lex={
- tr:{title:"Ödül Çerçevesi",plane:"Uçak",car:"Araba",snow:"Kardan adam",dance:"Dans eden tavşan",random:"Rastgele ödül",stop:"Durdur",close:"Kapat",version:"v1.7 · Ödül seçim kutuları",helpText:"İstediğin ödülleri işaretle. Rastgele düğmesi sadece işaretli ödülleri seçer. Durdur düğmesi animasyonu kapatır.",home:"Ana sayfa",help:"Yardım",lang:"Dil",sound:"Ses",rabbit:"Tavşan"},
- de:{title:"Belohnungen",plane:"Flugzeug",car:"Auto",snow:"Schneemann",dance:"Tanzender Hase",random:"Zufällige Belohnung",stop:"Stopp",close:"Schließen",version:"v1.7 · Belohnungen auswählen",helpText:"Kreuze deine Belohnungen an. Zufall wählt nur eine davon. Stopp beendet die Animation.",home:"Startseite",help:"Hilfe",lang:"Sprache",sound:"Ton",rabbit:"Hase"},
- en:{title:"Reward Framework",plane:"Airplane",car:"Car",snow:"Snowman",dance:"Dancing rabbit",random:"Random reward",stop:"Stop",close:"Close",version:"v1.7 · Reward choices",helpText:"Check the rewards you want. Random picks only a checked reward. Stop ends the animation.",home:"Home",help:"Help",lang:"Language",sound:"Sound",rabbit:"Rabbit"}
+ tr:{title:"Ödül Çerçevesi",plane:"Uçak",car:"Araba",snow:"Kardan adam",dance:"Dans eden tavşan",anime:"Anime karakteri",random:"Rastgele ödül",stop:"Durdur",close:"Kapat",version:"v1.8 · Anime karakteri",helpText:"İstediğin ödülleri işaretle. Rastgele düğmesi sadece işaretli ödülleri seçer. Durdur düğmesi animasyonu kapatır.",home:"Ana sayfa",help:"Yardım",lang:"Dil",sound:"Ses",rabbit:"Tavşan"},
+ de:{title:"Belohnungen",plane:"Flugzeug",car:"Auto",snow:"Schneemann",dance:"Tanzender Hase",anime:"Animefigur",random:"Zufällige Belohnung",stop:"Stopp",close:"Schließen",version:"v1.8 · Animefigur",helpText:"Kreuze deine Belohnungen an. Zufall wählt nur eine davon. Stopp beendet die Animation.",home:"Startseite",help:"Hilfe",lang:"Sprache",sound:"Ton",rabbit:"Hase"},
+ en:{title:"Reward Framework",plane:"Airplane",car:"Car",snow:"Snowman",dance:"Dancing rabbit",anime:"Anime character",random:"Random reward",stop:"Stop",close:"Close",version:"v1.8 · Anime character",helpText:"Check the rewards you want. Random picks only a checked reward. Stop ends the animation.",home:"Home",help:"Help",lang:"Language",sound:"Sound",rabbit:"Rabbit"}
  };
  let lang="tr";try{const saved=localStorage.getItem("learnLanguage");if(lex[saved])lang=saved}catch(e){}
  by("lang").value=lang;
  function translate(){
   const d=lex[lang];document.documentElement.lang=lang;document.title=d.title;
-  for(const id of ["title","plane","car","snow","dance","random","stop","close","version","helpText"])by(id).textContent=d[id];
+  for(const id of ["title","plane","car","snow","dance","anime","random","stop","close","version","helpText"])by(id).textContent=d[id];
   for(const id of ["home","help","lang"])by(id).setAttribute("aria-label",d[id]);
   for(const input of document.querySelectorAll("[data-reward-option]"))if(input.parentNode.lastChild?.nodeType===Node.TEXT_NODE)input.parentNode.lastChild.textContent=d[input.dataset.rewardOption];
  }
  by("lang").onchange=()=>{lang=by("lang").value;try{localStorage.setItem("learnLanguage",lang)}catch(e){}translate()};
  by("help").onclick=()=>by("helpBox").showModal();by("close").onclick=()=>by("helpBox").close();
- const buttons=[["plane","plane"],["car","car"],["snow","snow"],["dance","rabbit"]];
+ const buttons=[["plane","plane"],["car","car"],["snow","snow"],["dance","rabbit"],["anime","anime"]];
  function refreshButtons(){
   const prefs=window.OdulKodu?.getPreferences();
   if(!prefs)return;

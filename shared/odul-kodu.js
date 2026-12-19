@@ -1,6 +1,6 @@
-/* Ortak Ödül Kodu v1.7 — Satranç Igor kutlamasından ayrıştırıldı.
+/* Ortak Ödül Kodu v1.8 — Satranç Igor kutlamasından ayrıştırıldı.
    Kullanım: OdulKodu.kutla();   OdulKodu.temizle();
-   Havai fişek, konfeti, 3B tavşan, araba, kardan adam ve paraşütlü uçak ödülleri.
+   Havai fişek, konfeti, 3B tavşan, araba, kardan adam, paraşütlü uçak ve anime karakteri ödülleri.
    Üç boyutlu tavşan yüklenemezse satrançtaki SVG tavşan kullanılır.
 */
 (()=>{"use strict";
@@ -152,17 +152,19 @@ function igorDanceRabbitSvg(){
   
 // Bütün OdulKodu kullanan sayfalarda ortak tercih kutuları.
 // Kutular ödül verildiğinde görünür, değerleri diğer sayfalarda da korunur.
-// Ses ayrı, dört ana ödül ayrı ayrı seçilebilir. Tercihler bütün uygulamalarda ortaktır.
+// Ses ayrı, beş ana ödül ayrı ayrı seçilebilir. Tercihler bütün uygulamalarda ortaktır.
 const preferenceKey="projeler.odul.tercihler.v2";
-const rewardModes=["snow","rabbit","car","plane"];
+const rewardModes=["snow","rabbit","car","plane","anime"];
 const preferenceKeys=["sound",...rewardModes];
-const defaultPreferences=()=>({sound:true,snow:true,rabbit:true,car:true,plane:true});
+const defaultPreferences=()=>({sound:true,snow:true,rabbit:true,car:true,plane:true,anime:true});
 let rewardPreferences=defaultPreferences();
 try{
  const saved=localStorage.getItem(preferenceKey);
  if(saved){
   const previous=JSON.parse(saved);
   for(const key of preferenceKeys)if(typeof previous?.[key]==="boolean")rewardPreferences[key]=previous[key];
+  // Yeni ödül, tüm karakterleri daha önce kapatan kullanıcıları etkilemez.
+  if(typeof previous?.anime!=="boolean"&&["snow","rabbit","car","plane"].every(k=>!rewardPreferences[k]))rewardPreferences.anime=false;
  }else{
   // v1'de "Tavşan" bütün karakter ödüllerini açıp kapatıyordu.
   const old=localStorage.getItem("projeler.odul.tercihler.v1");
@@ -177,9 +179,9 @@ try{
 }catch(e){}
 let rewardControls=null,hidePreferencesTimer=null,keepControls=false;
 const rewardLabels={
- tr:{sound:"Ses",snow:"Kardan Adam",rabbit:"Tavşan",car:"Araba",plane:"Uçak",group:"Ödül tercihleri"},
- de:{sound:"Ton",snow:"Schneemann",rabbit:"Hase",car:"Auto",plane:"Flugzeug",group:"Belohnungen"},
- en:{sound:"Sound",snow:"Snowman",rabbit:"Rabbit",car:"Car",plane:"Airplane",group:"Reward choices"}
+ tr:{sound:"Ses",snow:"Kardan Adam",rabbit:"Tavşan",car:"Araba",plane:"Uçak",anime:"Anime karakteri",group:"Ödül tercihleri"},
+ de:{sound:"Ton",snow:"Schneemann",rabbit:"Hase",car:"Auto",plane:"Flugzeug",anime:"Animefigur",group:"Belohnungen"},
+ en:{sound:"Sound",snow:"Snowman",rabbit:"Rabbit",car:"Car",plane:"Airplane",anime:"Anime character",group:"Reward choices"}
 };
 function rewardLanguage(){
  const candidates=[document.getElementById("simpleLang")?.value,document.getElementById("lang")?.value,
@@ -235,7 +237,7 @@ function prepareRewardControls(host=null){
  box.id="odul-tercih-kutulari";
  box.setAttribute("role","group");
  box.setAttribute("aria-label",rewardLabels[rewardLanguage()].group);
- box.style.cssText="display:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 12px;padding:4px 6px;font:600 14px system-ui,Arial,sans-serif;color:#29364a;box-sizing:border-box;max-width:min(96vw,470px)";
+ box.style.cssText="display:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 12px;padding:4px 6px;font:600 14px system-ui,Arial,sans-serif;color:#29364a;box-sizing:border-box;max-width:min(96vw,600px)";
  for(const key of preferenceKeys){
   const label=document.createElement("label");
   label.style.cssText="display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap";
@@ -406,5 +408,5 @@ function temizle(){
  stopSound();
  igorFireworksCleanup?.();igorRabbitCleanup?.();window.Reward3DRabbit?.stop();
 }
-window.OdulKodu=Object.freeze({kutla,temizle,getPreferences,setPreferences:applyPreferences,primeSound,stopSound,audioContext,pinControls,mountControls,enabledRewards,version:"1.7"});
+window.OdulKodu=Object.freeze({kutla,temizle,getPreferences,setPreferences:applyPreferences,primeSound,stopSound,audioContext,pinControls,mountControls,enabledRewards,version:"1.8"});
 })();
