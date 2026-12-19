@@ -1,4 +1,4 @@
-/* Ortak Ödül Kodu v1.5 — Satranç Igor kutlamasından ayrıştırıldı.
+/* Ortak Ödül Kodu v1.6 — Satranç Igor kutlamasından ayrıştırıldı.
    Kullanım: OdulKodu.kutla();   OdulKodu.temizle();
    Havai fişek, konfeti, 3B tavşan, araba, kardan adam ve paraşütlü uçak ödülleri.
    Üç boyutlu tavşan yüklenemezse satrançtaki SVG tavşan kullanılır.
@@ -165,13 +165,14 @@ try{
   if(legacySound!==null||legacyRabbit!==null)localStorage.setItem(preferenceKey,JSON.stringify(rewardPreferences));
  }
 }catch(e){}
-let rewardControls=null,hidePreferencesTimer=null;
+let rewardControls=null,hidePreferencesTimer=null,keepControls=false;
 function getPreferences(){return {...rewardPreferences};}
 function applyPreferences(patch,persist=true){
  if(!patch||typeof patch!=="object")return getPreferences();
  for(const key of ["sound","rabbit"])if(typeof patch[key]==="boolean")rewardPreferences[key]=patch[key];
  if(persist)try{localStorage.setItem(preferenceKey,JSON.stringify(rewardPreferences))}catch(e){}
- if(!rewardPreferences.sound)victorySound?.pause();
+ if(!rewardPreferences.sound)stopSound();
+ else if(persist&&patch.sound===true)primeSound();
  if(!rewardPreferences.rabbit){igorRabbitCleanup?.();window.Reward3DRabbit?.stop();}
  for(const input of rewardControls?.querySelectorAll("[data-reward-option]")||[])input.checked=rewardPreferences[input.dataset.rewardOption];
  document.dispatchEvent(new CustomEvent("odul-tercih-degisti",{detail:getPreferences()}));
@@ -255,34 +256,97 @@ function showRewardControls(){
  box.style.display="flex";
  placeRewardControls();
  clearTimeout(hidePreferencesTimer);
- hidePreferencesTimer=setTimeout(()=>{if(box.isConnected)box.style.display="none"},10000);
+ if(!keepControls)hidePreferencesTimer=setTimeout(()=>{if(box.isConnected)box.style.display="none"},10000);
 }
 window.addEventListener("resize",()=>{if(rewardControls?.style.display==="flex")placeRewardControls()});
 const rewardScriptUrl=document.currentScript?.src||document.baseURI;
-let victorySound=null;
-function primeSound(){
+const victoryUrl=new URL("../chess/sounds/igor-8bit-victory.mp3?v=1.6",rewardScriptUrl).href;
+let victorySound=null,sharedAudio=null,victoryBuffer=null,bufferPending=null,musicTimer=0,musicTicket=0,musicNodes=[];
+function audioContext(){
  try{
-  if(!victorySound){
-   victorySound=new Audio(new URL("../chess/sounds/igor-8bit-victory.mp3",rewardScriptUrl).href);
-   victorySound.preload="auto";victorySound.volume=.5;
-  }
+  const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return null;
+  if(!sharedAudio||sharedAudio.state==="closed"){sharedAudio=new AC();victoryBuffer=null;bufferPending=null;}
+  if(sharedAudio.state!=="running")sharedAudio.resume().catch(()=>{});
+  return sharedAudio;
+ }catch(e){return null;}
+}
+function primeSound(){
+ // Bir kere açılan Web Audio bağlamı hem müzik hem motorlar için kullanılır.
+ const ctx=audioContext();
+ if(ctx&&!victoryBuffer&&!bufferPending&&typeof fetch==="function"){
+  bufferPending=fetch(victoryUrl).then(r=>{if(!r.ok)throw Error("Reward audio download");return r.arrayBuffer();})
+   .then(data=>ctx.decodeAudioData(data)).then(buffer=>{if(sharedAudio===ctx)victoryBuffer=buffer;return buffer;})
+   .catch(()=>null);
+ }
+ try{
+  if(!victorySound){victorySound=new Audio(victoryUrl);victorySound.preload="auto";victorySound.volume=.58;}
   return victorySound;
  }catch(e){return null;}
 }
-function playSound(){
- try{
-  const audio=primeSound();if(!audio)return;
-  audio.currentTime=0;audio.play().catch(()=>{});
- }catch(e){}
+function stopSound(){
+ ++musicTicket;clearTimeout(musicTimer);musicTimer=0;
+ for(const node of musicNodes){try{node.stop?.();}catch(e){}try{node.disconnect?.();}catch(e){}}
+ musicNodes=[];
+ try{victorySound?.pause();}catch(e){}
 }
-function stopSound(){victorySound?.pause();}
+function playFallbackJingle(ctx){
+ // Ses dosyası ulaşılamazsa ödül yine duyulur: özgün kısa 8-bit tarzı başarı dizisi.
+ const start=ctx.currentTime+.015,notes=[523.25,659.25,783.99,1046.50,783.99,1046.50,1318.51];
+ const bus=ctx.createGain();bus.gain.value=.18;bus.connect(ctx.destination);musicNodes.push(bus);
+ notes.forEach((hz,i)=>{
+  const o=ctx.createOscillator(),g=ctx.createGain(),at=start+i*.115,duration=i===notes.length-1?.34:.105;
+  o.type="triangle";o.frequency.value=hz;
+  g.gain.setValueAtTime(0,at);g.gain.linearRampToValueAtTime(.42,at+.012);g.gain.exponentialRampToValueAtTime(.001,at+duration);
+  o.connect(g);g.connect(bus);o.start(at);o.stop(at+duration+.01);musicNodes.push(o,g);
+ });
+}
+function playSound(soundAllowed){
+ stopSound();const mine=musicTicket,media=primeSound(),ctx=sharedAudio;
+ let started=false;
+ const valid=()=>!started&&mine===musicTicket&&soundAllowed();
+ function fallback(){
+  if(!valid())return;started=true;
+  if(ctx&&ctx.state==="running")try{playFallbackJingle(ctx);}catch(e){}
+ }
+ function fromBuffer(buffer){
+  if(!valid()||!ctx||ctx.state!=="running"||!buffer)return false;
+  try{
+   const source=ctx.createBufferSource(),gain=ctx.createGain();
+   source.buffer=buffer;gain.gain.value=.60;source.connect(gain);gain.connect(ctx.destination);
+   source.start();musicNodes.push(source,gain);started=true;return true;
+  }catch(e){return false;}
+ }
+ function fromMedia(){
+  if(!valid())return;
+  if(ctx?.state==="running"&&victoryBuffer&&fromBuffer(victoryBuffer))return;
+  if(media){
+   try{
+    media.currentTime=0;started=true;
+    Promise.resolve(media.play()).then(()=>{if(mine===musicTicket&&!soundAllowed())media.pause();}).catch(()=>{started=false;fallback();});
+    return;
+   }catch(e){started=false;}
+  }
+  fallback();
+ }
+ // Web Audio buffer, başarı daha sonra gösterilse bile önceden açılmış bağlamda çalar.
+ if(victoryBuffer&&fromBuffer(victoryBuffer))return;
+ if(ctx&&bufferPending){
+  musicTimer=setTimeout(()=>{if(!fromBuffer(victoryBuffer))fromMedia();},320);
+  bufferPending.then(buffer=>{if(!valid())return;clearTimeout(musicTimer);musicTimer=0;if(!fromBuffer(buffer))fromMedia();});
+ }else fromMedia();
+}
+// Fare, dokunma ve klavye ile gerçek ilk etkileşimde tarayıcının ses kilidini aç.
+for(const type of ["pointerdown","pointerup","keydown","click"])document.addEventListener(type,()=>{
+ if(rewardPreferences.sound&&(!sharedAudio||sharedAudio.state!=="running"||!bufferPending))primeSound();
+},{capture:true,passive:true});
+function pinControls(){keepControls=true;showRewardControls();}
 function kutla(options={}){
  const now=performance.now();if(now-lastCelebration<650)return;
  lastCelebration=now;
  if(options.controls!==false)showRewardControls();
  const soundAllowed=()=>options.sound!==false&&rewardPreferences.sound&&
    (typeof options.soundAllowed!=="function"||options.soundAllowed());
- if(soundAllowed())playSound();
+ if(soundAllowed())playSound(soundAllowed);
  igorFireworks();
  if(options.rabbit!==false&&rewardPreferences.rabbit){
   if(window.Reward3DRabbit){window.Reward3DRabbit.dance(()=>{igorDanceRabbitSvg();return igorRabbitCleanup;},options.reward,soundAllowed);}
@@ -290,8 +354,8 @@ function kutla(options={}){
  }
 }
 function temizle(){
- victorySound?.pause();
+ stopSound();
  igorFireworksCleanup?.();igorRabbitCleanup?.();window.Reward3DRabbit?.stop();
 }
-window.OdulKodu=Object.freeze({kutla,temizle,getPreferences,setPreferences:applyPreferences,primeSound,stopSound,version:"1.5"});
+window.OdulKodu=Object.freeze({kutla,temizle,getPreferences,setPreferences:applyPreferences,primeSound,stopSound,audioContext,pinControls,version:"1.6"});
 })();

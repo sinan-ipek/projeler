@@ -1,4 +1,4 @@
-/* Reward 3D Rabbit v3.14.0 — ortak tavşan, araba, kardan adam ve uçak ödülleri.
+/* Reward 3D Rabbit v3.14.1 — arabada iki tavşan, ortak Web Audio motor sesleri.
    Shared Chess3D loader starts only when a feature requests 3D.
    3D work runs only during success; SVG remains the fallback. */
 (()=>{
@@ -31,13 +31,53 @@
   }
   // Motor sesi tamamen tarayıcıda üretilir: piston ritmi, pervane uğultusu ve hava sesi.
   // Ses ayarı kapatılınca anında sessizleşir; uçak gidince AudioContext kapatılır.
+  function getMotorContext(){
+    const shared=window.OdulKodu?.audioContext?.();
+    if(shared)return {context:shared,owned:false};
+    const AC=window.AudioContext||window.webkitAudioContext;
+    return AC?{context:new AC(),owned:true}:null;
+  }
+  function createCarMotor(soundAllowed){
+    if(typeof soundAllowed!=="function"||!soundAllowed())return null;
+    let context=null,owned=false,closed=false;
+    const nodes=[],oscillators=[];
+    try{
+      const handle=getMotorContext();if(!handle)return null;context=handle.context;owned=handle.owned;
+      const gain=context.createGain(),filter=context.createBiquadFilter();nodes.push(gain,filter);
+      gain.gain.value=0;filter.type="lowpass";filter.frequency.value=420;filter.Q.value=.75;
+      filter.connect(gain);
+      const pan=typeof context.createStereoPanner==="function"?context.createStereoPanner():null;
+      if(pan){nodes.push(pan);gain.connect(pan);pan.connect(context.destination);}else gain.connect(context.destination);
+      // Çok harmonikli, düşük devirde tok, hızlanırken yükselen motor uğultusu.
+      for(const [ratio,type,level] of [[1,"sawtooth",.48],[1.5,"triangle",.25],[2,"sawtooth",.13],[.5,"sine",.14]]){
+        const o=context.createOscillator(),amp=context.createGain();nodes.push(o,amp);oscillators.push({o,ratio});
+        o.type=type;o.frequency.value=48*ratio;amp.gain.value=level;o.connect(amp);amp.connect(filter);o.start();
+      }
+      context.resume().catch(()=>{});
+      return {update(rev,moving,x){
+        if(closed)return;
+        const at=context.currentTime,volume=soundAllowed()?(moving?.20+.13*rev:.055):0;
+        gain.gain.setTargetAtTime(volume,at,.045);
+        filter.frequency.setTargetAtTime(260+rev*1450,at,.05);
+        oscillators.forEach(({o,ratio})=>o.frequency.setTargetAtTime((46+rev*110)*ratio,at,.04));
+        if(pan)pan.pan.setTargetAtTime(Math.max(-1,Math.min(1,x)),at,.07);
+      },close(){
+        if(closed)return;closed=true;
+        for(const n of nodes){try{n.stop?.();}catch(e){}try{n.disconnect?.();}catch(e){}}
+        if(owned)try{context.close().catch(()=>{});}catch(e){}
+      }};
+    }catch(e){
+      for(const n of nodes){try{n.stop?.();}catch(err){}try{n.disconnect?.();}catch(err){}}
+      if(owned)try{context?.close().catch(()=>{});}catch(err){}
+      return null;
+    }
+  }
   function createPlaneMotor(soundAllowed){
     if(typeof soundAllowed!=="function"||!soundAllowed())return null;
-    const AC=window.AudioContext||window.webkitAudioContext;
-    if(!AC)return null;
-    let context=null,source=null,closed=false;
+    let context=null,source=null,closed=false,owned=false;
+    const nodes=[];
     try{
-      context=new AC();
+      const handle=getMotorContext();if(!handle)return null;context=handle.context;owned=handle.owned;
       const rate=context.sampleRate,duration=2,count=Math.round(rate*duration);
       const buffer=context.createBuffer(1,count,rate),data=buffer.getChannelData(0);
       let noise=0;
@@ -48,12 +88,12 @@
         const chop=.47+.53*Math.pow(.5+.5*Math.sin(b),2);
         data[i]=piston*(.64+.36*chop)+noise*(.45+.90*chop)+.085*Math.sin(b);
       }
-      source=context.createBufferSource();source.buffer=buffer;source.loop=true;
+      source=context.createBufferSource();nodes.push(source);source.buffer=buffer;source.loop=true;
       const filter=context.createBiquadFilter();filter.type="lowpass";filter.frequency.value=1050;filter.Q.value=.55;
       const gain=context.createGain();gain.gain.value=0;
-      source.connect(filter);filter.connect(gain);
+      nodes.push(filter,gain);source.connect(filter);filter.connect(gain);
       const pan=typeof context.createStereoPanner==="function"?context.createStereoPanner():null;
-      if(pan){gain.connect(pan);pan.connect(context.destination);}else gain.connect(context.destination);
+      if(pan){nodes.push(pan);gain.connect(pan);pan.connect(context.destination);}else gain.connect(context.destination);
       source.start();context.resume().catch(()=>{});
       return {
         update(t,x){
@@ -76,7 +116,8 @@
       };
     }catch(e){
       try{source?.stop();}catch(e){}
-      try{context?.close().catch(()=>{});}catch(e){}
+      for(const n of nodes)try{n.disconnect?.();}catch(e){}
+      if(owned)try{context?.close().catch(()=>{});}catch(e){}
       return null;
     }
   }
@@ -91,7 +132,7 @@
     if(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
     const chosen=rewardModes.includes(reward)?reward:nextReward();
     const mine=ticket;
-    const motor=chosen==="plane"?createPlaneMotor(soundAllowed):null;
+    const motor=chosen==="plane"?createPlaneMotor(soundAllowed):chosen==="car"?createCarMotor(soundAllowed):null;
     pendingMotor=motor;
     let fallbackHandle=null;
     let fallbackShown=false;
@@ -112,7 +153,7 @@
     // context when the audio/celebration has almost finished.
     if(performance.now()-startedAt>(chosen==="plane"?5000:1500)){motor?.close();return;}
     try{
-      session=chosen==='plane'?createFlight(THREE,motor):create(THREE,soundAllowed,chosen);
+      session=chosen==='plane'?createFlight(THREE,motor):create(THREE,soundAllowed,chosen,motor);
       if(typeof fallbackHandle==="function")fallbackHandle();
       session.start();
     }catch(e){
@@ -491,7 +532,7 @@
     return {start(){document.body.appendChild(wrap);resize();started=performance.now();raf=requestAnimationFrame(frame)},stop};
   }
 
-  function create(T,soundAllowed,reward){
+  function create(T,soundAllowed,reward,motor){
     const cfg={
       blue:Math.random()<.25,
       hat:Math.random()<.36,
@@ -683,6 +724,27 @@
       }
     }
     
+    // Sürücü ve yolcu farklı renklerde; geometriler ortak, ek çizim maliyeti düşük.
+    root.name=driving?"reward-driver":"reward-rabbit";
+    let passenger=null,passengerJoints=null;
+    if(driving){
+      passenger=root.clone(true);passenger.name="reward-passenger";passenger.visible=false;scene.add(passenger);
+      root.visible=false;
+      const passengerWhite=mat(cfg.blue?0xf5f1ed:0xbadfff),passengerBelly=mat(cfg.blue?0xfffbf6:0xf0f9ff);
+      const passengerScarf=mat(cfg.blue?0x70bff4:0xf4b262),passengerBow=mat(0x9d89ec);
+      passenger.traverse(o=>{
+        if(!o.isMesh)return;
+        if(o.material===white)o.material=passengerWhite;
+        else if(o.material===belly)o.material=passengerBelly;
+        else if(o.material===scarfMat)o.material=passengerScarf;
+        else if(o.material===bow)o.material=passengerBow;
+      });
+      const cloneJoint=original=>passenger.children[root.children.indexOf(original)];
+      passengerJoints={leftEar:cloneJoint(leftEar),rightEar:cloneJoint(rightEar),leftArm:cloneJoint(leftArm),
+        rightArm:cloneJoint(rightArm),leftFoot:cloneJoint(leftFoot),rightFoot:cloneJoint(rightFoot),tail:cloneJoint(tail)};
+      const passengerProp=passengerJoints.rightArm.children[rightArm.children.indexOf(handProp)];
+      if(passengerProp)passengerProp.visible=false;
+    }
     const flakes=[];
     let snowman=null,snowArm=null,snowScarf=null;
     const snowStyle=Math.floor(Math.random()*4);
@@ -736,7 +798,6 @@
     }
     const car=new T.Group(), door=new T.Group();
     const wheels=[], exhaust=[];
-    let motor=null;
     if(driving){
       const colors=[0xffd000,0xe52329,0xff7900,0x68d52b,0x1767dd,0x853cc8,0x151515,0xffffff,0xd4af37];
       lastCar=(lastCar+1+Math.floor(Math.random()*(colors.length-1)))%colors.length;
@@ -802,21 +863,6 @@
       }
       car.scale.setScalar(1.35);car.rotation.y=-.12;scene.add(car);
     }
-    if(driving&&typeof soundAllowed==="function"&&soundAllowed()){
-      try{
-        const AC=window.AudioContext||window.webkitAudioContext;
-        if(AC){
-          const ctx=new AC(),gain=ctx.createGain(),filter=ctx.createBiquadFilter();
-          filter.type="lowpass";filter.frequency.value=350;gain.gain.value=0;
-          filter.connect(gain);gain.connect(ctx.destination);
-          const oscillators=[1,1.51,2.01].map((ratio,i)=>{
-            const o=ctx.createOscillator(),g=ctx.createGain();o.type=i===0?"sawtooth":"triangle";g.gain.value=i===0?.55:.22;o.connect(g);g.connect(filter);o.start();return {o,ratio};
-          });
-          ctx.resume().catch(()=>{});
-          motor={ctx,gain,filter,oscillators};
-        }
-      }catch(e){console.warn("Motor audio unavailable",e);}
-    }
     const mode=cfg.dance;
     const beginning=performance.now();
     let raf=0,stopped=false,lastRender=0;
@@ -824,7 +870,7 @@
       if(stopped)return;
       stopped=true;
       cancelAnimationFrame(raf);
-      if(motor){motor.ctx.close().catch(()=>{});motor=null;}
+      motor?.close();motor=null;
       wrap.remove();
       
       renderer.dispose();
@@ -835,11 +881,11 @@
     function frame(now){
       if(stopped)return;
       const t=(now-beginning)/1000;
-      if(t>=(driving?8:snowy?4.5:2.75)){stop();return;}
+      if(t>=(driving?9.6:snowy?4.5:2.75)){stop();return;}
       if(now-lastRender<(driving?16:32)){raf=requestAnimationFrame(frame);return;}
       lastRender=now;
       if(t<.2)wrap.style.opacity=String(Math.min(1,t/.2));
-      else if(t>(driving?7.7:snowy?4.2:2.45))wrap.style.opacity=String(Math.max(0,((driving?8:snowy?4.5:2.75)-t)/.3));
+      else if(t>(driving?9.3:snowy?4.2:2.45))wrap.style.opacity=String(Math.max(0,((driving?9.6:snowy?4.5:2.75)-t)/.3));
       else wrap.style.opacity="1";
       const wave=t*14;
       if(mode===0){
@@ -868,28 +914,40 @@
       if(driving){
         const clamp=v=>Math.max(0,Math.min(1,v));
         const smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
-        const arrival=clamp(t/1.35),departure=clamp((t-6.6)/1.4);
+        const arrival=clamp(t/1.35),departure=clamp((t-8.15)/1.45);
         car.position.x=-8+7*(1-Math.pow(1-arrival,3))+10*departure*departure;
         car.rotation.z=.065*Math.sin(Math.PI*arrival)-.055*Math.sin(Math.PI*departure);
         const rev=arrival<1?1-arrival:departure>0?Math.min(1,.35+departure):.12;
         exhaust.forEach((p,i)=>{p.visible=(arrival<.35||departure>0)&&Math.sin(t*46+i*2)>.05;p.scale.x=.22+.20*rev+.10*Math.sin(t*31+i);});
-        if(motor){try{
-          const at=motor.ctx.currentTime;
-          const audible=typeof soundAllowed==="function"&&soundAllowed()&& (arrival<1||departure>0);
-          motor.gain.gain.setTargetAtTime(audible?.065:0,at,.035);
-          motor.filter.frequency.setTargetAtTime(220+rev*1050,at,.04);
-          motor.oscillators.forEach(({o,ratio})=>o.frequency.setTargetAtTime((38+rev*95)*ratio,at,.04));
-        }catch(e){motor.ctx.close().catch(()=>{});motor=null;}}
+        if(motor)motor.update(rev,arrival<1||departure>0,car.position.x/5);
         wheels.forEach(w=>w.rotation.z=-car.position.x/.54);
-        const open=smooth((t-1.35)/.30)*(1-smooth((t-6.15)/.35));
+        const open=smooth((t-1.35)/.30)*(1-smooth((t-7.75)/.35));
         door.rotation.z=-1.38*open;
-        const out=smooth((t-1.85)/.85),back=smooth((t-5.15)/.85),step=out*(1-back);
-        root.visible=t>=1.85&&t<6;
+        const out=smooth((t-1.85)/.85),back=smooth((t-7.05)/.70),step=out*(1-back);
+        root.visible=t>=1.85&&t<7.75;
         root.scale.setScalar(.42+.30*step);
-        const pos=car.localToWorld(new T.Vector3(-.05+.72*step,.53*(1-step),.42+1.10*step));
+        const pos=car.localToWorld(new T.Vector3(-.05+.77*step,.53*(1-step),.42+1.10*step));
         root.position.x=pos.x;root.position.z=pos.z;
         root.position.y=pos.y+(step>.99?root.position.y:.42*Math.sin(Math.PI*step));
         if(step<.99){root.rotation.z=-.30*(1-step);root.rotation.y=-.35*(1-step);}
+        // İkinci tavşan aynı görünen kapıdan biraz sonra çıkar; solda dans eder
+        // ve sürücüden önce araca döner. İki figür aynı anda görünür.
+        const out2=smooth((t-2.48)/.88),back2=smooth((t-6.22)/.78),step2=out2*(1-back2);
+        passenger.visible=t>=2.48&&t<7.0;
+        passenger.scale.setScalar(.42+.30*step2);
+        const swing=wave+2.2;
+        const pos2=car.localToWorld(new T.Vector3(-.05-.83*step2,.53*(1-step2),.42+1.12*step2));
+        passenger.position.set(pos2.x,pos2.y+(step2>.99?.21*Math.abs(Math.sin(swing)):.42*Math.sin(Math.PI*step2)),pos2.z);
+        passenger.rotation.y=step2>.99?.32*Math.sin(swing*.49):.35*(1-step2);
+        passenger.rotation.z=step2>.99?.17*Math.sin(swing*.6):.30*(1-step2);
+        passengerJoints.leftEar.rotation.z=-.10+Math.sin(swing*.72)*.27;
+        passengerJoints.rightEar.rotation.z=.10-Math.sin(swing*.82)*.24;
+        passengerJoints.leftArm.rotation.z=Math.sin(swing)*.75-.28;
+        passengerJoints.rightArm.rotation.z=-Math.sin(swing+.7)*.72+.33;
+        passengerJoints.leftFoot.rotation.x=Math.sin(swing)*.5;
+        passengerJoints.rightFoot.rotation.x=Math.sin(swing+Math.PI)*.5;
+        passengerJoints.tail.rotation.y=Math.sin(swing*1.2)*.3;
+
       }
       if(snowy){
         snowman.position.y=(snowStyle===1?.26:.12)*Math.abs(Math.sin(t*(snowStyle===2?5:9)));
