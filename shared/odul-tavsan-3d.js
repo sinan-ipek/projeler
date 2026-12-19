@@ -1,15 +1,19 @@
-/* Reward 3D Rabbit v3.14.1 — arabada iki tavşan, ortak Web Audio motor sesleri.
+/* Reward 3D Rabbit v3.15.0 — seçili ödüllerden rastgele seçim.
    Shared Chess3D loader starts only when a feature requests 3D.
    3D work runs only during success; SVG remains the fallback. */
 (()=>{
   "use strict";
-  let session=null, ticket=0, rewardBag=[],lastReward=null,lastCar=-1;
+  let session=null,ticket=0,rewardBag=[],bagSignature="",lastReward=null,lastCar=-1,activeMode=null;
   const rewardModes=["rabbit","car","snow","plane"];
-  function nextReward(){
+  function nextReward(allowed){
+    const choices=rewardModes.filter(mode=>allowed.includes(mode));
+    if(!choices.length)return null;
+    const signature=choices.join("|");
+    if(signature!==bagSignature){rewardBag=[];bagSignature=signature;}
     if(!rewardBag.length){
-      rewardBag=rewardModes.slice();
+      rewardBag=choices.slice();
       for(let i=rewardBag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[rewardBag[i],rewardBag[j]]=[rewardBag[j],rewardBag[i]];}
-      if(rewardBag[rewardBag.length-1]===lastReward){[rewardBag[0],rewardBag[rewardBag.length-1]]=[rewardBag[rewardBag.length-1],rewardBag[0]];}
+      if(rewardBag.length>1&&rewardBag[rewardBag.length-1]===lastReward){[rewardBag[0],rewardBag[rewardBag.length-1]]=[rewardBag[rewardBag.length-1],rewardBag[0]];}
     }
     return lastReward=rewardBag.pop();
   }
@@ -123,21 +127,24 @@
   }
   const preload=()=>window.Chess3D?.load()??window.Reward3D?.load()??Promise.resolve(null);
   function stop(){
-    ticket++;
+    ticket++;activeMode=null;
     pendingMotor?.close();pendingMotor=null;
     if(session){session.stop();session=null;}
   }
-  async function dance(fallback,reward,soundAllowed){
+  async function dance(fallback,reward,soundAllowed,allowed=rewardModes){
     stop();
     if(window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
-    const chosen=rewardModes.includes(reward)?reward:nextReward();
+    const choices=rewardModes.filter(mode=>Array.isArray(allowed)&&allowed.includes(mode));
+    const chosen=rewardModes.includes(reward)?(choices.includes(reward)?reward:null):nextReward(choices);
+    if(!chosen)return;
+    activeMode=chosen;
     const mine=ticket;
     const motor=chosen==="plane"?createPlaneMotor(soundAllowed):chosen==="car"?createCarMotor(soundAllowed):null;
     pendingMotor=motor;
     let fallbackHandle=null;
     let fallbackShown=false;
     const showFallback=()=>{
-      if(!fallbackShown&&ticket===mine){fallbackShown=true;fallbackHandle=fallback?.();}
+      if(!fallbackShown&&ticket===mine){fallbackShown=true;fallbackHandle=fallback?.(chosen);}
     };
     let fallbackTimer=setTimeout(showFallback,350);
     let THREE=null;try{THREE=await preload();}catch(e){}
@@ -146,12 +153,12 @@
     pendingMotor=null;
     if(!THREE){
       motor?.close();
-      showFallback();
+      showFallback();activeMode=null;
       return;
     }
     // On slow networks SVG may already be playing. Never allocate a new GPU
     // context when the audio/celebration has almost finished.
-    if(performance.now()-startedAt>(chosen==="plane"?5000:1500)){motor?.close();return;}
+    if(performance.now()-startedAt>(chosen==="rabbit"?1500:5000)){motor?.close();activeMode=null;return;}
     try{
       session=chosen==='plane'?createFlight(THREE,motor):create(THREE,soundAllowed,chosen,motor);
       if(typeof fallbackHandle==="function")fallbackHandle();
@@ -159,11 +166,11 @@
     }catch(e){
       console.warn("Igor 3D rabbit unavailable",e);
       motor?.close();session?.stop();session=null;
-      showFallback();
+      showFallback();activeMode=null;
     }
   }
   let startedAt=0;
-  const api={dance(fallback,reward,soundAllowed){startedAt=performance.now();return dance(fallback,reward,soundAllowed)},stop,preload};
+  const api={dance(fallback,reward,soundAllowed,allowed){startedAt=performance.now();return dance(fallback,reward,soundAllowed,allowed)},stop,preload,activeReward:()=>activeMode};
   window.Reward3DRabbit=api;
   // Tam ekran, bağımsız uçak ödülü. Ekrandaki diğer düğmeler tıklanabilir kalır.
   function createFlight(T,motor){
@@ -434,7 +441,7 @@
       if(stopped)return;
       stopped=true;cancelAnimationFrame(raf);wrap.remove();motor?.close();motor=null;
       renderer.dispose();geometries.forEach(g=>g.dispose());materials.forEach(m=>m.dispose());
-      if(session?.stop===stop)session=null;
+      if(session?.stop===stop){session=null;activeMode=null;}
     }
     function frame(now){
       if(stopped)return;
@@ -876,7 +883,7 @@
       renderer.dispose();
       geometries.forEach(g=>g.dispose());
       materials.forEach(m=>m.dispose());
-      if(session?.stop===stop)session=null;
+      if(session?.stop===stop){session=null;activeMode=null;}
     }
     function frame(now){
       if(stopped)return;

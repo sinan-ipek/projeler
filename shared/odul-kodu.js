@@ -1,4 +1,4 @@
-/* Ortak Ödül Kodu v1.6 — Satranç Igor kutlamasından ayrıştırıldı.
+/* Ortak Ödül Kodu v1.7 — Satranç Igor kutlamasından ayrıştırıldı.
    Kullanım: OdulKodu.kutla();   OdulKodu.temizle();
    Havai fişek, konfeti, 3B tavşan, araba, kardan adam ve paraşütlü uçak ödülleri.
    Üç boyutlu tavşan yüklenemezse satrançtaki SVG tavşan kullanılır.
@@ -152,44 +152,91 @@ function igorDanceRabbitSvg(){
   
 // Bütün OdulKodu kullanan sayfalarda ortak tercih kutuları.
 // Kutular ödül verildiğinde görünür, değerleri diğer sayfalarda da korunur.
-const preferenceKey="projeler.odul.tercihler.v1";
-let rewardPreferences={sound:true,rabbit:true};
+// Ses ayrı, dört ana ödül ayrı ayrı seçilebilir. Tercihler bütün uygulamalarda ortaktır.
+const preferenceKey="projeler.odul.tercihler.v2";
+const rewardModes=["snow","rabbit","car","plane"];
+const preferenceKeys=["sound",...rewardModes];
+const defaultPreferences=()=>({sound:true,snow:true,rabbit:true,car:true,plane:true});
+let rewardPreferences=defaultPreferences();
 try{
  const saved=localStorage.getItem(preferenceKey);
- if(saved){const previous=JSON.parse(saved);for(const key of ["sound","rabbit"])if(typeof previous?.[key]==="boolean")rewardPreferences[key]=previous[key];}
- else{
-  // Eski satranç tercihleri bir kez ortak kütüphaneye taşınır.
-  const legacySound=localStorage.getItem("chess_igor_victory_sound"),legacyRabbit=localStorage.getItem("chess_igor_rabbit");
-  if(legacySound!==null)rewardPreferences.sound=legacySound!=="off";
-  if(legacyRabbit!==null)rewardPreferences.rabbit=legacyRabbit!=="off";
-  if(legacySound!==null||legacyRabbit!==null)localStorage.setItem(preferenceKey,JSON.stringify(rewardPreferences));
+ if(saved){
+  const previous=JSON.parse(saved);
+  for(const key of preferenceKeys)if(typeof previous?.[key]==="boolean")rewardPreferences[key]=previous[key];
+ }else{
+  // v1'de "Tavşan" bütün karakter ödüllerini açıp kapatıyordu.
+  const old=localStorage.getItem("projeler.odul.tercihler.v1");
+  const previous=old?JSON.parse(old):null;
+  const legacySound=localStorage.getItem("chess_igor_victory_sound");
+  const legacyRabbit=localStorage.getItem("chess_igor_rabbit");
+  const enabled=typeof previous?.rabbit==="boolean"?previous.rabbit:legacyRabbit!=="off";
+  rewardPreferences.sound=typeof previous?.sound==="boolean"?previous.sound:legacySound!=="off";
+  for(const key of rewardModes)rewardPreferences[key]=enabled;
+  localStorage.setItem(preferenceKey,JSON.stringify(rewardPreferences));
  }
 }catch(e){}
 let rewardControls=null,hidePreferencesTimer=null,keepControls=false;
+const rewardLabels={
+ tr:{sound:"Ses",snow:"Kardan Adam",rabbit:"Tavşan",car:"Araba",plane:"Uçak",group:"Ödül tercihleri"},
+ de:{sound:"Ton",snow:"Schneemann",rabbit:"Hase",car:"Auto",plane:"Flugzeug",group:"Belohnungen"},
+ en:{sound:"Sound",snow:"Snowman",rabbit:"Rabbit",car:"Car",plane:"Airplane",group:"Reward choices"}
+};
+function rewardLanguage(){
+ const candidates=[document.getElementById("simpleLang")?.value,document.getElementById("lang")?.value,
+  document.getElementById("language")?.value,document.documentElement?.lang];
+ try{candidates.push(localStorage.getItem("learnLanguage"));}catch(e){}
+ return candidates.find(x=>rewardLabels[x])||"tr";
+}
 function getPreferences(){return {...rewardPreferences};}
+function enabledRewards(){return rewardModes.filter(mode=>rewardPreferences[mode]);}
+function syncControlLabels(){
+ if(!rewardControls)return;
+ const labels=rewardLabels[rewardLanguage()];
+ rewardControls.setAttribute("aria-label",labels.group);
+ for(const input of rewardControls.querySelectorAll("[data-reward-option]")){
+  const label=input.parentNode?.lastChild;
+  if(label&&label.nodeType===3)label.textContent=labels[input.dataset.rewardOption];
+ }
+}
 function applyPreferences(patch,persist=true){
  if(!patch||typeof patch!=="object")return getPreferences();
- for(const key of ["sound","rabbit"])if(typeof patch[key]==="boolean")rewardPreferences[key]=patch[key];
+ for(const key of preferenceKeys)if(typeof patch[key]==="boolean")rewardPreferences[key]=patch[key];
  if(persist)try{localStorage.setItem(preferenceKey,JSON.stringify(rewardPreferences))}catch(e){}
  if(!rewardPreferences.sound)stopSound();
  else if(persist&&patch.sound===true)primeSound();
- if(!rewardPreferences.rabbit){igorRabbitCleanup?.();window.Reward3DRabbit?.stop();}
+ if(!rewardPreferences.rabbit)igorRabbitCleanup?.();
+ const active=window.Reward3DRabbit?.activeReward?.();
+ if((active&&!rewardPreferences[active])||!enabledRewards().length)window.Reward3DRabbit?.stop();
  for(const input of rewardControls?.querySelectorAll("[data-reward-option]")||[])input.checked=rewardPreferences[input.dataset.rewardOption];
  document.dispatchEvent(new CustomEvent("odul-tercih-degisti",{detail:getPreferences()}));
  return getPreferences();
 }
 window.addEventListener("storage",e=>{
- if(e.key===preferenceKey)try{applyPreferences(e.newValue?JSON.parse(e.newValue):{sound:true,rabbit:true},false)}catch(err){}
+ if(e.key===preferenceKey)try{applyPreferences(e.newValue?JSON.parse(e.newValue):defaultPreferences(),false)}catch(err){}
 });
-function prepareRewardControls(){
- if(rewardControls?.isConnected)return rewardControls;
+document.addEventListener("change",e=>{if(["simpleLang","lang","language"].includes(e.target?.id))syncControlLabels();});
+function inlineControls(box,toolbar){
+ box.style.position="static";
+ box.style.flex="0 1 auto";
+ box.style.maxWidth="100%";
+ box.style.background="transparent";
+ box.style.border="0";
+ box.style.boxShadow="none";
+ box.style.left=box.style.top=box.style.right=box.style.bottom="auto";
+ if(box.parentNode!==toolbar)toolbar.insertBefore(box,toolbar.firstChild);
+}
+function prepareRewardControls(host=null){
+ if(rewardControls?.isConnected){
+  if(host)inlineControls(rewardControls,host);
+  syncControlLabels();
+  return rewardControls;
+ }
  const box=document.createElement("div");
  box.id="odul-tercih-kutulari";
  box.setAttribute("role","group");
- box.setAttribute("aria-label","Ödül tercihleri");
- // No yellow container: two plain inline options.
- box.style.cssText="display:none;align-items:center;gap:12px;padding:4px 6px;font:600 14px system-ui,Arial,sans-serif;color:#29364a;box-sizing:border-box;white-space:nowrap";
- for(const [key,name] of [["sound","Ses"],["rabbit","Tavşan"]]){
+ box.setAttribute("aria-label",rewardLabels[rewardLanguage()].group);
+ box.style.cssText="display:none;align-items:center;justify-content:center;flex-wrap:wrap;gap:8px 12px;padding:4px 6px;font:600 14px system-ui,Arial,sans-serif;color:#29364a;box-sizing:border-box;max-width:min(96vw,470px)";
+ for(const key of preferenceKeys){
   const label=document.createElement("label");
   label.style.cssText="display:inline-flex;align-items:center;gap:6px;cursor:pointer;white-space:nowrap";
   const input=document.createElement("input");
@@ -198,20 +245,13 @@ function prepareRewardControls(){
   input.dataset.rewardOption=key;
   input.style.cssText="width:17px;height:17px;margin:0;accent-color:#2874c6;cursor:pointer";
   input.addEventListener("change",()=>applyPreferences({[key]:input.checked}));
-  label.append(input,document.createTextNode(name));
+  label.append(input,document.createTextNode(rewardLabels[rewardLanguage()][key]));
   box.appendChild(label);
  }
- // Place options IN an existing button toolbar so they never cover the buttons.
- const toolbar=document.querySelector(".bottom");
- if(toolbar){
-  box.style.position="static";
-  box.style.flex="0 0 auto";
-  box.style.background="transparent";
-  box.style.border="0";
-  box.style.boxShadow="none";
-  toolbar.insertBefore(box,toolbar.firstChild);
- }else{
-  // Other activities: separate lightweight control positioned in free viewport space.
+ const toolbar=host||document.querySelector(".bottom");
+ if(toolbar)inlineControls(box,toolbar);
+ else{
+  // Ekranın boş bir bölümünde, panel ve düğmelerin üzerine gelmeden göster.
   box.style.position="fixed";
   box.style.zIndex="10039";
   box.style.background="white";
@@ -340,6 +380,7 @@ for(const type of ["pointerdown","pointerup","keydown","click"])document.addEven
  if(rewardPreferences.sound&&(!sharedAudio||sharedAudio.state!=="running"||!bufferPending))primeSound();
 },{capture:true,passive:true});
 function pinControls(){keepControls=true;showRewardControls();}
+function mountControls(host){if(!host)return null;keepControls=true;clearTimeout(hidePreferencesTimer);const box=prepareRewardControls(host);box.style.display="flex";return box;}
 function kutla(options={}){
  const now=performance.now();if(now-lastCelebration<650)return;
  lastCelebration=now;
@@ -348,14 +389,22 @@ function kutla(options={}){
    (typeof options.soundAllowed!=="function"||options.soundAllowed());
  if(soundAllowed())playSound(soundAllowed);
  igorFireworks();
- if(options.rabbit!==false&&rewardPreferences.rabbit){
-  if(window.Reward3DRabbit){window.Reward3DRabbit.dance(()=>{igorDanceRabbitSvg();return igorRabbitCleanup;},options.reward,soundAllowed);}
-  else igorDanceRabbitSvg();
+ const allowed=enabledRewards();
+ igorRabbitCleanup?.();
+ if(options.rabbit===false||!allowed.length||(rewardModes.includes(options.reward)&&!allowed.includes(options.reward))){
+  window.Reward3DRabbit?.stop();return;
  }
+ if(window.Reward3DRabbit){
+  window.Reward3DRabbit.dance(chosen=>{
+   // WebGL yoksa başka, işaretsiz bir ödülle değiştirme.
+   if(chosen!=="rabbit"||!rewardPreferences.rabbit)return;
+   igorDanceRabbitSvg();return igorRabbitCleanup;
+  },options.reward,soundAllowed,allowed);
+ }else if(allowed.includes("rabbit")&&(!options.reward||options.reward==="rabbit"))igorDanceRabbitSvg();
 }
 function temizle(){
  stopSound();
  igorFireworksCleanup?.();igorRabbitCleanup?.();window.Reward3DRabbit?.stop();
 }
-window.OdulKodu=Object.freeze({kutla,temizle,getPreferences,setPreferences:applyPreferences,primeSound,stopSound,audioContext,pinControls,version:"1.6"});
+window.OdulKodu=Object.freeze({kutla,temizle,getPreferences,setPreferences:applyPreferences,primeSound,stopSound,audioContext,pinControls,mountControls,enabledRewards,version:"1.7"});
 })();

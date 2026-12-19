@@ -669,7 +669,8 @@ body.igor-mode #chessPlaybackControls{display:none!important}
 #igorPanel .igor-sound-toggle{display:flex;align-items:center;justify-content:flex-end;gap:5px;margin:5px 2px 0;color:#555;font:400 12px system-ui,sans-serif;cursor:pointer;user-select:none}
 #igorPanel .igor-sound-toggle input{width:13px;height:13px;accent-color:#b58e00;margin:0;cursor:pointer}
 #igorPanel .igor-celebration-options{display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:12px;margin:5px 2px 0}
-#igorPanel .igor-celebration-options .igor-sound-toggle{margin:0}
+#igorPanel #odul-tercih-kutulari{font-size:12px!important;justify-content:flex-end!important;gap:6px 9px!important;padding:2px!important}
+#igorPanel #odul-tercih-kutulari input{width:13px!important;height:13px!important;accent-color:#b58e00!important}
 </style>
 <style id="kidsPieceThemesV2">#pieceThemeBtn{white-space:nowrap}</style>
 <style id="chessThreatVisualV3123">
@@ -736,8 +737,8 @@ button:focus-visible{outline:2px solid #b58e00;outline-offset:2px}
 .capturedRow{display:flex!important;justify-content:flex-start!important;align-items:center;gap:12px!important}
 .capturedPieces{justify-content:flex-start!important;flex:0 1 auto!important;text-align:left!important}
 </style><script src="../shared/odul-3d-loader.js?v=1.0"></script>
-<script src="../shared/odul-tavsan-3d.js?v=3.14.1"></script>
-<script src="../shared/odul-kodu.js?v=1.6"></script>
+<script src="../shared/odul-tavsan-3d.js?v=3.15.0"></script>
+<script src="../shared/odul-kodu.js?v=1.7"></script>
 </head>
 
 <body>
@@ -3814,10 +3815,7 @@ button:focus-visible{outline:2px solid #b58e00;outline-offset:2px}
     const select=igorBooks.map((title,i)=>'<option value="'+(i+1)+'">'+('Kitap '+(i+1))+'</option>').join("");
     panel.innerHTML=
       '<select id="igorBook" aria-label="Kitap seç">'+select+'</select>'+ 
-      '<div class="igor-celebration-options">'+
-        '<label class="igor-sound-toggle"><input id="igorVictorySound" type="checkbox"> Ses</label>'+
-        '<label class="igor-sound-toggle"><input id="igorRabbitToggle" type="checkbox"> Tavşan</label>'+
-      '</div>'+
+      '<div class="igor-celebration-options"></div>'+
       '<p id="igorTask"></p>'+
       '<div id="igorChoices" aria-label="Cevap seçenekleri"></div>'+
       '<p id="igorFeedback" aria-live="polite"></p>'+
@@ -3830,17 +3828,7 @@ button:focus-visible{outline:2px solid #b58e00;outline-offset:2px}
       '</form>'+
       '<button id="igorFlip" type="button">↻ Tahtayı Çevir</button>';
     document.querySelector(".sideInfo").prepend(panel);
-    const victorySoundCheckbox=document.getElementById("igorVictorySound");
-    const rabbitCheckbox=document.getElementById("igorRabbitToggle");
-    function refreshRewardPreferences(){
-      const prefs=window.OdulKodu?.getPreferences()||{sound:true,rabbit:true};
-      victorySoundCheckbox.checked=prefs.sound;
-      rabbitCheckbox.checked=prefs.rabbit;
-    }
-    refreshRewardPreferences();
-    victorySoundCheckbox.addEventListener("change",()=>window.OdulKodu?.setPreferences({sound:victorySoundCheckbox.checked}));
-    rabbitCheckbox.addEventListener("change",()=>window.OdulKodu?.setPreferences({rabbit:rabbitCheckbox.checked}));
-    document.addEventListener("odul-tercih-degisti",refreshRewardPreferences);
+    window.OdulKodu?.mountControls(panel.querySelector(".igor-celebration-options"));
     window.IgorReading?.mount(panel,{
       jump:(book,no)=>igorLoad(book,no),
       getProblem:()=>igorCurrent
@@ -3964,5 +3952,5 @@ button:focus-visible{outline:2px solid #b58e00;outline-offset:2px}
 </script>
 <script defer src="three-loader.js?v=3.11.1"></script>
 <script src="/projeler/shared-ui.js?v=20261018-home"></script>
-<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=3.14.5"></script><script src="board-colors.js?v=1.7.4"></script><script defer src="threat-fx.js?v=3.12.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=3.14.0"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.15.7 · Ödül v1.6: iki tavşan ve ses</div></body>
+<script src="stockfish-adapter.js?v=1.7.0"></script><script src="stockfish-opponent.js?v=1.9.0"></script><script src="simple-ui.js?v=3.14.5"></script><script src="board-colors.js?v=1.7.4"></script><script defer src="threat-fx.js?v=3.12.3"></script><script src="mate-animation.js?v=3.7.3"></script><script src="chess-playback.js?v=1.8.0"></script><script src="live-analysis.js?v=3.14.0"></script><script src="chess-file-io.js?v=1.8.2"></script><div class="versionNote">v3.15.8 · Ödül v1.7: seçim kutuları</div></body>
 </html>
