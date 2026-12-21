@@ -247,7 +247,65 @@ for(let i=0;i<118;i++){
 bake(stems);
 const pollen=points(grove,610,()=>[V(range(-12,12),range(-3,8),range(-12,8)),C(choice([0xffdb7a,0xffedb5,0xf6eaa6]))],.067,.87);
 const bloom=points(grove,330,i=>[V(range(-21,21),range(-6,13),range(-24,-7)),C(choice([0xffd073,0xc0e696,0xffdf8f,0x85ecca]))],1.24,.26,blurTex);
-const amber=paint(0x883319,52,0x966b45),dark=paint(0x2d0e0a,63,0x814636),rust=paint(0x592013,41,0x6a462e),seam=paint(0x190f0c,34),hair=paint(0xd79754,8),lens=paint(0x140e12,90,0xd4e5e9),gleam=flat(0xfff0ce);
+const amber=paint(0x883319,52,0x966b45),dark=paint(0x2d0e0a,63,0x814636),rust=paint(0x592013,41,0x6a462e),seam=paint(0x190f0c,34),hair=paint(0xd79754,8),lens=paint(0x140e12,72,0x6e6c6d),gleam=flat(0xfff0ce);
+// Tileable height fields, evaluated once. Derive relief from the local
+// height gradient so the highlights change when seen from the other eye.
+function microRelief(plant){
+ const save=seed;seed=plant?28174:731;
+ const N=512,K=plant?10:13,sites=Array.from({length:K*K},()=>[range(.17,.83),range(.18,.82),rnd()]);
+ const map=tex(N,N,c=>{
+  const pix=c.createImageData(N,N);
+  for(let i=0;i<N*N;i++){
+   let x=i%N*K/N,y=floor(i/N)*K/N;
+   let a=x+.12*sin(TAU*(y+2*x/K))+.043*cos(TAU*(2*y-x));
+   let b=y+.102*cos(TAU*(x-y*3/K))+.055*sin(TAU*(x+2*y));
+   let d=10,f=10,v=0;
+   for(let j=floor(a)-1;j<=floor(a)+1;j++)for(let k=floor(b)-1;k<=floor(b)+1;k++){
+    let [u,w,z]=sites[(j+K)%K+K*((k+K)%K)],h=(a-j-u)**2+(b-k-w)**2;
+    if(h<d){f=d;d=h;v=z}else f=min(f,h)
+   }
+   let p=sqrt(d),edge=sqrt(f)-p;
+   let h=plant?125+38*v-59*exp(-40*edge)+28*exp(-10*edge)-47*d:
+    145-106*exp(-32*d)+42*exp(-240*(p-.21)**2)+15*sin(22*TAU*(b*.19+x/K))+14*exp(-28*edge);
+   let val=h+range(-18,18);
+   pix.data.set([val,val,val,255],4*i)
+  }
+  c.putImageData(pix,0,0);
+  if(plant)for(let [x,y] of [[85,99],[357,73],[185,247],[416,334],[146,436],[289,393]]){
+   c.save();c.translate(x,y);c.rotate(rnd()*PI);
+   for(let [w,h,l] of [[22,15,66],[21,14,146],[18,12,216],[15,7,154],[13,4,43],[10,2,12]]){
+    c.fillStyle='rgb('+l+','+l+','+l+')';c.beginPath();c.ellipse(0,0,w,h,0,0,TAU);c.fill()
+   }c.restore()
+  }
+ });
+ seed=save;map.colorSpace=T.NoColorSpace;map.wrapS=map.wrapT=T.RepeatWrapping;
+ map.repeat.set(plant?36:4,plant?17:6);
+ return map
+}
+const cuticle=microRelief(false);
+lamina.bumpMap=microRelief(true);lamina.bumpScale=.014;
+for(let m of [amber,rust,dark]){m.bumpMap=cuticle;m.bumpScale=.011;
+ m.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ float h=texture2D(bumpMap,vBumpMapUv).r;
+ float scute=texture2D(bumpMap,vBumpMapUv*.41).r;
+ float grooves=sin(161.*vBumpMapUv.y+2.*sin(12.*vBumpMapUv.x)+14.*scute);
+ float fade=1.-smoothstep(.004,.03,length(fwidth(vBumpMapUv)));
+ diffuseColor.rgb*=1.+.17*grooves*fade;
+ diffuseColor.rgb*=clamp(.03+1.34*h+.81*(scute-.5),.18,1.26);
+ `)};m.shininess=21;m.specular.multiplyScalar(.71)}
+lamina.onBeforeCompile=shader=>{shader.fragmentShader=shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+ float surfaceHeight=texture2D(bumpMap,vBumpMapUv).r;
+ diffuseColor.rgb*=clamp(.11+1.59*surfaceHeight,.27,1.47);
+ `)};
+const beforeSetae=seed;
+const down=paint(0xcbe37f,16),stalk=new T.CylinderGeometry(.0006,.006,1,4,1,true);
+for(let i=0;i<635;i++){
+ let x=range(-5.4,4.7),z=range(-1.99,1.99);
+ if(hypot(x-1.24,z-.14)<.89)continue;
+ let a=V(x,ground(x,z)-.003,z),h=range(.023,.126);
+ span(mesh(leaf,stalk,down),a,a.clone().add(V(-h*range(.09,.63),h,.18*h*sin(i))))
+}
+bake(leaf);seed=beforeSetae;
 const ant=group(garden),torso=group(ant),head=group(torso,.88,.01,0),abd=group(torso,-.99,.05,0);
 function shell(g,m,x,y,z,l,h,w,taper,bumps=0){
  let o=mesh(g,surface(36,36,(u,v)=>{let t=-cos(PI*u),b=TAU*v,r=sin(PI*u)*(1+t*taper)*(1+bumps*cos(4*PI*t));return V(t*l,h*r*cos(b)+.03*(1-t*t),w*r*sin(b))}),m,x,y,z);return o
@@ -264,13 +322,31 @@ oval(torso,rust,-.28,.055,0,.264,.217,.254);
 oval(torso,dark,-.69,.06,0,.23,.115,.138);
 oval(torso,amber,-.66,.15,0,.108,.135,.14);
 shell(head,amber,.07,-.018,0,.468,.412,.439,-.03).rotation.z=-.36;
+const faceSeed=seed,bristleRoot=paint(0x401c10,9),pit=new T.SphereGeometry(1,7,4),bristle=new T.CylinderGeometry(.00012,.0026,1,4,1,true);
+for(let i=0;i<295;i++){
+ let x=range(-.96,.965),b=range(0,TAU),k=sqrt(1-x*x)*(1-x*.03);
+ let a=V(.468*x,.412*k*cos(b)+.03*(1-x*x),.439*k*sin(b)).applyAxisAngle(V(0,0,1),-.36).add(V(.07,-.018,0));
+ if(hypot(a.x-.153,a.y-.102)<.159)continue;
+ let n=V(x,k*cos(b),k*sin(b)).normalize().applyAxisAngle(V(0,0,1),-.36);
+ let h=range(.018,.064)*(i%9?1:1.55);
+ let root=oval(head,bristleRoot,...a.toArray(),.007,.003,.007,pit);root.quaternion.setFromUnitVectors(yAxis,n);
+ spline(head,hair,[a,a.clone().addScaledVector(n,h*.59).add(V(-.14*h,.08*h,0)),a.clone().addScaledVector(n,h).add(V(-.68*h,.21*h,.13*h*sin(i)))],u=>.0028*(1-.96*u),3,3)
+}
+seed=faceSeed;
+const facet=new T.SphereGeometry(1,6,5),cornea=paint(0x211c1a,27,0x788287);
 for(let s of [-1,1]){
  let eye=oval(head,lens,.153,.102,s*.372,.137,.151,.078);eye.rotation.z=.36;
- for(let i=0;i<28;i++){
-  let u=(rnd()-.5)*.177,v=(rnd()-.5)*.18;
-  oval(head,seam,.156+u,.106+v,s*(.372+.078*sqrt(max(.02,1-(u/.135)**2-(v/.15)**2))),.014,.016,.009,lo)
+ for(let j=-9;j<=9;j++)for(let i=-9;i<=9;i++){
+  let a=(i+.5*(j&1))*.148,b=j*.12,r=hypot(a,b);
+  if(r>1.31)continue;
+  let u=a*sin(r)/(r||1),v=b*sin(r)/(r||1),w=cos(r)*s;
+  let p=V(.137*u,.151*v,.078*w).applyAxisAngle(V(0,0,1),.36).add(eye.position);
+  let o=oval(head,cornea,...p.toArray(),.0102,.0102,.006,facet);
+  let n=V(u/.137,v/.151,w/.078).normalize().applyAxisAngle(V(0,0,1),.36);
+  o.quaternion.setFromUnitVectors(V(0,0,1),n)
  }
- oval(head,gleam,.201,.166,s*.445,.023,.021,.01,lo);
+ for(let i=0;i<56;i++)rnd();
+ oval(head,gleam,.201,.166,s*.445,.008,.007,.004,lo);
  spline(head,dark,[V(.36,-.18,.19*s),V(.53,-.25,s*.18),V(.61,-.32,s*.11),V(.625,-.33,0)],u=>.082*(1-u**1.35)+.003,12);
  for(let i=0;i<3;i++)spline(head,rust,[V(.5+i*.032,-.26-i*.02,.165*s),V(.53+i*.025,-.29-i*.02,.08*s)],u=>.018*(1-u)+.002,4,4);
 }
@@ -284,7 +360,8 @@ const antennae=[],legs=[];
 for(let s of [-1,1]){
  const root=V(.32,.222,.18*s),links=[],knots=[];
  for(let i=0;i<11;i++){links.push(shaft(head,i===0?dark:rust,i?.019:.028,i?.016:.024));knots.push(oval(head,i===10?amber:dark,0,0,0,i===0?.033:.022,.023,.022,lo))}
- antennae.push({s,root,links,knots});
+ const hairs=new T.InstancedMesh(bristle,hair,88);hairs.frustumCulled=false;head.add(hairs);
+ antennae.push({s,root,links,knots,hairs});
  for(let j=0;j<3;j++){
   let links=[[.067,.045],[.051,.039],[.039,.016],[.018,.011],[.011,.003]].map(([a,b],i)=>shaft(ant,i===1?amber:dark,a,b));
   let joints=[.079,.054,.044,.024,.016].map(r=>oval(ant,rust,0,0,0,r,r,r,lo));
@@ -399,6 +476,7 @@ const wetAir=new T.ShaderMaterial({side:T.BackSide,depthWrite:false,transparent:
  }`});
 const vault=mesh(scene,new T.SphereGeometry(60,40,27),wetAir);vault.renderOrder=-50;wetAir.depthTest=false;
 life.traverse(o=>{if(o.material)o.renderOrder=-60});
+const seta=new T.Object3D(),radial=V(),at=V(),tipV=V(),segDir=V();
 function walk(t){
  let x=-5.58+3.99*S(.7,8.94,t)+.34*S(10.3,12.4,t)-.26*S(15.7,16.3,t)+.23*S(18.9,22.4,t);
  let pace=fract((x+5.58)/.57),move=S(0,1,t)*S(9,7.1,t)+.21*S(10.2,11,t)*S(13,12,t),cy=.73+ground(x,0);
@@ -417,7 +495,7 @@ function walk(t){
   shade.position.set(x+f,ground(x+f,z)+.023,z);shade.material.opacity=.99-.5*lift
  }
  head.updateWorldMatrix(true,false);
- for(let {s,root,links,knots} of antennae){
+ for(let {s,root,links,knots,hairs} of antennae){
   let probe=S(10.7,15.52,t)*S(16.34,15.66,t)+S(18.9,23.6,t);
   let bend=V(.72,.72+.145*sin(t*2.7+s)+.088*sin(3.21*t),s*(.42+.12*cos(t*2.17+s)));
   let tip=V(1.47+.09*cos(t*2+s),.43+.23*sin(t*2.13+s*1.76),s*(.48+.38*sin(t*1.25+s)));
@@ -426,7 +504,16 @@ function walk(t){
   let last=root;
   for(let i=0;i<11;i++){
    let q=i/10,p=bend.clone().lerp(tip,q);p.y+=.078*sin(PI*q);
-   span(links[i],last,p);knots[i].position.copy(p);last=p
+   span(links[i],last,p);knots[i].position.copy(p);
+   segDir.copy(yAxis).applyQuaternion(links[i].quaternion);
+   for(let j=0;j<8;j++){
+    const a=2.4*j+i;radial.set(cos(a),0,sin(a)).applyQuaternion(links[i].quaternion);
+    at.copy(last).lerp(p,(j+.5)/8).addScaledVector(radial,i?.015:.023);
+    tipV.copy(radial).multiplyScalar(.021+.01*sin(4*a)).addScaledVector(segDir,.016);
+    seta.position.copy(at).addScaledVector(tipV,.5);seta.scale.y=tipV.length();seta.quaternion.setFromUnitVectors(yAxis,tipV.normalize());
+    seta.scale.x=seta.scale.z=.53;seta.updateMatrix();hairs.setMatrixAt(8*i+j,seta.matrix)
+   }
+   hairs.instanceMatrix.needsUpdate=true;last=p
   }
  }
  for(let [batch,arr] of boneBatches){arr.forEach((m,i)=>{m.updateMatrix();batch.setMatrixAt(i,m.matrix)});batch.instanceMatrix.needsUpdate=true}
@@ -437,8 +524,8 @@ function walk(t){
 // The same point stays under the lens. One unit of scale is one decade.
 // Local origins are molecular centres, not the centres of successive views.
 const tracks=[
-[0,-2],[18,-2],[25,-2.16],[31,-2.72],[39,-3.37],[52,-4.41],[60,-5.27],[71,-7.34],[83,-9.13],[93,-9.46],[101,-9.74],[112,-10.51],[130,-13.45],[143,-14.97],[151,-15.27],[160,-15.33],
-[168,-13.45],[173,-10.61],[178,-9.45],[183,-6.74],[189,-4.41],[195,-2.81],[200,-2],[206,-2],[212,-1.34],[223,.42],[228,.62],[237,1.85],[244,3.54],[252,6.1],[258,7.53],[259.8,7.72],[261.15,7.81],[263,8.46],[265.5,9.28],[271,11.86],[276,13.42],[279.2,17.25],[282.55,21.08],[284.8,21.36],[286,21.52],[289.8,23.26],[292.8,24.38],[300,26.38]];
+[0,-2],[8,-2],[14.6,-2.942],[15.65,-2.954],[19,-2.57],[23,-2.55],[27,-2.61],[31,-2.72],[39,-3.18],[50,-3.52],[57,-4.04],[62,-4.95],[73,-7.12],[83,-8.88],[93,-9.21],[101,-9.43],[112,-9.85],[130,-12.7],[143,-14.05],[151,-14.58],[160,-14.88],
+[168,-12.65],[173,-9.96],[178,-9.22],[183,-6.36],[189,-3.52],[195,-2.81],[200,-2],[206,-2],[212,-1.34],[223,.42],[228,.62],[237,1.85],[244,3.54],[252,6.1],[258,7.53],[259.8,7.72],[261.15,7.81],[263.15,8.84],[265.35,8.99],[266.6,9.55],[268.8,9.65],[271,11.82],[276,13.42],[279.2,17.25],[282.55,21.08],[284.8,21.36],[286,21.52],[289.8,23.26],[292.8,24.38],[300,26.38]];
 function exponent(t){
  let i=1;while(i<tracks.length-1&&tracks[i][0]<t)i++;
  let [a,x]=tracks[i-1],[b,y]=tracks[i],u=clamp((t-a)/(b-a)),r=(y-x)/(b-a);
@@ -450,6 +537,10 @@ function band(g,e,center,low,hi,scale=1){
  if(a<=.00001){g.visible=false;return 0}
  veil(g,a);g.scale.setScalar(scale*10**(center-e));return a
 }
+// World units per metre at the plane of focus. All scene lengths use SI.
+const unitsAt=e=>7.65*10**(-e);
+const scaleBand=(g,e,metres,lo,hi)=>band(g,e,0,lo,hi,7.65*metres);
+const OH=95.78e-12,HOH=104.478*PI/180,BOHR=52.9177e-12,PROTON=.84075e-15;
 const aqua=group(stage),waterDust=group(stage),proto=group(stage);
 function pearl(color,opacity=.55,edge=.94){
  return new T.ShaderMaterial({transparent:true,depthWrite:false,uniforms:{shade:{value:C(color)},amount:{value:opacity},alpha:{value:1},edge:{value:edge}},
@@ -463,23 +554,38 @@ function pearl(color,opacity=.55,edge=.94){
 }
 const bodyMat=pearl(0x5ef7e0,.74),cell=group(proto),nucleus=paint(0xe96663,42),mit=paint(0x12a6a0),hairCell=flat(0x9ff6e2,.58);
 const cellPos=(u,b)=>{
- let k=(u-.5)*2,r=sqrt(max(0,1-k*k))*(1+.14*sin(k*6+b*.42));
+ let k=(u-.5)*2,r=sqrt(max(0,1-k*k))*(1+.14*sin(k*6+b));
  return V(k*1.39,.24*sin(4*u)+.63*r*cos(b),.515*r*sin(b))
 };
-mesh(cell,surface(54,30,(u,v)=>cellPos(u,v*TAU)),bodyMat);
-const tufts=[];
-for(let j=0;j<320;j++){
- let a=j*2.39,u=range(.012,.988),q=cellPos(u,a),n=V((u-.5)*1.51,cos(a),sin(a)).normalize();
- tufts.push([q,n]);spline(cell,hairCell,[q,q.clone().addScaledVector(n,.084).add(V(-.033,.02,0)),q.clone().addScaledVector(n,.155).add(V(-.098,.013,0))],u=>.007*(1-u*.97),5,3)
+bodyMat.vertexShader='varying vec2 skinUV;'+bodyMat.vertexShader.replace('w=p.xyz;', 'skinUV=uv;w=p.xyz;');
+bodyMat.fragmentShader='varying vec2 skinUV;'+bodyMat.fragmentShader.replace('#include <colorspace_fragment>',`
+ vec2 grid=skinUV*vec2(36.,32.);
+ grid.x+=.5*mod(floor(grid.y),2.);
+ vec2 d=fract(grid)-.5;
+ float rim=smoothstep(.32,.49,length(d*vec2(.86,1.)));
+ float cellDetail=(1.-smoothstep(.2,.8,length(fwidth(grid))));
+ gl_FragColor.rgb*=1.+cellDetail*(.45*rim-.39*exp(-68.*dot(d,d)));
+ gl_FragColor.a+=alpha*.22*cellDetail*rim;
+ #include <colorspace_fragment>`);
+mesh(cell,surface(96,64,(u,v)=>cellPos(u,v*TAU)),bodyMat);
+const hairSeed=seed;
+for(let j=0;j<32;j++)for(let i=0;i<36;i++){
+ let a=(j+.5)*TAU/32,u=(i+.5-.5*(j%2))/36;
+ if(u<.02||u>.98)continue;
+ let q=cellPos(u,a),n=V((u-.5)*1.51,cos(a),sin(a)).normalize();
+ let h=range(.128,.19);
+ const strand=spline(cell,hairCell,[q,q.clone().addScaledVector(n,h*.52).add(V(-.018,.006,0)),q.clone().addScaledVector(n,h).add(V(-.077,.013,0))],u=>.0023*(1-u*.86),4,3);
 }
+seed=hairSeed;for(let i=0;i<320;i++)rnd();
 shell(cell,nucleus,.11,-.01,0,.47,.21,.23,.23,.118).rotation.z=-.49;
 for(let i=0;i<78;i++){
  let n=range(.019,.084),x=range(-1.09,1.09);oval(cell,i%4?mit:nucleus,x,.16+range(-.24,.28),range(-.32,.32),n*1.34,n,n,lo)
 }
+const vacuole=flat(0x9ff6e2,.58);
 for(let s of [-1,1]){let o=group(cell,s*.82,.11,.08);for(let i=0;i<9;i++){
  let a=TAU*i/9;oval(o,paintVac(),.147*cos(a),.147*sin(a),.064,.111,.022,.03,lo).rotation.z=a
 }oval(o,paintVac(),0,0,.06,.098)}
-function paintVac(){return hairCell}
+function paintVac(){return vacuole}
 bake(cell);
 const tiny=new T.SphereGeometry(1,6,4);
 const fluidLayers=Array.from({length:7},(_,i)=>{
@@ -514,22 +620,22 @@ bake(floating);
 const ciliaTime={value:0};
 hairCell.onBeforeCompile=s=>{
  s.uniforms.ciliaTime=ciliaTime;s.vertexShader='uniform float ciliaTime;\n'+s.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
- transformed.x+=.048*sin(13.*position.x+ciliaTime*6.4+5.*position.z);
- transformed.y+=.018*cos(15.*position.x+ciliaTime*6.4);`)
+ transformed.x+=uv.x*uv.x*.048*sin(13.*position.x+ciliaTime*6.4+5.*position.z);
+ transformed.y+=uv.x*uv.x*.018*cos(15.*position.x+ciliaTime*6.4);`)
 };
 const molecules=group(stage),waterM=group(molecules),bond=paint(0x86c8d3,61),oxygen=paint(0xbe3527,58,0xffccb9),hydrogen=paint(0xbde7ef,72,0xffffff),chosen=paint(0xff9a28,48,0xffdc80);
 for(let m of [oxygen,hydrogen,chosen]){
- m.emissive.copy(m.color).multiplyScalar(.16);
+ m.specular.multiplyScalar(.19);m.shininess=10;m.emissive.copy(m.color).multiplyScalar(.16);
  m.onBeforeCompile=s=>{s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
  float edgeLight=pow(1.-clamp(dot(normal,normalize(vViewPosition)),0.,1.),2.9);
  outgoingLight+=vec3(.21,.59,.78)*edgeLight;
  #include <opaque_fragment>`)}
 }
-const oxy=V(-1.06,-.22,.04),leftH=oxy.clone().add(V(-.474,.973,.024));
-let h1=oval(waterM,hydrogen,...leftH.toArray(),.373),h2=oval(waterM,chosen,0,0,0,.382),ox=oval(waterM,oxygen,...oxy.toArray(),.64);
+const oxy=V(-cos(.22),-sin(.22),0),leftH=oxy.clone().add(V(cos(.22+HOH),sin(.22+HOH),0));
+let h1=oval(waterM,hydrogen,...leftH.toArray(),.373),h2=oval(waterM,chosen,0,0,0,.373),ox=oval(waterM,oxygen,...oxy.toArray(),.64);
 const b1=shaft(waterM,bond,.082,.084),b2=shaft(waterM,bond,.082,.084);
 const shellGlow=glow(waterM,0,0,.04,2.4,0xff892e,.34);
-const iceGeometry=new T.SphereGeometry(1,7,5),fogMolecule=group(stage);
+const nearIce=new T.SphereGeometry(1,11,8),iceGeometry=new T.SphereGeometry(1,8,6),fogMolecule=group(stage);
 function waterCrowd(g,count,rad,base,spacing){
  const sites=[],q=new T.Quaternion(),tmp=new T.Object3D(),l=V(),r=V(),origin=V(),wave=V(),axis=V();
  const oceanO=oxygen.clone(),oceanH=hydrogen.clone();
@@ -539,6 +645,8 @@ function waterCrowd(g,count,rad,base,spacing){
    s.fragmentShader=s.fragmentShader.replace('#include <opaque_fragment>',`
    float dist=length(vViewPosition);
    float wrapping=pow(1.-max(0.,dot(normal,normalize(vViewPosition))),2.2);
+   float face=clamp(dot(normal,normalize(vViewPosition)),0.,1.);
+   diffuseColor.a*=.24+.76*smoothstep(.03,.54,face);
    outgoingLight+=vec3(.08,.27,.39)*wrapping;
    outgoingLight=mix(outgoingLight,vec3(.008,.066,.094),.81*smoothstep(1.7,12.,dist));
    diffuseColor.a*=smoothstep(.48,1.36,dist)*(1.-smoothstep(14.,26.,dist));
@@ -557,7 +665,7 @@ function waterCrowd(g,count,rad,base,spacing){
  for(let p of positions.slice(0,count))sites.push({p,a:ballDir(),b:ballDir(),w:range(.7,1.65),f:rnd()*TAU});
  function place(o,i,p,s){tmp.position.copy(p);tmp.scale.setScalar(s);tmp.updateMatrix();o.setMatrixAt(i,tmp.matrix)}
  return (t,s,opacity)=>{
-  let n=0;
+  let n=0;A.geometry=B.geometry=s>1.55?nearIce:iceGeometry;
   oceanO.opacity=opacity;oceanH.opacity=opacity;
   oceanO.depthWrite=oceanH.depthWrite=opacity>.45;
   for(let site of sites){
@@ -574,20 +682,19 @@ function waterCrowd(g,count,rad,base,spacing){
     if(viewing<.02)continue
    }
    axis.copy(a).addScaledVector(b,.47*cos(u*.83)).normalize();q.setFromAxisAngle(axis,f+.76*u+.46*sin(u*1.49));
-   l.set(.91+.034*sin(u*6.),0,0).applyQuaternion(q).add(wave);
-   r.set(-.23,.89+.031*cos(u*5.2),.034*sin(u*2.)).applyQuaternion(q).add(wave);
-   let size=s*.94*viewing*S(.73,1.18,space);
-   place(A,n,wave,.614*size);place(B,2*n,l,.343*size);place(B,2*n+1,r,.343*size);n++
+   l.set(1+.012*sin(u*6.),0,0).applyQuaternion(q).add(wave);
+   r.set(cos(HOH),sin(HOH)+.012*cos(u*5.2),.034*sin(u*2.)).applyQuaternion(q).add(wave);
+   if(viewing*S(.73,1.18,space)<.36)continue;let size=s;
+   place(A,n,wave,.64*size);place(B,2*n,l,.373*size);place(B,2*n+1,r,.373*size);n++
   }
   A.count=n;B.count=2*n;A.instanceMatrix.needsUpdate=B.instanceMatrix.needsUpdate=true
  }
 }
-const camLocal=V(0,0,4.75),crowdMotion=waterCrowd(fogMolecule,498,6,2.64,2.53);
-const nearLiquid=group(stage),closeMotion=waterCrowd(nearLiquid,295,6,1.1,2.41);
+const camLocal=V(0,0,4.75),crowdMotion=waterCrowd(fogMolecule,476,6,2.64,3.23);
 const covalent=group(stage);
 const host=points(covalent,4700,()=>[ballDir().multiplyScalar(range(1,11)),C(choice([0x8dc5cb,0xe68c63,0x64b5df]))],.15,.62);
 function liquidMotion(t,e){
- const inside=S(-2.51,-3.22,e)*S(-10.02,-8.25,e);
+ const inside=S(-2.51,-3.22,e)*S(-8.99,-8.2,e);
  waterColumns.visible=floating.visible=inside>0;
  if(inside){
   mote.material.opacity=inside*.87;waterColumns.rotation.set(.025*t,.033*t,.027*sin(.47*t));
@@ -595,38 +702,34 @@ function liquidMotion(t,e){
  }
  ciliaTime.value=t;
  drifts.forEach((g,i)=>{if(band(g,e,-3.26-i*.85,-4.41-i*.85,-2.41-i*.85))g.rotation.set(.041*t+i,.013*t,.02*t)});
- let k=S(-6.64,-8.18,e)*S(-9.65,-9.07,e);
+ let k=S(-6.64,-8.18,e)*S(-9.13,-8.65,e);
  covalent.visible=k>0;if(k){covalent.rotation.set(.022*t,.04*t,.023*t);host.material.opacity=k*.6}
- let early=S(-7.12,-8.03,e)*S(-8.98,-8.53,e);
- nearLiquid.visible=early>.001;
- if(nearLiquid.visible){
-  let s=.28+.64*S(-7.14,-8.92,e);nearLiquid.scale.setScalar(s);closeMotion(t,s,.78*early)
- }
- let c=S(-8.27,-8.98,e)*S(-10.59,-9.78,e);
+ const pitch=OH*unitsAt(e);
+ let c=S(-7.3,-8.33,e)*S(-9.69,-9.34,e);
  fogMolecule.visible=c>.001;
  if(fogMolecule.visible){
-  let s=1.52*10**(-9.65-e);fogMolecule.scale.setScalar(s);crowdMotion(t,s,c*.74)
+  fogMolecule.scale.setScalar(pitch);crowdMotion(t,pitch,c*.83)
  }
- if(band(molecules,e,-9.65,-11.03,-7.67,1.52)){
-  const s=S(-10.75,-10.26,e)*S(-7.67,-8.5,e),u=.019*sin(8.65*t),v=.023*sin(11.04*t+1);
+ if(scaleBand(molecules,e,OH,-10.65,-7.42)){
+  const s=S(-9.78,-9.57,e)*S(-7.42,-8.33,e),u=.009*sin(8.65*t),v=.011*sin(11.04*t+1);
   waterM.rotation.set(.21*sin(t*.71),.37*sin(.53*t+.8),.25*cos(t*.76)+.14);
   ox.position.copy(oxy).multiplyScalar(1+u);
-  h1.position.copy(leftH).add(V(v,.016*sin(7.7*t),.046*cos(6.72*t)));
+  h1.position.copy(leftH).addScaledVector(oxy,u).add(V(v,.009*sin(7.7*t),.023*cos(6.72*t)));
   span(b1,ox.position,h1.position);span(b2,ox.position,oxy.clone().multiplyScalar(.29));
   for(let m of [oxygen,hydrogen,bond]){m.transparent=true;m.depthWrite=s>.95;m.opacity=s}
-  let reveal=S(-10.06,-10.67,e);
-  bond.opacity=s*S(-10.23,-9.85,e);chosen.transparent=true;chosen.depthWrite=reveal<.24;chosen.opacity=s*(1-reveal);chosen.side=T.FrontSide;
+  let reveal=S(-9.49,-9.8,e);
+  bond.opacity=s*S(-9.68,-9.42,e);chosen.transparent=true;chosen.depthWrite=reveal<.24;chosen.opacity=s*(1-reveal);chosen.side=T.FrontSide;
   shellGlow.material.opacity=.3*s*(1-reveal)
  }
 }
 const cloud=group(stage),mistBlue=pearl(0x47b0ed,.42);
 const electrons=points(cloud,5900,()=>{
- let r=-.36*Math.log(max(1e-8,rnd()*rnd()*rnd()));return [ballDir().multiplyScalar(r),C(choice([0x4abde4,0x6da6ed,0xffdbaa,0xc0e2fd])).multiplyScalar(range(.33,1))]
+ let r=-.5*Math.log(max(1e-8,rnd()*rnd()*rnd()));return [ballDir().multiplyScalar(r),C(choice([0x4abde4,0x6da6ed,0xffdbaa,0xc0e2fd])).multiplyScalar(range(.33,1))]
 },.062,.83);
 const driftClock={value:0};
 electrons.material.onBeforeCompile=shader=>{
  shader.uniforms.flow=driftClock;shader.vertexShader='uniform float flow;\n'+shader.vertexShader.replace('#include <begin_vertex>',`#include <begin_vertex>
- transformed+=.063*length(position)*sin(13.*position.yzx+flow*vec3(3.1,1.6,2.4));
+ float angle=.23*sin(length(position)*4.+flow);transformed.xy=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*position.xy;
  `).replace('#include <logdepthbuf_vertex>','gl_PointSize=min(gl_PointSize,64.);\n#include <logdepthbuf_vertex>')
 };
 glow(cloud,0,0,0,4.35,0x068cf4,.53);
@@ -642,7 +745,15 @@ const shimmers=Array.from({length:6},(_,i)=>{
  return g
 });
 const particle=group(stage),inner=group(particle);
-const skin=pearl(0xff9f41,.88);oval(particle,skin,0,0,0,1.51);
+// Soft charge profile. For an isotropic Gaussian with r_rms=1.51,
+ // each Cartesian standard deviation is 1.51/sqrt(3).
+const protonSeed=seed;
+points(particle,3800,()=>{
+ let g=()=>sqrt(-2*Math.log(1-rnd()))*cos(TAU*rnd());
+ return [V(g(),g(),g()).multiplyScalar(1.51/sqrt(3)),C(choice([0xe47837,0xffcb74,0xcf672d])).multiplyScalar(.72)]
+},.067,.55);
+seed=protonSeed;
+glow(particle,0,0,0,6.1,0xff9242,.35);
 const quarks=[0xffac42,0xff7c4c,0x5ad9ed].map((c,i)=>{
  let g=group(inner);glow(g,0,0,0,1.48,c,.96);oval(g,flat(c),0,0,0,.103);glow(g,0,0,.085,.44,0xfffbe0,1);
  points(g,120,()=>[ballDir().multiplyScalar(range(.14,.28)),C(c)],.044);return g
@@ -660,19 +771,19 @@ const trackRing=circle(guide,.2,0xffd490,.82);
 for(let o of guide.children){o.renderOrder=90;o.material.depthTest=false;o.material.blending=T.NormalBlending}
 function micro(t,e){
  const tick=t<160?t:160+(t-160)*.4;
- if(band(proto,e,-4.41,-6.85,-3.37)){
-  cell.position.set(.03+.107*sin(tick*.57),.59+.087*cos(tick*.32)+.28*S(-5.4,-5.95,e),-.24);
+ if(scaleBand(proto,e,150e-6/2.78,-5.75,-2.8)){
+  cell.position.set(.03+.107*sin(tick*.57),.16+.07*cos(tick*.32)+.58*S(-3.52,-4.21,e)+.28*S(-4.42,-5.02,e),-.24);
   cell.rotation.set(.25*sin(tick*.33),.27*cos(tick*.51),.32*sin(tick*.43)+.28);
   cell.scale.y=1+.06*sin(tick*4)
  }
- fluidLayers.forEach((g,i)=>{if(band(g,e,-3.12-i,-4.57-i,-2.01-i))g.rotation.set(.016*t,i+.012*t,.01*t)});
+ fluidLayers.forEach((g,i)=>{if(band(g,e,-3.12-i,max(-8.98,-4.57-i),-2.01-i))g.rotation.set(.016*t,i+.012*t,.01*t)});
  liquidMotion(t,e);surround(t,e);spans(t,e);
- if(band(cloud,e,-10.56,-13.21,-9.86,1.22)){
+ if(scaleBand(cloud,e,BOHR,-12.85,-9.43)){
   driftClock.value=t;cloud.rotation.set(t*.041,.053*t,0);electrons.rotation.z=.024*t
  }
  flecks.forEach((g,i)=>{if(band(g,e,-11.83-.73*i,-12.37-.73*i,-11.09-.73*i))g.rotation.z=t*.003});
  shimmers.forEach((g,i)=>{if(band(g,e,-10.9-.76*i,-12.1-.76*i,-9.71-.76*i))g.rotation.y=.017*t});
- if(band(particle,e,-15.15,-16.77,-12.88,.96)){
+ if(scaleBand(particle,e,PROTON/1.51,-16.77,-12.1)){
   virtual.rotation.y=.16*t;virtual.rotation.x=.07*t;virtual.scale.setScalar(.91+.073*cos(t*2.7));
   for(let i=0;i<3;i++){let a=TAU*i/3+.22*t+.31*sin(t*1.6+i);quarks[i].position.set((.67+.27*sin(t*1.95+i))*cos(a),(.68+.14*cos(t*2.7+i))*sin(a),.58*sin(t*1.3+i*1.91))}
   fields.forEach((o,i)=>{
@@ -685,7 +796,7 @@ function micro(t,e){
  }
  guide.visible=t>23&&t<298;
  if(guide.visible){
-  let f=(1-S(211,219,t))*S(23,28,t)*S(298,291,t)*(1-S(-14,-15,e))*(1-S(188,196,t)+S(208,219,t));
+  let f=(1-S(211,219,t))*S(23,28,t)*S(298,291,t)*(1-S(-13,-14,e))*(1-S(188,196,t)+S(208,219,t));
   guide.scale.setScalar(.77+.06*sin(t*2.1));guide.position.z=0;
   trackRing.material.opacity=f*(.48+.35*cos(t*1.54));trackRing.scale.setScalar(.7+.24*sin(.85*t));
   guide.children[0].material.opacity=f;guide.children[1].material.opacity=f
@@ -700,7 +811,7 @@ const bathSites=Array.from({length:192},(_,i)=>{
  const a=i*2.39996323,b=range(-.34,.998),r=sqrt(1-b*b),d=range(3.2,12.4);
  return {where:V(r*cos(a),r*sin(a),b).multiplyScalar(d),up:ballDir(),phase:i*.731,rate:range(.57,1.76),size:range(.15,.43)}
 });
-const bathRed=new T.InstancedMesh(new T.SphereGeometry(1,11,8),bathO,bathSites.length),bathBlue=new T.InstancedMesh(iceGeometry,bathH,bathSites.length*2);
+const bathRed=new T.InstancedMesh(iceGeometry,bathO,bathSites.length),bathBlue=new T.InstancedMesh(iceGeometry,bathH,bathSites.length*2);
 bath.add(bathRed,bathBlue);
 for(let inst of bath.children){
  inst.frustumCulled=false;inst.material.side=T.FrontSide;
@@ -709,19 +820,19 @@ for(let inst of bath.children){
 }
 const bathTmp=new T.Object3D(),delta=V(),turning=new T.Quaternion(),homeV=V();
 function surround(t,e){
- const amount=S(-6.64,-7.76,e)*S(-10.56,-9.6,e);bath.visible=amount>.001;
+ const amount=S(-7.52,-8.54,e)*S(-9.64,-9.08,e);bath.visible=amount>.001;
  if(!bath.visible)return;
  bathRed.material.opacity=bathBlue.material.opacity=.83*amount;
- const size=.47+S(-7.16,-9.37,e)*1.58;
+ const size=OH*unitsAt(e);
  bath.rotation.y=.13*sin(t*.4);
  bathSites.forEach(({where,up,phase,rate,size:r},i)=>{
-  let u=t*rate+phase,w=r*size;
-  homeV.copy(where).addScaledVector(up,.31*cos(u));
+  let u=t*rate+phase,w=.64*size;
+  homeV.copy(where).multiplyScalar(.69+size*.81).addScaledVector(up,.31*cos(u));
   bathTmp.position.copy(homeV);bathTmp.scale.setScalar(w);bathTmp.updateMatrix();bathRed.setMatrixAt(i,bathTmp.matrix);
   turning.setFromAxisAngle(up,u+.21*sin(u*3.1));
   for(let j=0;j<2;j++){
-   delta.set(j?-.36:1.48,j?1.44:0,.076*cos(5.41*u)).applyQuaternion(turning);
-   bathTmp.position.copy(homeV).addScaledVector(delta,w);bathTmp.scale.setScalar(.54*w);bathTmp.updateMatrix();bathBlue.setMatrixAt(i*2+j,bathTmp.matrix)
+   delta.set(j?cos(HOH):1,j?sin(HOH):0,.02*cos(5.41*u)).applyQuaternion(turning);
+   bathTmp.position.copy(homeV).addScaledVector(delta,size);bathTmp.scale.setScalar(.373*size);bathTmp.updateMatrix();bathBlue.setMatrixAt(i*2+j,bathTmp.matrix)
   }
  });
  bathBlue.instanceMatrix.needsUpdate=bathRed.instanceMatrix.needsUpdate=true
@@ -751,6 +862,14 @@ seed=beforeBath;
 // The fingertip is measured in metres. Its tip stays over the same blade of grass.
 const child=group(stage),person=group(child),finger=group(child),hand=group(child);
 const skinTone=paint(0xce855c,20,0x38261e),nail=paint(0xf2bc9e),jacket=paint(0xf09b26),cloth=paint(0x196771),shoes=paint(0x462e34),curls=paint(0x351e24),eyes=flat(0x2a1818),cheeks=paint(0xd86b4a);
+const weave=tex(128,128,c=>{
+ for(let x=0;x<16;x++)for(let y=0;y<16;y++){
+  c.fillStyle=(x+y)%2?'#8a8a8a':'#656565';c.fillRect(8*x,8*y,8,8);
+  c.fillStyle='#bababa';c.fillRect(8*x,8*y,(x+y)%2?8:4,(x+y)%2?4:8)
+ }
+});
+weave.wrapS=weave.wrapT=T.RepeatWrapping;weave.repeat.set(18,21);weave.colorSpace=T.NoColorSpace;
+for(let fabric of [cloth,jacket]){fabric.bumpMap=weave;fabric.bumpScale=.001;fabric.shininess=5}
 const eyelids=[];
 const headChild=group(person,.266,.157,-.13);headChild.rotation.set(-.35,-.84,.12);
 oval(headChild,skinTone,0,0,0,.112,.127,.106);
@@ -782,8 +901,21 @@ spline(person,jacket,[V(.41,.084,-.014),V(.31,.005,.146),V(.14,.02,.05)],u=>.067
 oval(hand,skinTone,.111,.023,.043,.062,.025,.048).rotation.y=-.28;
 for(let i=0;i<3;i++)spline(hand,skinTone,[V(.097,.03,.044+.014*i),V(.062,.019,.053+.015*i),V(.049,.006,.053+.013*i)],u=>.012-.002*u);
 oval(hand,skinTone,.09,.019,.01,.042,.013,.012).rotation.y=-.16;
-spline(finger,skinTone,[V(.008,.015,.001),V(.031,.017,.006),V(.054,.025,.021),V(.096,.034,.037)],u=>.009+.004*u);
-oval(finger,skinTone,.008,.015,.001,.010,.009,.009);
+// Curving epidermal ridges. Their spacing is in metres in the baked hand.
+const padSkin=skinTone.clone();
+padSkin.onBeforeCompile=shader=>{
+ shader.vertexShader='varying vec3 pad;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\npad=position;');
+ shader.fragmentShader='varying vec3 pad;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  vec3 skinPos=pad*1000.;
+  float arch=length(vec2(skinPos.x-10.,skinPos.z-2.1)*vec2(.73,1.))+.18*sin(skinPos.x*1.1+skinPos.y);
+  float crease=arch/.425;
+  float falloff=(1.-smoothstep(.16,.56,fwidth(crease)))*(1.-smoothstep(12.,29.,skinPos.x));
+  float ridge=sin(6.283185*crease);
+  diffuseColor.rgb*=1.+falloff*(.115*ridge-.14*pow(.5-.5*ridge,4.));
+ `)
+};
+spline(finger,padSkin,[V(.008,.015,.001),V(.031,.017,.006),V(.054,.025,.021),V(.096,.034,.037)],u=>.009+.004*u);
+oval(finger,padSkin,.008,.015,.001,.010,.009,.009);
 oval(finger,nail,.009,.021,.004,.008,.0029,.006).rotation.z=.06;
 const cuff=paint(0xdd5728),stripe=paint(0xffefd7);
 for(let z of [-.218,-.07]){
@@ -1045,12 +1177,38 @@ luna.onBeforeCompile=shader=>{
 // Mean radii and centre-to-centre distance in km. Both bodies share one scale.
 const moonRatio=1737.4/6371,orbitRatio=384400/6371;
 oval(moon,luna,0,0,0,moonRatio);
+const orbitMeasure=group(stage),orbitInk=flat(0x74afdb,.72);
+for(let j=1;j<=29;j++){
+ const o=mesh(orbitMeasure,plane,orbitInk,2*j,0,0);
+ o.scale.set(.24,j%5===0?1.47:.56,1);
+}
+for(let x of [0,orbitRatio])circle(orbitMeasure,1.67,0x88cfff,.62).position.x=x;
+bake(orbitMeasure);
 const solar=group(stage),helios=group(solar);
-oval(helios,flat(0xffda73),0,0,0,.065);glow(helios,0,0,0,1.11,0xff9634,1);glow(helios,0,0,0,.47,0xffdf84,.97);
+const AU=149597870700,solarRadius=695700e3,planetRadii=[2440,6052,6371,3390,69911,58232,25362,24622];
+const lineup=[1.11,1.176,1.255,1.332,1.54,1.89,2.15,2.34];
+const photosphere=flat(0xffc952);
+photosphere.onBeforeCompile=shader=>{
+ shader.uniforms.weather={value:weather};
+ shader.vertexShader='varying vec3 sunP;\n'+shader.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\nsunP=position;');
+ shader.fragmentShader='varying vec3 sunP; uniform sampler2D weather;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+  vec3 p=normalize(sunP);
+  vec2 u=p.xy+.29*p.z;
+  float n=texture2D(weather,u).r+.53*texture2D(weather,u*5.).r+.31*texture2D(weather,u*16.).r;
+  diffuseColor.rgb=vec3(1.,.31,.035)*(.4+n*n)*(.69+.45*max(p.z,0.));
+ `)
+};
+oval(helios,photosphere,0,0,0,1);glow(helios,0,0,0,4.6,0xff9634,.72);glow(helios,0,0,0,2.5,0xffdf84,.73);
 const orbitNodes=[.387,.723,1,1.52,5.2,9.58,19.2,30.1].map((r,i)=>{
  let g=group(solar),arc=circle(g,r,0x658db7,.57),p=group(g);
  let col=[0xceab8b,0xffb560,0x289eee,0xe66b43,0xe59857,0xffdf92,0x5cc2e8,0x3f77fc][i];
- oval(p,paint(col),0,0,0,1);glow(p,0,0,0,3.8,col,.75);
+ const surfaceMat=paint(col,11,0x191310);
+ if(i===4||i===5){
+  surfaceMat.map=tex(256,128,c=>{
+   for(let j=0;j<128;j++){let v=189+39*sin(j*.47)+18*sin(j*1.35);c.fillStyle='rgb('+v+','+v+','+v+')';c.fillRect(0,j,256,1)}
+  })
+ }
+ oval(p,surfaceMat,0,0,0,1);glow(p,0,0,0,3.8,col,.75);
  if(i===5){
   const rings=mesh(p,new T.RingGeometry(1.23,1.94,58),flat(0xffdfaf,.62));rings.rotation.x=.65;
   circle(p,2.1,col).rotation.x=.65
@@ -1078,8 +1236,8 @@ function galaxy(p,count,r,tilt){
 }
 const milky=galaxy(stage,12300,1,.65),local=group(stage);
 for(let i=0;i<12;i++){
- let q=galaxy(local,i?218:2400,i?range(.075,.17):.48,range(0,1.45));
- q.position.copy(i?ballDir().multiplyScalar(range(.88,3.5)):V(1.8,.44,-.16))
+ let q=galaxy(local,i?218:2400,i?range(.002,.011):.042,range(0,1.45));
+ q.position.copy(i?ballDir().multiplyScalar(range(.88,3.5)):V(1,.24,-.1).normalize())
 }
 // Seen edge-on first. The warm rift narrows into the disc of our galaxy.
 const rift=group(stage);
@@ -1230,7 +1388,7 @@ function viewWeb(t){
 function macro(t,e){
  veil(rift,S(274,278,t)*S(283.1,279.9,t));rift.rotation.set(.01,.031*t,.31);rift.scale.setScalar(1.13-.73*S(275,282,t));
  const angle=.28+.175*S(213,226,t)+.535*S(225,237,t)+.58*S(237,251,t);
- const units=7.65/10**e;
+ const units=unitsAt(e);
  carpet.visible=t>200&&e<5.53;
  if(carpet.visible){
   carpet.rotation.x=angle-PI/2;
@@ -1263,65 +1421,80 @@ function macro(t,e){
  }
  // From above central Europe to the curved horizon. Keep the ground tangent
  // to the sphere until it fits in the frame and only then reveal the limb.
- if(band(earthRoot,e,7.26,4.23,9.85,2.67)){
-  let turn=S(6.96,8.38,e),r=earthRoot.scale.x;
+ if(scaleBand(earthRoot,e,6371e3,4.23,9.85)){
+  let turn=S(6.96,7.65,e),r=earthRoot.scale.x;
   earthRoot.position.z=-r*(1-turn)-.18*S(6.51,5.17,e);
   skyShell.uniforms.alpha.value=S(6.52,7.29,e);
   earth.rotation.x=.878-.31*turn;earth.rotation.y=-1.715-.41*turn
  }
- // Both centres stay in one viewing plane. Only the gap is shortened
- // during the close-up, opening back to its mean value as we pull away.
- moon.visible=earthRoot.visible&&e>7.23;
+ // Diameter comparison only, then restore the full mean distance.
+ orbitMeasure.visible=false;moon.visible=earthRoot.visible&&e>7.23;
  if(moon.visible){
-  const r=earthRoot.scale.x,angle=.28+.035*(t-260),spread=S(7.79,9.11,e);
+  const r=earthRoot.scale.x,angle=.28+.035*(t-260),spread=S(260.6,263.15,t);
   const gap=r*3.86*pow(orbitRatio/3.86,spread);
-  let balance=S(7.31,7.82,e)*S(9.34,8.48,e);
+  let balance=S(7.31,7.82,e)*S(9.45,9.01,e);
   earthRoot.position.x=-.44*balance*gap;
   earthRoot.position.y=-.09*balance*gap;
   moon.position.copy(earthRoot.position).add(V(gap*cos(angle),gap*sin(angle),0));
   moon.scale.setScalar(r);
+  if(t>263.15&&t<265.57){
+   orbitMeasure.position.copy(earthRoot.position);orbitMeasure.rotation.z=angle;orbitMeasure.scale.setScalar(r);
+   veil(orbitMeasure,S(263.15,263.46,t)*S(265.57,265.23,t))
+  }
   veil(moon,S(7.23,7.58,e)*S(9.69,9.3,e))
  }else{earthRoot.position.x=0;earthRoot.position.y=0}
- anchorLight.material.opacity=S(8.39,9.43,e)*S(11.9,11.06,e);anchorLight.visible=anchorLight.material.opacity>.001;
+ anchorLight.material.opacity=S(8.39,9.43,e)*S(266,265,t);anchorLight.visible=anchorLight.material.opacity>.001;
  let a=S(6.12,7.15,e)*S(295.5,287,t);veil(stars,a);stars.rotation.y=.001*t;
- if(e>9.2&&e<15.68){
-  let s=1.2*10**(12-e),b=S(11.13,11.92,e);solar.scale.setScalar(s);solar.rotation.set(.62,0,.18);
-  let frame=V(1,0,0).applyEuler(solar.rotation);
-  solar.position.copy(frame).multiplyScalar(-s*(1-b));
-  veil(solar,S(9.18,10.05,e)*S(15.68,13.43,e));
-  orbitNodes.forEach(({p,r},i)=>{let v=i===2?0:i*2.7+.062*(t-272)/sqrt(r**3);p.position.set(r*cos(v),r*sin(v),0);p.scale.setScalar((i===4||i===5?.09:.039)*min(15,1/s))})
-  helios.scale.setScalar(min(42,2.4/s))
+ if(t>265.3&&e<15.68){
+  const s=units*AU,sep=S(268.85,270.56,t);
+  solar.scale.setScalar(s);solar.rotation.set(.62*sep,0,.18*sep);
+  solar.position.set(-1.23*(1-sep),0,0);
+  let alpha=S(265.3,266.4,t)*S(15.68,13.43,e);
+  veil(solar,alpha);
+  orbitNodes.forEach(({p,r,arc},i)=>{
+   let v=i===2?0:i*2.7+.062*(t-272)/sqrt(r**3);
+   p.position.set(lerp(lineup[i]*solarRadius/AU,r*cos(v),sep),r*sin(v)*sep,0);
+   p.scale.setScalar(planetRadii[i]*1000/AU);
+   arc.material.opacity=.52*alpha*sep;arc.visible=sep>0;
+   // Position lights remain visible after their source is smaller than a pixel.
+   p.children[1].scale.setScalar(max(3.8,.18*sep/(s*p.scale.x)));
+   p.children[1].material.opacity=alpha*(.32+.67*sep)
+  });
+  helios.scale.setScalar(solarRadius/AU);
+  helios.children[1].scale.setScalar(max(4.6,.47/(s*helios.scale.x)));
+  helios.children[2].scale.setScalar(max(2.5,.15/(s*helios.scale.x)))
  }else solar.visible=false;
  for(let i=0;i<stellar.length;i++){let g=stellar[i];if(band(g,e,9.95+i*1.73,8.53+i*1.73,10.59+i*1.73)){g.rotation.z=t*.006+i;g.children[0].material.size=.11*min(1.35,g.scale.x)}}
- if(band(milky,e,21.3,18.3,22.64,3.42)){
+ if(scaleBand(milky,e,50000*9.46073e15,18.3,23.41)){
   milky.children[2].material.opacity*=.24;milky.children[3].material.opacity*=.48;
-  milky.children[0].material.size=.025*min(1.5,milky.scale.x);milky.children[1].material.size=.087*min(1.5,milky.scale.x);milky.position.copy(V(-.51,-.08,0).applyEuler(milky.rotation)).multiplyScalar(milky.scale.x*S(21.3,19.9,e))
+  milky.children[0].material.opacity*=S(23.02,21.82,e);milky.children[0].material.size=.025*min(1.5,milky.scale.x);milky.children[1].material.size=.087*min(1.5,milky.scale.x);milky.position.copy(V(-.51,-.08,0).applyEuler(milky.rotation)).multiplyScalar(milky.scale.x*S(21.3,19.9,e))
  }
- band(local,e,23.05,21.38,23.94,1.86);
+ scaleBand(local,e,2.5e6*9.46073e15,22.09,24.15);
  viewWeb(t);
 }
 function updateScale(t,lang='tr',display=true,vr=false,ratio=16/9){
- const e=exponent(t);
- const zoom=S(17,29,t)*S(204,196,t),sea=S(-2.51,-3.3,e),deep=S(-4.3,-10.54,e),night=max(S(-10.2,-12,e),S(5.3,7.15,e)),dim=S(198,205,t)*S(215,208,t);
- const fluid=S(-2.69,-2.845,e)*S(-10.31,-8.84,e);
+ const e=exponent(t),waterE=t<24?max(e,-2.5):e;
+ const zoom=S(17,29,t)*S(204,196,t),sea=S(-2.51,-3.3,waterE),deep=S(-4.3,-10.54,e),night=max(S(-10.2,-12,e),S(5.3,7.15,e)),dim=S(198,205,t)*S(215,208,t);
+ const fluid=S(-2.69,-2.845,waterE)*S(-10.31,-8.84,e);
  vault.visible=fluid>0;wetAir.uniforms.inside.value=fluid;wetAir.uniforms.clock.value=t;wetAir.uniforms.depth.value=S(-2.85,-6.11,e);
  lensPool.material.uniforms.clock.value=t;dewMat.uniforms.clock.value=t;
- life.scale.setScalar(10**min(1.67,-2-e));garden.rotation.set(.25+.72*S(17,7.3,t)+.028*sin(t*.28)*(1-zoom),-.16*(1-zoom),0);
- garden.position.copy(dew).applyEuler(garden.rotation).multiplyScalar(-zoom);
+ if(e> -3.92)life.scale.setScalar(unitsAt(e)*.01/7.65);garden.rotation.set(.25+.72*S(17,7.3,t)+.028*sin(t*.28)*(1-zoom),-.16*(1-zoom),0);
+ const focus=t<31?V(-.19,-.043,.39).multiplyScalar(S(8,13.8,t)).lerp(V(.43,.11,.29),S(16.4,21,t)).lerp(dew,S(21,29,t)):dew.clone().multiplyScalar(zoom);
+ garden.position.copy(focus).applyEuler(garden.rotation).negate();
  veil(life,S(-3.92,-3.23,e)*S(.27,-.32,e));veil(grove,S(-2.89,-2.68,e)*S(-1.28,-1.89,e));
  if(life.visible){
   fingertipShade.visible=t>199;fingertipShade.position.x=5.1-5.7*S(200,206,t);fingertipShade.material.opacity=dim*.99;fingertipShade.rotation.y=0;
   walk(t<=24?t:t<=195?23.95:23.95+.42*(t-195));
-  water.visible=e>-2.87;dewMat.uniforms.fade.value=S(-2.79,-2.72,e);
+  water.visible=waterE>-2.87;dewMat.uniforms.fade.value=S(-2.79,-2.72,waterE);
  }
  pollen.rotation.y=.013*t;stems.rotation.z=.013*sin(t*1.6)+.02*sin(t*.84);
  const U=skyMat.uniforms;
  U.top.value.set(0x064c61).lerp(C(0x72c3ed),S(-1.4,1,e)).lerp(C(0x007e89),sea).lerp(C(0x0b2548),deep).lerp(C(0x030419),night);
  U.base.value.set(0xa6c76b).lerp(C(0xbedaca),S(-1,.8,e)).lerp(C(0x043657),sea).lerp(C(0x070c28),deep).lerp(C(0x010212),night);
  U.sun.value=(1-sea)*(1-night)*(1-dim);rim.intensity=3.8-3.5*dim-2.7*night;key.intensity=1.62-1.11*dim;
- micro(t,e);macro(t,e);
+ micro(t,t<24?-2:waterE);macro(t,e);
  curtain.visible=t>299.17;curtain.material.opacity=S(299.17,300,t);
- if(t>219)guide.visible=false;
+ if(t>219||t<26)guide.visible=false;
  if(typeof caption==='function')caption(t,e,lang,display,vr,ratio)
 }
 
@@ -1329,23 +1502,24 @@ function updateScale(t,lang='tr',display=true,vr=false,ratio=16/9){
 const curtain=mesh(scene,new T.SphereGeometry(55,24,16),new T.MeshBasicMaterial({side:T.BackSide,color:0x010212,transparent:true,depthTest:false,depthWrite:false}));
 curtain.renderOrder=300;
 const cues=[
-[0,'','',''],
+[0,'Bir karınca. Gövdesi yaklaşık 5 mm.','Eine Ameise. Ihr Körper ist etwa 5 mm lang.','An ant. Her body is about 5 mm long.'],
 [7.5,'Bir çiy damlası.','Ein Tautropfen.','A dewdrop.'],
-[12.7,'','',''],
+[12.7,'Tek bir gözde yüzlerce küçük mercek.','Hunderte kleine Linsen in einem Auge.','Hundreds of tiny lenses in one eye.'],
 [20.3,'Anteninin ucuna bak.','Schau auf die Spitze des Fühlers.','Watch the tip of her antenna.'],
 [26,'Damlanın içine giriyoruz.','Wir tauchen in den Tropfen ein.','We slip inside the drop.'],
 [34.5,'','',''],
 [42,'Suda bir şey kıpırdıyor.','Etwas bewegt sich im Wasser.','Something moves in the water.'],
-[49,'Terliksi hayvan. Tek bir hücre.','Ein Pantoffeltierchen. Eine einzige Zelle.','A paramecium. A single cell.'],
+[49,'Terliksi hayvan   ·   Tek hücre, yaklaşık 150 µm','Pantoffeltierchen   ·   Eine Zelle, etwa 150 µm','Paramecium   ·   A single cell, about 150 µm'],
 [56.8,'Kirpiklerinin arasından geçiyoruz.','Wir gleiten an den Wimpern vorbei.','We pass the tiny beating hairs.'],
 [64,'Bir su molekülünü görecek kadar küçülebilir miyiz?','Wie klein müssen wir sein, um ein Molekül zu sehen?','How small must we be to see a water molecule?'],
-[71,'Her yönde su molekülleri var.','Überall sind Wassermoleküle.','Water molecules in every direction.'],
-[78,'Başını çevir. Arkanda da var.','Dreh den Kopf. Auch hinter dir!','Turn your head. They’re behind you, too.'],
-[85,'Birini izleyelim.','Wir folgen einem davon.','Let’s follow just one.'],
+[71,'Sudaki küçük noktalar giderek büyüyor.','Die Punkte im Wasser werden größer.','The tiny dots in the water grow larger.'],
+[78,'Su molekülleri her yanımızda.','Wassermoleküle sind überall um uns.','Water molecules surround us.'],
+[85,'Bir su molekülünün modeli','Modell eines Wassermoleküls','A model of one water molecule'],
 [90,'H₂O    ·    İki hidrojen, bir oksijen','H₂O    ·    Zwei Wasserstoffatome, ein Sauerstoffatom','H₂O    ·    Two hydrogen atoms and one oxygen atom'],
-[97,'Altın renkli hidrojen atomuna giriyoruz.','Wir reisen in das goldene Wasserstoffatom.','Inside the hydrogen atom marked in gold.'],
-[104,'Bir atom modeli    ·    Elektron nerede olabilir?','Ein Atommodell    ·    Wo ist das Elektron?','Atomic model    ·    Where might the electron be?'],
-[110,'Parlak yerlerde olasılık daha yüksek.','An hellen Stellen ist es wahrscheinlicher.','Brighter areas are more likely.'],
+[97,'Oksijen ve hidrojenin merkezleri arası ≈ 96 pm','Abstand der Atomkerne O–H ≈ 96 pm','Distance between O and H nuclei ≈ 96 pm'],
+[101,'Altın renkli hidrojeni izleyelim.','Folge dem goldenen Wasserstoff.','Follow the hydrogen marked in gold.'],
+[106,'Tek başına bir hidrojen atomu   ·   Model','Ein einzelnes Wasserstoffatom   ·   Modell','An isolated hydrogen atom   ·   Model'],
+[112,'Noktalar elektronun nerede olabileceğini gösterir.','Wo kann das Elektron sein? Die Punkte zeigen es.','Dots show where the electron might be.'],
 [117,'Peki, çekirdek nerede?','Und wo ist der Kern?','Where is the nucleus?'],
 [123,'Her ışık halkasında biraz daha küçülüyoruz.','Mit jedem Lichtring werden wir kleiner.','We shrink with each ring of light.'],
 [129,'Hâlâ aynı atomun içindeyiz.','Noch immer im selben Atom.','Still inside the same atom.'],
@@ -1370,36 +1544,61 @@ const cues=[
 [247,'Tarlaların üstünde','Über den Feldern','Above the fields'],
 [251.6,'Avrupa','Europa','Europe'],
 [255,'Dünya','Die Erde','Earth'],
-[258.5,'Dünya ve Ay    ·    Aradaki mesafe kısaltıldı','Erde und Mond    ·    Abstand verkürzt','Earth and Moon    ·    Distance compressed'],
-[262,'Aralarına yaklaşık 30 Dünya sığar.','Dazwischen passen etwa 30 Erdkugeln.','About 30 Earths fit between them.'],
-[265.75,'Güneş Sistemi    ·    Boyutlar abartılı','Sonnensystem    ·    Körper vergrößert','Solar System    ·    Bodies enlarged'],
+[257.7,'Çap karşılaştırması   ·   Mesafe kısaltıldı','Durchmesser im Vergleich   ·   Abstand verkürzt','Diameter comparison   ·   Gap shortened'],
+[260.6,'Şimdi Ay’ı gerçek uzaklığına taşıyalım.','Der Mond rückt an seinen Platz.','Move the Moon out to its mean distance.'],
+[263.15,'Merkezden merkeze 384 400 km   ·   ≈ 30 Dünya çapı','384 400 km von Mitte zu Mitte   ·   ≈ 30 Erddurchmesser','384,400 km centre to centre   ·   ≈ 30 Earth diameters'],
+[265.7,'Güneş ve gezegenler   ·   Çap karşılaştırması','Sonne und Planeten   ·   Durchmesser im Vergleich','Sun and planets   ·   Diameter comparison'],
+[269,'Işıklar gezegenlerin yerini gösteriyor.','Die Lichter zeigen, wo die Planeten sind.','Lights mark the positions of the planets.'],
 [275,'Güneş de bir yıldız.','Auch die Sonne ist ein Stern.','The Sun is a star, too.'],
 [278.8,'Yıldızların arasında','Zwischen den Sternen','Between the stars'],
 [282.4,'Samanyolu','Die Milchstraße','The Milky Way'],
-[286.5,'Komşu galaksiler','Benachbarte Galaxien','Nearby galaxies'],
+[286.5,'Andromeda yaklaşık 2,5 milyon ışık yılı uzakta.','Andromeda ist etwa 2,5 Millionen Lichtjahre entfernt.','Andromeda is about 2.5 million light-years away.'],
 [290.5,'Kozmik ağ','Das kosmische Netz','The cosmic web'],
 [293.85,'','','']
 ];
 const titleMap=tex(1280,158,()=>{}),titleM=new T.MeshBasicMaterial({transparent:true,map:titleMap,depthWrite:false,depthTest:false}),titleMesh=mesh(scene,plane,titleM,0,-1.02,-3);
 let previous='';
 titleMesh.renderOrder=200;
+// The scale bar and caption share the focal plane, for both eyes.
+// Its length in the scene is the labelled length in metres times U.
+const ruler=group(stage),ink=new T.MeshBasicMaterial({transparent:true,depthTest:false,depthWrite:false,color:0xffda90});
+const bar=mesh(ruler,plane,ink),ticks=[-1,1].map(()=>mesh(ruler,plane,ink));
+for(let o of ruler.children)o.renderOrder=201;
+const unitTable=[
+ [9.46073e21,'milyon ışık yılı','Mio. Lj','Mly'],[9.46073e18,'bin ışık yılı','Tsd. Lj','kly'],[9.46073e15,'ışık yılı','Lj','ly'],
+ [149597870700,'AB','AE','AU'],[1e9,'milyon km','Mio. km','million km'],[1000,'km'],[1,'m'],[.01,'cm'],[.001,'mm'],[1e-6,'µm'],[1e-9,'nm'],[1e-12,'pm'],[1e-15,'fm']];
+function measurement(e,k){
+ const U=unitsAt(e),maxM=1.22/U;
+ let unit=unitTable.find(row=>maxM>=row[0])||unitTable.at(-1),v=maxM/unit[0];
+ const d=10**floor(Math.log10(v)),nice=d*(v>=5*d?5:v>=2*d?2:1);
+ let n=String(+nice.toPrecision(3));if(k!==3)n=n.replace('.',',');if(n.length>4&&!n.includes('.'))n=n.replace(/\B(?=(\d{3})+(?!\d))/g,' ');
+ return [n+' '+(unit[k]||unit[1]),nice*unit[0]*U]
+}
 function caption(t,e,lang,display,vr,ratio){
  let i=0;while(i<cues.length-1&&t>=cues[i+1][0])i++;
- let label=cues[i][{tr:1,de:2,en:3}[lang]],n=Math.round(e),sup=String(n).split('').map(v=>v==='-'?'⁻':'⁰¹²³⁴⁵⁶⁷⁸⁹'[+v]).join('');
+ const k={tr:1,de:2,en:3}[lang],label=cues[i][k];
  titleMesh.visible=display&&!!label;
+ ruler.visible=titleMesh.visible&&!(t>=147&&t<168.5)&&t<290.5;
  if(!titleMesh.visible)return;
- let key=label+' '+n;
+ const [measure,length]=measurement(e,k);
+ const w=(vr?3.22:min(2.91,5.37*ratio/min(1.96,ratio*1.39)))*4.75/3;
+ titleMesh.position.set(0,(vr?-1.17:-2.26/min(1.96,ratio*1.39))*4.75/3,-4.75);
+ titleMesh.scale.set(w,w*158/1280,1);
+ titleM.opacity=ink.opacity=S(cues[i][0],cues[i][0]+.36,t)*S(cues[i+1][0],cues[i+1][0]-.32,t);
+ let key=label+' '+(ruler.visible?measure:'');
  if(key!==previous){
   previous=key;let c=titleMap.image.getContext('2d');c.clearRect(0,0,1280,158);
   c.textAlign='center';c.font='500 47px Arial,sans-serif';
-  let w=min(1270,c.measureText(label).width+99);
-  c.fillStyle='rgba(2,10,22,.72)';c.beginPath();c.roundRect(640-w/2,4,w,149,35);c.fill();
-  c.fillStyle='#ffda90';c.font='bold 34px Arial,sans-serif';c.fillText('≈ 10'+sup+' m',640,54);
-  c.font='500 47px Arial,sans-serif';c.fillStyle='#fff9eb';c.fillText(label,640,117,1192);titleMap.needsUpdate=true
+  let width=min(1270,max(ruler.visible?804:220,c.measureText(label).width+99));
+  c.fillStyle='rgba(2,10,22,.80)';c.beginPath();c.roundRect(640-width/2,ruler.visible?4:60,width,ruler.visible?149:92,30);c.fill();
+  if(ruler.visible){
+   c.fillStyle='#ffda90';c.font='bold 39px Arial,sans-serif';c.textAlign='right';c.fillText(measure,615,59,335)
+  }
+  c.textAlign='center';c.font='500 47px Arial,sans-serif';c.fillStyle='#fff9eb';c.fillText(label,640,120,1192);titleMap.needsUpdate=true
  }
- let w=vr?3.22:min(2.91,5.37*ratio/min(1.96,ratio*1.39));
- titleMesh.position.y=vr?-1.17:-2.26/min(1.96,ratio*1.39);titleMesh.scale.set(w,w*158/1280,1);
- titleM.opacity=S(cues[i][0],cues[i][0]+.5,t)*S(cues[i+1][0],cues[i+1][0]-.42,t)
+ ruler.position.set(.03,titleMesh.position.y+34*w/1280,0);
+ bar.position.x=length*.5;bar.scale.set(length,.018,1);
+ ticks.forEach((p,j)=>{p.position.x=j*length;p.scale.set(.018,.075,1)})
 }
 
 camera.matrixAutoUpdate=false;
@@ -1463,10 +1662,10 @@ function translate(){
  $('start').innerHTML=play+(ended?L[14]:L[2]);$('vr').innerHTML=gog+L[3];$('vr2').innerHTML=gog;
  $('autoText').textContent=s[2];$('all').innerHTML=play+s[3];$('amount').textContent=s[4];$('allVR').innerHTML=gog+s[12];$('return').textContent=s[5];
  $('prev').title=s[6];$('next').title=s[7];$('guide').textContent=s[8]+(episode===6?' '+({
- tr:'Karıncayı izle. Sarı ışığı takip et. Sayı yaklaşık ölçeği gösterir. Son sahnede etrafına bak. Arka plan NASA’nın WMAP verisinden yapıldı. Yazı için CC, I veya VR’da yan tuşa bas.',
- de:'Sieh die Ameise an. Folge dem gelben Licht. Die Zahl zeigt die ungefähre Größe. Schau dich am Ende um. Der Hintergrund zeigt WMAP-Daten der NASA. Für Text drücke CC, I oder in VR die Seitentaste.',
- en:'Watch the ant. Follow the gold light. The number shows the rough scale. Look around at the end. The background uses NASA WMAP data. For text, press CC, I or the side button in VR.'
- })[k]:'');$('cc').hidden=episode!==6;$('cc').title=({tr:'Yazı ve ölçek',de:'Text und Maßstab',en:'Text and scale'})[k];$('ver').textContent='v1.3  ·  '+({tr:'Ölçek · Kozmik ağ',de:'Maßstab · Kosmisches Netz',en:'Scale · Cosmic web'})[k];
+ tr:'Karıncayı izle. Sarı ışığı takip et. Sarı çizgi ortadaki ölçeği gösterir. Atomlar birer model. Son sahnede etrafına bak. Arka plan NASA’nın WMAP verisinden yapıldı. Yazı için CC, I veya VR’da yan tuşa bas.',
+ de:'Sieh die Ameise an. Folge dem gelben Licht. Die gelbe Linie zeigt die Größe in der Mitte. Die Atome sind Modelle. Schau dich am Ende um. Der Hintergrund zeigt WMAP-Daten der NASA. Für Text drücke CC, I oder in VR die Seitentaste.',
+ en:'Watch the ant. Follow the gold light. The gold line shows the scale in the middle. Atoms are models. Look around at the end. The background uses NASA WMAP data. For text, press CC, I or the side button in VR.'
+ })[k]:'');$('cc').hidden=episode!==6;$('cc').title=({tr:'Yazı ve ölçek',de:'Text und Maßstab',en:'Text and scale'})[k];$('ver').textContent='v1.4  ·  '+({tr:'Ölçek · Oran ve doku',de:'Maßstab · Größen und Texturen',en:'Scale · Sizes and textures'})[k];
  $('lang').setAttribute('aria-label',s[10]);$('help').setAttribute('aria-label',s[11]);
  $('chap').textContent='0'+episode+'   ·   '+name.replace('|',' ');
  $('list').replaceChildren();
