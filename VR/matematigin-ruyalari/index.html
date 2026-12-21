@@ -532,7 +532,7 @@ function walk(t){
 // The same point stays under the lens. One unit of scale is one decade.
 // Local origins are molecular centres, not the centres of successive views.
 const tracks=[
-[0,-2],[8,-2],[14.6,-2.942],[15.65,-2.954],[19,-2.57],[23,-2.55],[27,-2.61],[31,-2.72],[39,-3.18],[50,-3.52],[57,-4.04],[62,-4.95],[73,-7.12],[83,-8.88],[93,-9.21],[101,-9.43],[112,-9.85],[130,-12.7],[143,-14.05],[151,-14.58],[160,-14.88],
+[0,-2],[8,-2],[14.6,-2.942],[15.65,-2.954],[19,-2.57],[23,-2.55],[27,-2.61],[31,-2.72],[39,-3.18],[50,-3.52],[57,-4.04],[62,-4.95],[73,-7.12],[83,-8.88],[93,-9.132],[101,-9.156],[107.6,-9.197],[110,-9.39],[113.8,-9.77],[117,-10.25],[130,-12.7],[143,-14.05],[151,-14.58],[160,-14.88],
 [168,-12.65],[173,-9.96],[178,-9.22],[183,-6.36],[189,-3.52],[195,-2.81],[200,-2],[206,-2],[212,-1.34],[223,.42],[228,.62],[237,1.85],[244,3.54],[252,6.1],[258,7.53],[259.8,7.72],[261.15,7.81],[263.15,8.84],[265.35,8.99],[266.55,9.18],[267.85,9.38],[268.35,9.76],[269.35,11.15],[270.15,11.67],[272,11.83],[273.2,12.41],[275,13.42],[277.65,17.25],[280.65,21.08],[282.4,21.36],[283.4,21.62],[286,23.04],[288.6,23.94],[291.7,24.55],[294.4,24.89],[297,25.61],[300,26.38]];
 function exponent(t){
  let i=1;while(i<tracks.length-1&&tracks[i][0]<t)i++;
@@ -715,7 +715,9 @@ function waterCrowd(g,count,rad,base,spacing){
 const camLocal=V(0,0,4.75),crowdMotion=waterCrowd(fogMolecule,476,6,2.64,3.23);
 const covalent=group(stage);
 const host=points(covalent,4700,()=>[ballDir().multiplyScalar(range(1,11)),C(choice([0x8dc5cb,0xe68c63,0x64b5df]))],.15,.62);
+const waterPresence=t=>1-S(98.8,101.5,t)*S(170,165,t);
 function liquidMotion(t,e){
+ const liquid=waterPresence(t);
  const slowed=waterClock(t);
  const inside=S(-2.51,-3.22,e)*S(-8.99,-8.2,e);
  waterColumns.visible=floating.visible=inside>0;
@@ -728,84 +730,99 @@ function liquidMotion(t,e){
  let k=S(-6.64,-8.18,e)*S(-9.13,-8.65,e);
  covalent.visible=k>0;if(k){covalent.rotation.set(.022*t,.04*t,.023*t);host.material.opacity=k*.6}
  const pitch=OH*unitsAt(e);
- let c=S(-7.3,-8.33,e)*S(-9.58,-9.28,e);
+ let c=liquid*S(-7.3,-8.33,e)*S(-9.58,-9.28,e);
  fogMolecule.visible=c>.001;
  if(fogMolecule.visible){
   fogMolecule.scale.setScalar(pitch);crowdMotion(slowed,pitch,c*.83)
  }
- if(scaleBand(molecules,e,OH,-10.65,-7.42)){
+ molecules.visible=false;
+ if(liquid>0&&scaleBand(molecules,e,OH,-10.65,-7.42)){
   const t=slowed;
-  const s=S(-9.61,-9.39,e)*S(-7.42,-8.33,e),u=.009*sin(8.65*t),v=.011*sin(11.04*t+1);
+  const s=liquid*S(-9.61,-9.39,e)*S(-7.42,-8.33,e),u=.009*sin(8.65*t),v=.011*sin(11.04*t+1);
   waterM.rotation.set(.21*sin(t*.71),.37*sin(.53*t+.8),.25*cos(t*.76)+.14);
   ox.position.copy(oxy).multiplyScalar(1+u);
   h1.position.copy(leftH).addScaledVector(oxy,u).add(V(v,.009*sin(7.7*t),.023*cos(6.72*t)));
   span(b1,ox.position,h1.position);span(b2,ox.position,oxy.clone().multiplyScalar(.29));
   for(let m of [oxygen,hydrogen,bond]){m.transparent=true;m.depthWrite=s>.95;m.opacity=s}
   let reveal=S(-9.39,-9.59,e);
-  bond.opacity=s*S(-9.48,-9.35,e);chosen.transparent=true;chosen.depthWrite=reveal<.24;chosen.opacity=s*(1-reveal);chosen.side=T.FrontSide;
+  bond.opacity=s*S(-9.48,-9.35,e);chosen.transparent=true;chosen.depthWrite=s>.95&&reveal<.24;chosen.opacity=s*(1-reveal);chosen.side=T.FrontSide;
   shellGlow.material.opacity=.3*s*(1-reveal)
  }
 }
-// Isolated hydrogen in its 1s state. Sample its spherical density in Bohr
-// radii along the ray for each eye. Texture varies, the envelope stays fixed.
-const orbitalSeed=seed;
-function turbulentVolume(){
- const n=48,bytes=new Uint8Array(n**3);
- let field=new Float32Array(n**3);
- for(let step of [6,12,24]){
-  const grid=Float32Array.from({length:step**3},()=>rnd()-.5);
-  for(let z=0,i=0;z<n;z++)for(let y=0;y<n;y++)for(let x=0;x<n;x++,i++){
-   const a=x*step/n,b=y*step/n,c=z*step/n;
-   let v=0;
-   for(let dz=0;dz<2;dz++)for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){
-    let w=(1-abs(fract(a)-dx))*(1-abs(fract(b)-dy))*(1-abs(fract(c)-dz));
-    v+=w*grid[(floor(a)+dx)%step+step*((floor(b)+dy)%step+step*((floor(c)+dz)%step))]
-   }
-   field[i]+=v*sqrt(6/step)
-  }
+// Polar plot for a real hydrogen 2p_x orbital. Radius encodes the angular
+// probability |Y|² ~ cos²(theta); normalise the outer tips to <r> = 5 a0.
+// The two signs of the amplitude have opposite colours. This plot shows
+// direction, not a sharp physical boundary or an electron trajectory.
+const cloud=group(stage),pState=group(cloud),sState=group(cloud);
+function lobe(length,sign){
+ const geo=surface(60,48,(u,v)=>{
+  const a=u*PI*.5,c=cos(a),r=length*c*c;
+  return V(sign*r*c,r*sin(a)*cos(TAU*v),r*sin(a)*sin(TAU*v))
+ });
+ const normal=geo.attributes.normal,n=V();
+ for(let i=0;i<normal.count;i++){
+  const a=floor(i/49)*PI/120,b=TAU*(i%49)/48;
+  n.set(sign*(1-3*sin(a)**2),3*sin(a)*cos(a)*cos(b),3*sin(a)*cos(a)*sin(b)).normalize();
+  normal.setXYZ(i,n.x,n.y,n.z)
  }
- for(let i=0;i<bytes.length;i++)bytes[i]=255*clamp(.5+.81*field[i]);
- const tex=new T.Data3DTexture(bytes,n,n,n);tex.format=T.RedFormat;
- tex.wrapS=tex.wrapT=tex.wrapR=T.RepeatWrapping;
- tex.minFilter=tex.magFilter=T.LinearFilter;tex.unpackAlignment=1;tex.needsUpdate=true;
- return tex
+ return geo
 }
-const cloud=group(stage);
-const orbital=new T.ShaderMaterial({transparent:true,side:T.BackSide,depthTest:false,depthWrite:false,
- uniforms:{alpha:{value:0},phase:{value:0},radius:{value:1},volume:{value:turbulentVolume()}},
- vertexShader:`varying vec3 world;
- void main(){vec4 p=modelMatrix*vec4(position,1.);world=p.xyz;gl_Position=projectionMatrix*viewMatrix*p;}`,
- fragmentShader:`precision highp sampler3D;
- varying vec3 world;uniform float alpha,phase,radius;uniform sampler3D volume;
- void main(){
-  vec3 ray=normalize(world-cameraPosition),eye=(cameraPosition-vec3(0.,0.,-4.75))/radius;
-  float mid=-dot(eye,ray);
-  vec3 side=eye+mid*ray;
-  float d2=dot(side,side);
-  if(d2>=16.) discard;
-  float edge=sqrt(16.-d2);
-  float nearT=max(0.,mid-edge),farT=mid+edge;
-  if(farT<=nearT)discard;
-  float stepT=(farT-nearT)/12.;
-  vec3 offset=.14*vec3(sin(phase*.83),cos(phase*.57),sin(phase));
-  float column=0.,fold=0.;
-  for(int i=0;i<12;i++){
-   vec3 p=eye+ray*(nearT+(float(i)+.5)*stepT);
-   float mass=exp(-2.*length(p))*stepT;
-   float n=texture(volume,.55*p+offset).r;
-   float silk=sin(n*21.+p.x*4.+phase*2.);
-   column+=mass*(.4+1.2*n+.26*silk);
-   fold+=mass*smoothstep(.43,.8,n);
-  }
-  float light=1.-exp(-4.3*column);
-  vec3 ink=mix(vec3(.025,.081,.29),vec3(.073,.52,.73),light);
-  ink=mix(ink,vec3(.67,.62,.94),smoothstep(.27,1.04,column)*.81);
-  ink+=vec3(.39,.17,.48)*fold/max(.05,column);
-  gl_FragColor=vec4(ink,alpha*(1.-exp(-4.8*column)));
- }`});
-const orbitalScreen=mesh(cloud,new T.SphereGeometry(36,24,16),orbital);
-orbitalScreen.renderOrder=19;orbitalScreen.frustumCulled=false;
-seed=orbitalSeed;
+const pOpacity={value:0},sOpacity={value:0},orbitalTime={value:0};
+function densitySkin(parent,geometry,tint,index){
+ const mat=new T.ShaderMaterial({
+  transparent:true,blending:T.AdditiveBlending,depthTest:false,depthWrite:false,side:T.DoubleSide,forceSinglePass:true,
+  uniforms:{tint:{value:tint},angular:{value:parent===pState?1:0},layer:{value:index},clock:orbitalTime,alpha:parent===pState?pOpacity:sOpacity},
+  vertexShader:`varying vec3 world,n,q;
+   void main(){
+    q=position;world=(modelMatrix*vec4(position,1.)).xyz;
+    n=mat3(modelMatrix)*normal;
+    gl_Position=projectionMatrix*viewMatrix*vec4(world,1.);
+   }`,
+  fragmentShader:`uniform float alpha,clock,layer,angular;
+   uniform vec3 tint;
+   varying vec3 world,n,q;
+   void main(){
+    vec3 ray=cameraPosition-world,N=normalize(n);
+    float mu=abs(dot(N,normalize(ray))),edge=1.-mu;
+    float t=.7*clock+layer*2.6;
+    // Shading shimmers, while the actual density contours stay still.
+    float fold=dot(q,vec3(.62,.95,-.23))+.23*sin(2.6*q.z+q.x-.43*t)+.13*sin(3.1*q.y+t);
+    float silk=.5+.5*sin(26.*fold+1.6*sin(8.*fold-t)+t);
+    float wave=.5+.5*sin(5.*fold+1.1*t);
+    float soft=.5+.5*dot(N,normalize(vec3(-.25,.78,.56)));
+    float rim=pow(edge,3.);
+    float k=1.-smoothstep(.0,1.,layer);
+    float luminous=.066+.055*soft+.035*wave+.079*silk*silk+.084*edge+.23*rim;
+    float centre=exp(-dot(q,q)*.28);
+    float mask=mix(smoothstep(0.,.78,mu),1.,k);
+    vec3 ink=tint*(luminous+.041*centre)+vec3(.87,.95,1.)*(.135*pow(edge,9.)+.016*silk*soft+.033*centre);
+    float node=mix(.76,.98*smoothstep(.02,.94,abs(q.x)),angular);
+    ink*=mask*node*(1.-.185*layer);
+    gl_FragColor=vec4(ink,alpha*smoothstep(.15,1.3,length(ray))*(.82+.14*layer));
+   }`
+ });
+ mesh(parent,geometry,mat).renderOrder=19
+}
+for(const sign of [-1,1]){
+ const tint=sign<0?V(.10,.74,1.):V(1.,.34,.145);
+ [5,4.22,3.38].forEach((level,i)=>densitySkin(pState,lobe(level,sign),tint,i))
+}
+// In 1s the density is proportional to exp(-2r), independent of angle.
+[1.94,1.15,.54].forEach((r,i)=>densitySkin(sState,new T.SphereGeometry(r,64,40),[V(.22,.37,1.),V(.06,.68,1.),V(.27,.96,1.)][i],i));
+function showOrbitals(t,e){
+ const compare=S(107.9,109.3,t);
+ const p=S(100.35,102.2,t)*(1-compare);
+ const s=compare*S(-11.82,-10.54,e)*(t<160?1:S(-9.39,-9.59,e));
+ pState.visible=p>.0001;sState.visible=s>.0001;
+ cloud.visible=pState.visible||sState.visible;
+ if(cloud.visible){
+  cloud.scale.setScalar(BOHR*unitsAt(e));
+  pOpacity.value=p;sOpacity.value=s;orbitalTime.value=cloudClock(t);
+  pState.rotation.set(.04,.19*sin((t-104.7)*.51),.185+.058*cos((t-105)*.55),'ZXY');
+  sState.rotation.y=orbitalTime.value*.035
+ }
+ return clamp(p+s)
+}
 const paths=group(stage);
 // Minute flashes mark successive depths in the mostly empty view.
 const flecks=Array.from({length:5},(_,i)=>{
@@ -913,14 +930,8 @@ function micro(t,e){
   cell.scale.y=1+.06*sin(tick*4)
  }
  fluidLayers.forEach((g,i)=>{if(band(g,e,-3.12-i,max(-8.98,-4.57-i),-2.01-i))g.rotation.set(.016*t,i+.012*t,.01*t)});
- liquidMotion(t,e);surround(liquidTime,e);spans(t,e);
- const orbitalAmount=S(-9.39,-9.59,e)*S(-11.82,-10.54,e);
- cloud.visible=orbitalAmount>.0001;
- if(cloud.visible){
-  orbital.uniforms.alpha.value=orbitalAmount;
-  orbital.uniforms.phase.value=cloudClock(t);
-  orbital.uniforms.radius.value=BOHR*unitsAt(e)
- }
+ liquidMotion(t,e);surround(liquidTime,e,waterPresence(t));spans(t,e);
+ const orbitalAmount=showOrbitals(t,e);
  flecks.forEach((g,i)=>{if(band(g,e,-11.83-.73*i,-12.37-.73*i,-11.09-.73*i))g.rotation.z=t*.003});
  shimmers.forEach((g,i)=>{if(band(g,e,-10.9-.76*i,-12.1-.76*i,min(-11.26,-9.71-.76*i)))g.rotation.y=.017*t});
  if(scaleBand(particle,e,PROTON/1.51,-16.77,-12.1)){
@@ -934,7 +945,7 @@ function micro(t,e){
   // A quiet pulse in the guide follows the same slowed phase as the subject.
   const beat=e> -6?tick:e> -9.58?liquidTime:cloudClock(t);
   const pulse=pow(.5+.5*cos(TAU*beat*.68),5);
-  guide.scale.setScalar(.69+.19*pulse);guide.position.z=0;
+  guide.scale.setScalar(.69+.19*pulse+.39*orbitalAmount);guide.position.z=0;
   trackRing.material.opacity=f*(1-orbitalAmount)*(.42+.33*pulse);trackRing.scale.setScalar(.69+.22*pulse);
   guide.children[0].material.opacity=f;guide.children[1].material.opacity=f
  }
@@ -956,8 +967,8 @@ for(let inst of bath.children){
  inst.material.transparent=true;inst.material.depthWrite=true
 }
 const bathTmp=new T.Object3D(),delta=V(),turning=new T.Quaternion(),homeV=V();
-function surround(t,e){
- const amount=S(-7.52,-8.54,e)*S(-9.64,-9.08,e);bath.visible=amount>.001;
+function surround(t,e,liquid){
+ const amount=liquid*S(-7.52,-8.54,e)*S(-9.64,-9.08,e);bath.visible=amount>.001;
  if(!bath.visible)return;
  bathRed.material.opacity=bathBlue.material.opacity=.83*amount;
  const size=OH*unitsAt(e);
@@ -1050,15 +1061,18 @@ for(let side of [-1,1]){
 }
 shadow(person,.57,-.077,-.12,1.97,.83,.94);
 shadow(person,.27,-.071,.08,.92,.4,.87);
-spline(person,jacket,[V(.459,.072,-.225),V(.335,-.04,-.323),V(.182,-.056,-.2)],u=>.076-.026*u,20,16);
-oval(person,jacket,.182,-.056,-.2,.044,.05,.05);
-oval(person,skinTone,.147,-.058,-.157,.054,.029,.045).rotation.y=-.14;
-spline(person,jacket,[V(.41,.084,-.014),V(.31,.005,.146),V(.14,.02,.05)],u=>.067-.027*u,26,18);
-oval(person,jacket,.14,.02,.05,.033,.040,.040);
-oval(hand,skinTone,.111,.023,.043,.062,.025,.048).rotation.y=-.28;
+spline(person,jacket,[V(.459,.072,-.225),V(.335,-.04,-.323),V(.202,-.079,-.162)],u=>.068-.035*u,24,20);
+oval(person,jacket,.202,-.079,-.162,.018,.033,.033);
+spline(person,jacket,[V(.41,.084,-.014),V(.31,.005,.146),V(.224,.018,.078),V(.168,.023,.046)],u=>.064-.032*u,30,24);
+oval(person,jacket,.168,.023,.046,.016,.032,.032);
 // Curving epidermal ridges. Their spacing is in metres in the baked hand.
 const nailBed=tex(512,256,(c,w,h)=>{
  c.fillStyle='#ce855c';c.fillRect(0,0,w,h);
+ // Soft creases across the first finger joint.
+ for(const x of [442,451,466]){
+  c.beginPath();c.moveTo(x,70);c.bezierCurveTo(x-17,113,x+16,143,x-2,185);
+  c.lineWidth=4;c.strokeStyle='#a95d4538';c.stroke()
+ }
  // Wrap the nail onto the fingertip. A shallow crescent marks the free edge.
  c.translate(w*.44,h*.5);
  const bed=c.createLinearGradient(-84,-27,81,28);
@@ -1083,10 +1097,11 @@ padSkin.onBeforeCompile=shader=>{
 };
 // Closed swept fingers with a single vertex at each pole. The pad and
 // shaft share their equator; there is no separate cap or exposed tube.
-function digit(parent,material,path,r,tipLength,knuckle,segments=22){
+function digit(parent,material,path,r,tipLength,knuckle,segments=22,roll=0){
  const curve=new T.CatmullRomCurve3(path),sides=segments,rows=[],pos=[],uv=[],ix=[];
  const forward=curve.getTangentAt(0),across=V(0,0,1).projectOnPlane(forward).normalize();
- const center=path[0];
+ const center=path[0],length=curve.getLength();
+ across.applyAxisAngle(forward,roll);
  function vertex(p,f,b){pos.push(p.x,p.y,p.z);uv.push(f,b);return pos.length/3-1}
  const start=vertex(center.clone().addScaledVector(forward,-tipLength),0,0);
  function ring(p,normal,width,thickness,u){
@@ -1109,28 +1124,66 @@ function digit(parent,material,path,r,tipLength,knuckle,segments=22){
   ring(center.clone().addScaledVector(forward,-tipLength*cos(t)),forward,r*sin(t),r*.94*sin(t),clamp((1.62-tipLength*cos(t)/r)/4.3))
  }
  for(let i=1;i<=20;i++){
-  const t=i/20,bulge=.084*exp(-((t-.31)**2)/.006)+.055*exp(-((t-.69)**2)/.01);
-  const w=r*(1+bulge+knuckle*t);
-  ring(curve.getPointAt(t),curve.getTangentAt(t),w,.94*w,clamp((1.62+curve.getLength()*t/r)/4.3))
+  const t=i/20,bulge=.08*exp(-((t-.20)**2)/.002)+.103*exp(-((t-.49)**2)/.003)+.075*exp(-((t-.82)**2)/.004)-.037*sin(PI*t)**2;
+  const w=r*(1+bulge+knuckle*t+.155*S(.63,.89,t));
+  ring(curve.getPointAt(t),curve.getTangentAt(t),w,.94*w,clamp((1.62+length*t/r)/4.3))
  }
  const end=vertex(path.at(-1),1,0),last=rows.at(-1);
  for(let j=0;j<sides;j++)ix.push(last[j],last[(j+1)%sides],end);
  const geo=new T.BufferGeometry();geo.setIndex(ix);
  geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2));geo.computeVertexNormals();
+ // Blend the skin normal into the flattened metacarpals at each root.
+ const normals=geo.attributes.normal,n=V();
+ for(let i=11;i<rows.length;i++){
+  const weight=S(11,26,i);
+  for(const id of rows[i]){
+   n.fromBufferAttribute(normals,id);
+   const k=weight*S(.05,.6,abs(n.y));
+   n.x*=1-.68*k;n.z*=1-.64*k;n.normalize();
+   normals.setXYZ(id,n.x,n.y,n.z)
+  }
+ }
  mesh(parent,geo,material);
 }
-digit(finger,padSkin,[V(.008,.015,.001),V(.031,.017,.006),V(.054,.025,.021),V(.095,.031,.034)],.0087,.010,.38,36);
-for(let j=0;j<3;j++){
- const z=.047+j*.017,dx=[0,.006,.017][j],r=[.0083,.0079,.0071][j];
- digit(hand,digitSkin,[V(.043+dx,.005-.002*j,z),V(.054+dx,.015,z+.003),V(.072+dx*.6,.023,z+.002),V(.101,.025,z-.009)],r,1.08*r,.26,16)
+// Palm from distal knuckles to wrist, lofted across flattened sections.
+// A broad dorsal arch and the thumb pad replace the oval mitten.
+function palm(parent,dx,dy,dz,side){
+ const sections=[
+  [.064,.023,.041,.001,.004],[.069,.024,.041,.006,.026],
+  [.078,.025,.041,.009,.033],[.09,.025,.042,.012,.036],
+  [.108,.025,.042,.015,.037],[.126,.024,.041,.015,.035],
+  [.146,.024,.042,.013,.028],[.161,.023,.044,.014,.026],
+  [.182,.023,.046,.017,.025],[.19,.023,.046,0,0]
+ ];
+ const shape=surface(45,40,(u,v)=>{
+  const n=u*(sections.length-1),i=min(floor(n),sections.length-2);
+  const [x,y,z,h,w]=sections[i].map((x,k)=>lerp(x,sections[i+1][k],n-i));
+  const top=cos(TAU*v),cross=sin(TAU*v);
+  const width=Math.sign(cross)*abs(cross)**.77;
+  const height=Math.sign(top)*abs(top)**.82;
+  const ridge=.0011*exp(-(((x-.087)/.015)**2))*cos(4*PI*width+.42)*max(0,top);
+  return V(dx+x+(.011*width*width+.003*width)*(1-u),dy+y+h*height+ridge-.004*width, dz+side*(z+w*width))
+ });
+ mesh(parent,shape,skinTone);
+ const thenar=oval(parent,skinTone,dx+.112,dy+.018,dz+side*.019,.035,.014,.016);
+ thenar.rotation.y=-side*.43
 }
-digit(hand,digitSkin,[V(.066,.008,.003),V(.083,.012,.007),V(.111,.016,.027)],.010,.011,.31,16);
+palm(hand,0,0,0,1);
+palm(person,.031,-.103,-.113,-1);
+// The thumb faces inward. The index tip remains over the leaf. The middle,
+// ring and little fingers curve towards the grass at different heights.
+digit(finger,padSkin,[V(.007,.015,.001),V(.026,.017,.005),V(.05,.024,.012),V(.076,.027,.016),V(.093,.027,.017)],.00665,.0079,.21,36);
+digit(hand,digitSkin,[V(.014,.001,.036),V(.03,.005,.035),V(.052,.019,.033),V(.077,.025,.034),V(.093,.025,.034)],.0067,.0079,.22,24);
+digit(hand,digitSkin,[V(.024,-.006,.061),V(.039,0,.059),V(.057,.014,.055),V(.081,.022,.051),V(.095,.023,.051)],.00625,.0071,.21,22);
+digit(hand,digitSkin,[V(.044,-.008,.085),V(.055,-.002,.08),V(.069,.011,.074),V(.085,.019,.066),V(.101,.021,.065)],.00545,.0062,.22,20);
+digit(hand,digitSkin,[V(.056,.002,-.018),V(.073,.004,-.013),V(.091,.011,.002),V(.112,.019,.022)],.0078,.0085,.31,22,.86);
 for(let i=0;i<4;i++){
- const z=-.179+.016*i,x=.063+.004*(i-1)**2;
- digit(person,digitSkin,[V(x,-.088,z),V(x+.016,-.078,z-.001),V(.104,-.066,z-.003),V(.141,-.058,z-.004)],.0078-.00035*i,.009,.29,12)
+ const x=[.047,.04,.05,.067][i],z=-.113-[.006,.032,.058,.081][i],r=[.0065,.0067,.0062,.0054][i];
+ const base=-.113-.016-.016*i;
+ digit(person,digitSkin,[V(x,-.108,z),V(x+.016,-.104,lerp(z,base,.26)),V((x+.116)*.5,-.091,lerp(z,base,.61)),V(.113,-.08,base),V(.13,-.079,base)],r,1.14*r,.22,16)
 }
-digit(person,digitSkin,[V(.102,-.086,-.108),V(.119,-.078,-.119),V(.152,-.065,-.14)],.009,.01,.3,12);
+digit(person,digitSkin,[V(.087,-.103,-.091),V(.103,-.099,-.101),V(.123,-.092,-.119),V(.144,-.083,-.135)],.00765,.0083,.29,16,-.86);
 const stripe=paint(0xffefd7);
 for(let z of [-.218,-.07]){
  for(let i=0;i<4;i++)spline(person,stripe,[V(1.165+.008*i,.229,z-.027),V(1.157+.008*i,.245,z),V(1.165+.008*i,.229,z+.027)],.003,6,4)
@@ -1914,7 +1967,10 @@ function macro(t,e){
  }
  if(child.visible){
   let h=.028*(1-S(200,206,t))+.0015*sin(t*2)+.003*S(213,215,t);
-  finger.position.set(.007*(1-S(200,206,t)),h,0);hand.position.y=h*.69;
+  const shift=.007*(1-S(200,206,t));
+  finger.position.set(shift,h,0);hand.position.copy(finger.position);
+  finger.rotation.z=.034*sin(2.13*t)*S(204,214,t);
+  finger.position.y-=.088*sin(finger.rotation.z);
   headChild.rotation.y=-.83-.084*sin(t*.73);
   headChild.rotation.x=-.26+.087*cos(t*1.4);headChild.position.y=.157+.006*cos(t*2.35);
   for(let eye of eyelids)eye.scale.y=.012*(1-.98*exp(-190*(t-220.86)**2)-.95*exp(-180*(t-225.5)**2))
@@ -1970,8 +2026,8 @@ function macro(t,e){
 }
 function updateScale(t,lang='tr',display=true,vr=false,ratio=16/9){
  const e=exponent(t),waterE=t<24?max(e,-2.5):e;
- const zoom=S(17,29,t)*S(204,196,t),sea=S(-2.51,-3.3,waterE),deep=S(-4.3,-10.54,e),night=max(S(-10.2,-12,e),S(5.3,7.15,e)),dim=S(198,205,t)*S(215,208,t);
- const fluid=S(-2.69,-2.845,waterE)*S(-10.31,-8.84,e);
+ const zoom=S(17,29,t)*S(204,196,t),sea=S(-2.51,-3.3,waterE),deep=S(-4.3,-10.54,e),night=max(1-waterPresence(t),S(-10.2,-12,e),S(5.3,7.15,e)),dim=S(198,205,t)*S(215,208,t);
+ const fluid=waterPresence(t)*S(-2.69,-2.845,waterE)*S(-10.31,-8.84,e);
  vault.visible=fluid>0;wetAir.uniforms.inside.value=fluid;wetAir.uniforms.clock.value=t;wetAir.uniforms.depth.value=S(-2.85,-6.11,e);
  lensPool.material.uniforms.clock.value=t;dewMat.uniforms.clock.value=t;
  if(e> -3.92)life.scale.setScalar(unitsAt(e)*.01/7.65);garden.rotation.set(t>190?groundAngle(t):.25+.72*S(17,7.3,t)+.028*sin(t*.28)*(1-zoom),t>190?0:-.16*(1-zoom),0);
@@ -2023,10 +2079,12 @@ const cues=[
 [78,'Su molekülleri her yanımızda.','Wassermoleküle sind überall um uns.','Water molecules surround us.'],
 [85,'Bir su molekülünün modeli','Modell eines Wassermoleküls','A model of one water molecule'],
 [90,'H₂O    ·    İki hidrojen, bir oksijen','H₂O    ·    Zwei Wasserstoffatome, ein Sauerstoffatom','H₂O    ·    Two hydrogen atoms and one oxygen atom'],
-[97,'Oksijen ve hidrojenin merkezleri arası ≈ 96 pm','Abstand der Atomkerne O–H ≈ 96 pm','Distance between O and H nuclei ≈ 96 pm'],
-[101,'Altın renkli hidrojeni izleyelim.','Folge dem goldenen Wasserstoff.','Follow the hydrogen marked in gold.'],
-[105,'Hidrojen atomu   ·   1s orbitali','Wasserstoffatom   ·   1s-Orbital','Hydrogen atom   ·   1s orbital'],
-[110,'Parlak yerlerde elektronu bulma olasılığı daha yüksek.','Wo es heller ist, ist das Elektron wahrscheinlicher.','Brighter regions mean a higher probability density.'],
+[95,'Oksijen ve hidrojenin çekirdekleri arası ≈ 96 pm','Abstand der Atomkerne O–H ≈ 96 pm','Distance between O and H nuclei ≈ 96 pm'],
+[98.4,'Şimdi hidrojeni tek başına inceleyelim.','Betrachten wir Wasserstoff für sich.','Let’s look at hydrogen on its own.'],
+[101.6,'Hidrojen   ·   2p orbitalinin açısal dağılımı','Wasserstoff   ·   Winkelverteilung des 2p-Orbitals','Hydrogen   ·   2p angular distribution'],
+[104.8,'İki renk, aynı orbitalin zıt fazlarını gösteriyor.','Die Farben zeigen die entgegengesetzten Phasen.','The colours show opposite phases of one orbital.'],
+[108.7,'Temel durum   ·   Küresel 1s orbitali','Grundzustand   ·   Kugelförmiges 1s-Orbital','Ground state   ·   Spherical 1s orbital'],
+[112.5,'Her yüzeyde olasılık yoğunluğu sabittir.','Auf jeder Fläche ist die Wahrscheinlichkeitsdichte konstant.','Each surface has a constant probability density.'],
 [117,'Peki, çekirdek nerede?','Und wo ist der Kern?','Where is the nucleus?'],
 [123,'Her ışık halkasında biraz daha küçülüyoruz.','Mit jedem Lichtring werden wir kleiner.','We shrink with each ring of light.'],
 [129,'Hâlâ aynı atomun içindeyiz.','Noch immer im selben Atom.','Still inside the same atom.'],
@@ -2037,6 +2095,7 @@ const cues=[
 [154.6,'Gluonlar güçlü etkileşimi taşır.','Gluonen vermitteln die starke Wechselwirkung.','Gluons carry the strong interaction.'],
 [159.8,'Şimdi aynı yoldan geri dönelim.','Auf demselben Weg zurück.','Back the way we came.'],
 [168.5,'Atomun dışına…','Aus dem Atom …','Out of the atom…'],
+[172.3,'Yeniden 1s orbitali','Wieder das 1s-Orbital','Back to the 1s orbital'],
 [175,'Su molekülü yeniden göründü.','Da ist wieder das Wassermolekül.','There’s our water molecule again.'],
 [181,'','',''],
 [187.5,'Yine o tek hücreli.','Da ist der Einzeller wieder.','There’s our tiny swimmer.'],
@@ -2088,7 +2147,7 @@ function caption(t,e,lang,display,vr,ratio){
  let i=0;while(i<cues.length-1&&t>=cues[i+1][0])i++;
  const k={tr:1,de:2,en:3}[lang],label=cues[i][k];
  titleMesh.visible=display&&!!label;
- ruler.visible=titleMesh.visible&&!(t>=147&&t<168.5)&&t<284.25;
+ ruler.visible=titleMesh.visible&&!(t>=101.6&&t<108.7)&&!(t>=147&&t<168.5)&&t<284.25;
  if(!titleMesh.visible)return;
  const [measure,length]=measurement(e,k);
  const w=(vr?3.22:min(2.91,5.37*ratio/min(1.96,ratio*1.39)))*4.75/3;
@@ -2175,7 +2234,7 @@ function translate(){
  tr:'Karıncayı izle. Sarı ışığı takip et. Sarı çizgi ortadaki ölçeği gösterir. Yakında hareket yavaşlar. Atom ve galaksiler birer model. Son sahnede etrafına bak. Arka plan NASA’nın WMAP verisinden yapıldı. Yazı için CC, I veya VR’da yan tuşa bas.',
  de:'Sieh die Ameise an. Folge dem gelben Licht. Die gelbe Linie zeigt die Größe in der Mitte. Aus der Nähe wird die Bewegung langsamer. Atome und Galaxien sind Modelle. Schau dich am Ende um. Der Hintergrund zeigt WMAP-Daten der NASA. Für Text drücke CC, I oder in VR die Seitentaste.',
  en:'Watch the ant. Follow the gold light. The gold line shows the scale in the middle. Motion slows as we get closer. Atoms and galaxies are models. Look around at the end. The background uses NASA WMAP data. For text, press CC, I or the side button in VR.'
- })[k]:'');$('cc').hidden=episode!==6;$('cc').title=({tr:'Yazı ve ölçek',de:'Text und Maßstab',en:'Text and scale'})[k];$('ver').textContent='v1.6  ·  '+({tr:'Ölçek · Bahçe ve yörüngeler',de:'Maßstab · Garten und Umlaufbahnen',en:'Scale · Garden and orbits'})[k];
+ })[k]:'');$('cc').hidden=episode!==6;$('cc').title=({tr:'Yazı ve ölçek',de:'Text und Maßstab',en:'Text and scale'})[k];$('ver').textContent='v1.7  ·  '+({tr:'Ölçek · Orbitaller ve eller',de:'Maßstab · Orbitale und Hände',en:'Scale · Orbitals and hands'})[k];
  $('lang').setAttribute('aria-label',s[10]);$('help').setAttribute('aria-label',s[11]);
  $('chap').textContent='0'+episode+'   ·   '+name.replace('|',' ');
  $('list').replaceChildren();
