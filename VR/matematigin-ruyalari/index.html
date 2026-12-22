@@ -298,15 +298,9 @@ const vs=common+`attribute vec3 ink;attribute float mode;
 varying vec3 P,C;varying float M;varying vec2 coord;
 void main(){
  vec3 p=position;
- if(mode>9.5){
-  float id=uv.y,b=uv.x;
+ #ifdef FLOCK
+  float id=uv.y;
   float start=53.+id*.55+cos(id*3.)*2.;
-  float u=smoothstep(start,start+22.,t);
-  float q=smoothstep(83.+id*.38,104.+id*.48,t);
-  float flight=u*(1.-q);
-  float a=b+.53+.015*t+u*5.+(t-66.)*.46*u*(1.-q)+.7*sin(b*3.+t*.55)*flight;
-  float r=mix(3.84,3.98+1.4*sin(.61*t+id),u);
-  float h=mix(11.22,2.52+1.18*sin(.8*t+id)+.45*cos(id*2.),u);
   float beat=sin(t*(7.5+fract(id*.37)*2.)+id); if(id<.5)beat=mix(beat,.82,smoothstep(89.,91.,t)*(1.-smoothstep(96.,98.,t)));
   float lift=max(0.,abs(p.x)-.048)*2.35;
   float sweep=sin(t*(7.5+fract(id*.37)*2.)+id-.84)*.34*smoothstep(.15,.43,abs(p.x));
@@ -314,24 +308,11 @@ void main(){
   beat=beat*.84+sweep;
   p.y+=lift*beat*.32*smoothstep(start-1.,start+2.,t);
   p.x*=1.-.39*beat*beat;
-  float theta=a-1.5708;
-  if(id<.5)theta=mix(theta,1.58,smoothstep(82.,91.,t));
-  p.xz=mat2(cos(theta),sin(theta),-sin(theta),cos(theta))*p.xz;
-  vec3 target=mix(vec3(0.,2.8,-3.3),vec3(.95,4.,-16.),smoothstep(.42,1.,q));
-  target+=vec3(1.65*sin(b+q*7.),1.32*cos(b+q*7.),1.14*sin(3.*b))*sin(q*3.14159);
-  p*=smoothstep(start-1.,start+.65,t);
-  if(id<.5){
-    vec3 perch=fire+vec3(0.,.36,0.);
-    float exit=smoothstep(97.,106.,t);
-    vec3 home=mix(perch,vec3(.5,4.7,-13.),exit);
-    p=p*(1.-.55*smoothstep(83.,91.,t)) + mix(vec3(sin(a)*r,h,-cos(a)*r),home,smoothstep(81.,91.,t));
-    p=mix(p,home,smoothstep(104.,106.,t));
-  }else{
-    vec3 xyz=vec3(sin(a)*r,h,-cos(a)*r);
-    p=mix(xyz,target,q)+p*(1.-smoothstep(.78,1.,q));
-  }
- }
-
+  float size=smoothstep(start-1.,start+.65,t);
+  if(id<.5)size*=(1.-.55*smoothstep(83.,91.,t))*(1.-smoothstep(104.,106.,t));
+  else size*=1.-smoothstep(.78,1.,smoothstep(83.+id*.38,104.+id*.48,t));
+  p=(poses[int(id)]*vec4(p*size,1.)).xyz;
+ #endif
  if(mode>8.5&&mode<9.5)p.z+=sin(t*3.1+uv.y*5.)*uv.y*.035;
  if(mode>6.5&&mode<8.5){float r=length(p.xz);
   p.y+=fold*.62*sin(3.14159*clamp((r-.9)/5.56,0.,1.));
@@ -633,7 +614,74 @@ for(let i=0;i<26;i++){
   }
  }
 }
-const birds=bake(flock);birds.frustumCulled=false;
+// The local beak points along -Z. Derive a full flight frame from the
+// actual curve (including the descent, approach to the lantern and exit).
+const flightFrames=Array.from({length:26},()=>new T.Matrix4());
+const launch=new T.Vector3(),landing=new T.Vector3(),perch=new T.Vector3(),north=new T.Vector3(0,1,0);
+const before=new T.Vector3(),centerBird=new T.Vector3(),after=new T.Vector3();
+const forward=new T.Vector3(),right=new T.Vector3(),up=new T.Vector3(),dv=new T.Vector3();
+const exitPoint=new T.Vector3(.5,4.7,-13);
+function birdPoint(i,t,p){
+ const b=tau*(i%24)/24,start=53+i*.55+cos(i*3)*2;
+ const u=S(start,start+22,t),q=S(83+i*.38,104+i*.48,t);
+ // An unwrapped phase keeps the orbit moving forward as it blends into the exit.
+ const phase=5+(t-66)*.46+.7*sin(b*3+t*.55)*(1-q);
+ const a=b+.53+.015*t+u*.5*(phase+Math.sqrt(phase*phase+.4));
+ const r=L(3.84,3.98+1.4*sin(.61*t+i),u);
+ const h=L(11.22,2.52+1.18*sin(.8*t+i)+.45*cos(i*2),u);
+ p.set(sin(a)*r,h,-cos(a)*r);
+ if(!i){
+  if(t>97)return p.copy(launch).lerp(exitPoint,S(97,106,t));
+  if(t>=91)return p.copy(perch);
+  return p.lerp(landing,S(81,91,t));
+
+ }else if(q>0){
+  const out=S(.42,1,q),arc=sin(PI*q);
+  p.set(L(p.x,.95*out+1.65*sin(b+q*7)*arc,q),
+        L(p.y,2.8+1.2*out+1.32*cos(b+q*7)*arc,q)+1.42*arc*arc,
+        L(p.z,-3.3-12.7*out+1.14*sin(3*b)*arc,q));
+ }
+ return p
+}
+function steer(i,t){
+ const dt=.024;
+ birdPoint(i,t,centerBird);
+ const sample=(!i&&t>=91&&t<=97)?90.96:t;
+ birdPoint(i,(!i&&t>97)?max(97.00001,t-dt):sample-dt,before);
+ birdPoint(i,(!i&&t<91)?min(90.99999,sample+dt):sample+dt,after);
+ forward.subVectors(after,before);
+ if(forward.lengthSq()<1e-14)forward.set(0,0,-1);
+ forward.normalize();
+ const resting=!i&&t>=91&&t<=97;
+ if(resting){
+  // The bird is carried by the keeper here. Level out, then face the arch.
+  forward.lerp(dv.set(1,0,0),S(91,92.35,t)).normalize();
+  forward.lerp(dv.subVectors(exitPoint,launch).normalize(),S(94.4,96.9,t)).normalize()
+ }
+ right.crossVectors(forward,north);
+ if(right.lengthSq()<1e-12)right.set(1,0,0);
+ right.normalize();
+ const lateral=resting?0:dv.addVectors(before,after).addScaledVector(centerBird,-2).dot(right)/(dt*dt);
+ const bank=Math.atan(lateral/9.81)*.68;
+ right.applyAxisAngle(forward,bank);
+ up.crossVectors(right,forward);
+ flightFrames[i].makeBasis(right,up,forward.negate()).setPosition(centerBird)
+}
+// Cache exact landing and departure anchors so a seek needs no earlier frames.
+keeperPose(91);landing.copy(flame.value);landing.y+=.36;
+keeperPose(97);launch.copy(flame.value);launch.y+=.36;
+function updateFlight(t){
+ birds.visible=t>=49&&t<117;
+ if(!birds.visible)return;
+ perch.copy(flame.value);perch.y+=.36;
+ for(let i=0;i<flightFrames.length;i++)steer(i,t)
+}
+
+const wingMaterial=new T.ShaderMaterial({
+ uniforms:{...uniforms,poses:U(flightFrames)},defines:{FLOCK:1},
+ vertexShader:'uniform mat4 poses[26];\n'+vs,fragmentShader:fs,side:T.DoubleSide
+});
+const birds=bake(flock,wingMaterial);birds.frustumCulled=false;
 function aura(){
  let [t,c]=tile(128,128);let g=c.createRadialGradient(64,64,1,64,64,64);
  for(let [x,v] of [[0,1],[.113,.76],[.24,.32],[.56,.075],[1,0]])g.addColorStop(x,'rgba(255,255,255,'+v+')');
@@ -676,7 +724,7 @@ let motes=new T.Points(dustG,new T.ShaderMaterial({uniforms,transparent:true,ble
  }`,
  fragmentShader:`varying float energy;void main(){float v=1.-smoothstep(.04,.5,length(gl_PointCoord-.5));gl_FragColor=vec4(1.,.72,.24,v*energy);}`}));
 motes.frustumCulled=false;motes.renderOrder=3;container.add(motes);
-function act(t,poster){
+function keeperPose(t){
  const walk=S(1,10,t),go=S(95,114,t),x=-3.53+2.81*walk+6.85*go;
  let gait=x*6.58,speed=sin(walk*PI)+sin(go*PI),h=S(11,21,t)*(1-S(85,94,t));
  keeper.position.set(x,.004+.021*abs(sin(gait))*speed,-3.85+.22*sin(.85*x));
@@ -687,6 +735,9 @@ function act(t,poster){
  lantern.position.set(.007+.457*cos(arm.rotation.z)+.124*sin(arm.rotation.z),1.222+.457*sin(arm.rotation.z)-.124*cos(arm.rotation.z),.131);
  lantern.rotation.z=.162*speed*cos(gait)+.049*sin(t*2.7);
  flame.value.set(.283*sin(lantern.rotation.z),-.283*cos(lantern.rotation.z),0).add(lantern.position).applyQuaternion(keeper.quaternion).add(keeper.position);
+}
+function act(t,poster){
+ keeperPose(t);updateFlight(t);
  route.points[0].copy(flame.value);
  const travel=s=>Math.min(1,Math.max(0,(s-21)/33));
  route.getPoint(travel(t),wanderer.value);
@@ -3681,7 +3732,7 @@ function translate(){
  tr:'Karıncayı izle. Sarı ışığı takip et. Sarı çizgi ortadaki ölçeği gösterir. Yakında hareket yavaşlar. Atom ve galaksiler birer model. Son sahnede etrafına bak. Arka plan NASA’nın WMAP verisinden yapıldı. Yazı için CC, I veya VR’da yan tuşa bas.',
  de:'Sieh die Ameise an. Folge dem gelben Licht. Die gelbe Linie zeigt die Größe in der Mitte. Aus der Nähe wird die Bewegung langsamer. Atome und Galaxien sind Modelle. Schau dich am Ende um. Der Hintergrund zeigt WMAP-Daten der NASA. Für Text drücke CC, I oder in VR die Seitentaste.',
  en:'Watch the ant. Follow the gold light. The gold line shows the scale in the middle. Motion slows as we get closer. Atoms and galaxies are models. Look around at the end. The background uses NASA WMAP data. For text, press CC, I or the side button in VR.'
- })[k]:'');$('cc').hidden=episode!==6&&episode!==8;$('cc').title=({tr:'Yazı ve ölçek',de:'Text und Maßstab',en:'Text and scale'})[k];$('ver').textContent='v1.11  ·  '+({tr:'Yankı eklendi',de:'Das Echo hinzugefügt',en:'Added Echo'})[k];
+ })[k]:'');$('cc').hidden=episode!==6&&episode!==8;$('cc').title=({tr:'Yazı ve ölçek',de:'Text und Maßstab',en:'Text and scale'})[k];$('ver').textContent='v1.11.1  ·  '+({tr:'Yankı · Kuşların uçuş yönü düzeltildi',de:'Das Echo · Flugrichtung korrigiert',en:'Echo · Bird flight corrected'})[k];
  if(episode===8)$('guide').textContent+=' '+({tr:'Yaprağa bak. İçine gir. Çizgi, ortadaki boyu gösterir. Yazı için CC’ye veya VR’da yan tuşa bas. Küçük yapılar bir modeldir.',de:'Schau auf das Blatt. Die Linie zeigt die Größe in der Mitte. Für Text drücke CC oder die Seitentaste in VR. Kleine Dinge sind Modelle.',en:'Look at the leaf. The line shows the scale at the centre. Press CC or the side button in VR for text. Small structures are models.'})[k];
  $('cc').textContent=episode===9?['✧','✧⁺','✧⁻'][echoMode]:'CC';
  if(episode===9){
