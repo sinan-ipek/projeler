@@ -1,6 +1,7 @@
 <!doctype html><html lang="tr"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lineer Transformasyonlar</title><style>
 *{box-sizing:border-box}body{margin:0;background:#fffefa;color:#20242a;font:16px system-ui}main{max-width:1500px;margin:auto;padding:24px}h1{text-align:center;font-size:30px;margin:0 0 24px}.bar,.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center;margin:14px 0}button{background:#fff;border:1px solid #c9cdd2;border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer;color:inherit}button.active{background:#e2eaf5;border-color:#7895bd}button:focus-visible{outline:2px solid #2862a2}.panels{display:grid;grid-template-columns:minmax(0,1fr) 76px minmax(0,1fr);align-items:center}.head,.read{text-align:center;font-variant-numeric:tabular-nums}.head{font-weight:600}.read{min-height:44px;font-size:14px}canvas{width:100%;height:440px;display:block;touch-action:none}.arrow{text-align:center;font-size:24px}.arrow svg{width:100%;display:block}.controls label{display:flex;align-items:center;gap:5px}.controls input{width:100px;accent-color:#b64343}#formula{text-align:center;font-size:16px;min-height:26px}#dims{text-align:center;color:#555;font-size:14px;margin:8px}.home{position:absolute;top:15px;left:15px;text-decoration:none;color:#333}@media(max-width:700px){main{padding:10px}h1{font-size:23px;margin-top:35px}.panels{grid-template-columns:minmax(0,1fr) 35px minmax(0,1fr)}canvas{height:300px}.head,.read{font-size:11px}.arrow{font-size:18px}}
-</style><main><a class="home" href="index.html">← Elif</a><h1>Lineer Transformasyonlar</h1><div class="bar" id="functions"></div><div id="dims"></div><div id="formula"></div><div class="bar"><button id="projection">Ortogonal / Perspektif</button><button id="play">Durdur</button><button id="clear">İzleri temizle</button><button id="reset">Kamerayı sıfırla</button><label><input id="surface" type="checkbox" checked> Bild</label><label><input id="kernel" type="checkbox" checked> Kern</label><label><input id="only" type="checkbox"> Yalnız Kern</label><button id="snap">P’yi Kern’e taşı</button></div><div class="panels"><section><div class="head" id="domain"></div><canvas id="left"></canvas><div class="read" id="in"></div></section><div class="arrow"><div id="arrowname">f</div><svg viewBox="0 0 76 25"><path d="M3 12.5H69 M57 3L69 12.5 57 22" fill="none" stroke="#333" stroke-width="2"/></svg></div><section><div class="head">Hedef uzayı: ℝ³</div><canvas id="right"></canvas><div class="read" id="out"></div></section></div><div class="controls" id="sliders"></div></main><script>
+#functions table{border-collapse:collapse}#functions th{font-size:13px;font-weight:600;padding:4px 8px}#functions td{padding:3px;text-align:center}#functions td button{width:52px;padding:6px}#bars{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:24px;margin:6px 0}.group{display:flex;gap:8px}.to{font-size:28px;text-align:center;line-height:1}.coord{min-width:44px;text-align:center;font-size:12px}.track{height:90px;width:38px;margin:0 auto 4px;position:relative;background:#f0f0ec;border-radius:4px}.track:after{content:'';position:absolute;left:0;right:0;top:50%;border-top:1px solid #999}.track i{position:absolute;left:8px;right:8px}.note{text-align:center;font-size:13px;color:#555}
+</style><main><a class="home" href="index.html">← Elif</a><h1>Lineer Transformasyonlar</h1><div class="bar" id="functions" aria-label="Fonksiyon tablosu"></div><div id="dims"></div><div id="formula"></div><div class="bar"><button id="projection">Ortogonal / Perspektif</button><button id="play">Durdur</button><button id="clear">İzleri temizle</button><button id="reset">Kamerayı sıfırla</button><label><input id="surface" type="checkbox" checked> Bild</label><label><input id="kernel" type="checkbox" checked> Kern</label><label><input id="only" type="checkbox"> Yalnız Kern</label><label><input id="kmove" type="checkbox"> Yalnız Kern yönünde oynat</label><label><input id="split" type="checkbox" checked> Ayrışım</label><label>Hız <input id="speed" type="range" min="0.1" max="1.5" step="0.1" value="0.5"></label><button id="snap">P’yi Kern’e taşı</button></div><div class="panels"><section><div class="head" id="domain"></div><canvas id="left"></canvas><div class="read" id="in"></div></section><div class="arrow"><div id="arrowname">f</div><svg viewBox="0 0 76 25"><path d="M3 12.5H69 M57 3L69 12.5 57 22" fill="none" stroke="#333" stroke-width="2"/></svg></div><section><div class="head">Hedef uzayı: ℝ³</div><canvas id="right"></canvas><div class="read" id="out"></div></section></div><div id="bars"></div><div class="note"><b style="color:#168047">Yeşil</b> bileşenler Kern yönünde: taban vektörlerinin görüntüsü 0 olduğu için sağ tarafta <b>kaybolurlar</b>.<br><b style="color:#c56a00">Turuncu</b> bileşenler kalır: sonuç vektörü sağdaki katkıların toplamıdır.</div><div class="controls" id="sliders"></div></main><script>
 const $=id=>document.getElementById(id),L=$('left'),R=$('right');
 const examples={f:[0,1],g:[1,1],h:[2,1],v:[3,1],w:[0,2],u:[1,2],a:[2,2],b:[3,2],c:[0,3],d:[1,3],e:[2,3],j:[3,3],k:[1,0],l:[2,0],m:[3,0]};
 const B=[[1,1,1],[1,-1,0],[1,1,-2]].map(v=>v.map(x=>x/Math.hypot(...v)));
@@ -14,8 +15,11 @@ function snap(v){return v.map((x,i)=>i<kr()[0]?x:0)}
 function inKernel(v){return Math.hypot(...map(v))<1e-8}
 function record(){trail.push(p.slice());if(trail.length>2600)trail.shift()}
 function setRun(v){running=v;$('play').textContent=v?'Durdur':'Otomatik tara'}
-function select(m){mode=m;p=Array(n()).fill(0);trail=[];let [k,r]=kr();for(let b of $('functions').children)b.classList.toggle('active',b.textContent===m);
-$('dims').textContent='dim(Kern('+m+')) = '+k+'  ve  dim(Bild('+m+')) = '+r;
+function select(m){mode=m;p=Array(n()).fill(0);trail=[];let [k,r]=kr();for(let b of $('functions').querySelectorAll('button'))b.classList.toggle('active',b.textContent===m);
+$('dims').textContent='dim Kern('+m+') + dim Bild('+m+') = '+k+' + '+r+' = '+(k+r)+' = n';
+$('kmove').disabled=!k;if(!k)$('kmove').checked=false;
+{const sub=i=>'₁₂₃₄₅₆'[i];const col=name=>'<div class="coord"><div class="track"><i></i></div>'+name+'</div>';
+$('bars').innerHTML='<div class="group">'+p.map((_,i)=>col('x'+sub(i))).join('')+'</div><div class="to">'+m+'<br>⟶</div><div class="group">'+p.map((_,i)=>col(i<k?'0':'x'+sub(i)+'·'+m+'(e'+sub(i)+')')).join('')+'</div>';}
 $('domain').textContent='Tanım uzayı: ℝ'+['⁰','¹','²','³','⁴','⁵','⁶'][n()]+(n()>3?' (ilk 3 koordinatın gösterimi)':'');
 $('arrowname').textContent=m;
 const subs=['₀','₁','₂','₃','₄','₅','₆'];
@@ -30,15 +34,90 @@ const rhs=[0,1,2].map(j=>{
 }).join(', ');
 $('formula').textContent=m+'('+vars+') = ('+rhs+')';
 $('sliders').replaceChildren();sliders=[];for(let i=0;i<n();i++){let l=document.createElement('label');l.innerHTML='x'+['₀','₁','₂','₃','₄','₅','₆'][i+1]+' <input type="range" min="-2" max="2" step="0.01"><span></span>';$('sliders').append(l);let s=l.querySelector('input');sliders.push([s,l.querySelector('span')]);s.oninput=()=>{setRun(false);p[i]=+s.value;if($('only').checked)p=snap(p);record()}}record()}
-for(let m of Object.keys(examples)){let b=document.createElement('button');b.textContent=m;b.title='Kern '+examples[m][0]+', Bild '+examples[m][1];b.onclick=()=>select(m);$('functions').append(b)}
-$('play').onclick=()=>setRun(!running);$('clear').onclick=()=>trail=[];$('reset').onclick=()=>{for(const cam of cameras){cam.az=-.78;cam.el=.49}};$('snap').onclick=()=>{setRun(false);p=snap(p);record()};$('only').onchange=()=>{if($('only').checked){p=snap(p);record();setRun(true)}};$('projection').onclick=()=>{perspective=!perspective;projectionLabel()};function projectionLabel(){$('projection').textContent=perspective?'Perspektif → Ortogonal':'Ortogonal → Perspektif'}projectionLabel();select(mode);
+{const tb=document.createElement('table');tb.innerHTML='<tr><th></th><th colspan="4">dim Bild</th></tr><tr><th>dim Kern</th><th>0</th><th>1</th><th>2</th><th>3</th></tr>';
+for(let k=0;k<4;k++){const row=tb.insertRow();row.innerHTML='<th>'+k+'</th>';for(let r=0;r<4;r++){const cell=row.insertCell(),m=Object.keys(examples).find(x=>examples[x][0]===k&&examples[x][1]===r);if(!m)continue;const bt=document.createElement('button');bt.textContent=m;bt.onclick=()=>select(m);cell.append(bt)}}
+$('functions').append(tb)}
+$('kmove').onchange=()=>{if($('kmove').checked){$('only').checked=false;trail=[];setRun(true)}};$('split').onchange=()=>{};$('play').onclick=()=>setRun(!running);$('clear').onclick=()=>trail=[];$('reset').onclick=()=>{for(const cam of cameras){cam.az=-.78;cam.el=.49}};$('snap').onclick=()=>{setRun(false);p=snap(p);record()};$('only').onchange=()=>{if($('only').checked){$('kmove').checked=false;p=snap(p);record();setRun(true)}};$('projection').onclick=()=>{perspective=!perspective;projectionLabel()};function projectionLabel(){$('projection').textContent=perspective?'Perspektif → Ortogonal':'Ortogonal → Perspektif'}projectionLabel();select(mode);
 function view(c,right){let {az,el}=cameras[right?1:0];let rect=c.getBoundingClientRect(),d=devicePixelRatio||1,w=rect.width,h=rect.height;if(c.width!==Math.round(w*d)||c.height!==Math.round(h*d)){c.width=Math.round(w*d);c.height=Math.round(h*d)}let ctx=c.getContext('2d');ctx.setTransform(d,0,0,d,0,0);let lim=right?Math.max(3,kr()[1]*5):4,scale=Math.min(w,h)*.43/lim,a=[Math.cos(az),Math.sin(az),0],b=[-Math.sin(az)*Math.sin(el),Math.cos(az)*Math.sin(el),Math.cos(el)],z=cross(a,b),depth=lim*4;return{ctx,w,h,lim,scale,a,b,z,depth,project:v=>{let factor=perspective?depth/Math.max(depth*.2,depth-dot(v,z)):1;return[w/2+scale*dot(v,a)*factor,h/2-scale*dot(v,b)*factor]}}}
 function draw(c,right){let V=view(c,right),{ctx,w,h,lim,project:P}=V;ctx.clearRect(0,0,w,h);function line(a,b,color,width=1){ctx.beginPath();ctx.moveTo(...P(a));ctx.lineTo(...P(b));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke()}function poly(vs,fill,stroke){ctx.beginPath();vs.forEach((v,i)=>i?ctx.lineTo(...P(v)):ctx.moveTo(...P(v)));ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.stroke()}function label(s,v,color){let q=P(v);ctx.fillStyle=color;ctx.font='bold 14px system-ui';ctx.fillText(s,clamp(q[0]+7,4,w-75),clamp(q[1]-8,15,h-5))}
 function space(basis,color,fill,name){let dim=basis.length,s=2.3;if(!dim){let q=P(zero());ctx.beginPath();ctx.arc(...q,7,0,Math.PI*2);ctx.strokeStyle=color;ctx.lineWidth=2;ctx.stroke();label(name,zero(),color);return}let A=mul(basis[0],s);if(dim===1){line(mul(A,-1),A,color,3);label(name,A,color);return}let D=mul(basis[1],s);function plane(offset){let v=(i,j)=>sum(offset,sum(mul(A,i),mul(D,j)));poly([v(-1,-1),v(1,-1),v(1,1),v(-1,1)],fill,color);for(let i=-.75;i<1;i+=.25){line(v(i,-1),v(i,1),color,.45);line(v(-1,i),v(1,i),color,.45)}}if(dim===2){plane(zero());label(name,sum(A,D),color);return}let E=mul(basis[2],s);plane(E);plane(mul(E,-1));for(let i of [-1,1])for(let j of [-1,1]){let q=sum(mul(A,i),mul(D,j));line(sum(q,E),sum(q,mul(E,-1)),color)}label(name,sum(sum(A,D),E),color)}
 let [k,r]=kr();if(right&&$('surface').checked)space(C.slice(0,r),'#3186bd','rgba(49,134,189,.13)','Bild('+mode+')');if(!right&&$('kernel').checked)space(B.slice(0,k),'#258754','rgba(37,135,84,.13)','Kern('+mode+')');
 let axes=right?[[1,0,0],[0,1,0],[0,0,1]]:B.slice(0,Math.min(n(),3));axes.forEach((v,i)=>{line(mul(v,-lim),mul(v,lim),'#a6abb1',1);label((right?['u','v','w']:['x₁','x₂','x₃'])[i],mul(v,lim),'#737980')});
 for(let v of trail){let q=P(right?map(v):visible(v));ctx.fillStyle=inKernel(v)?'rgba(37,135,84,.75)':right?'rgba(38,128,199,.45)':'rgba(210,66,66,.28)';ctx.fillRect(q[0]-1.3,q[1]-1.3,2.6,2.6)}
+if(!right&&$('split').checked){const pk=visible(snap(p)),full=visible(p);
+const arrow=(a,b,col)=>{const s0=P(a),e=P(b);line(a,b,col,2.5);if(Math.hypot(e[0]-s0[0],e[1]-s0[1])<10)return;const g=Math.atan2(e[1]-s0[1],e[0]-s0[0]);ctx.fillStyle=col;ctx.beginPath();ctx.moveTo(...e);for(let d of [-.4,.4])ctx.lineTo(e[0]-10*Math.cos(g+d),e[1]-10*Math.sin(g+d));ctx.fill()};
+arrow(zero(),pk,'#168047');arrow(pk,full,'#c56a00');if(kr()[0])label('Pₖ',pk,'#168047')}
 let v=right?map(p):visible(p),A=P(zero()),Q=P(v),color=inKernel(p)?'#168047':right?'#1978c4':'#d13b3b';line(zero(),v,color,3);let angle=Math.atan2(Q[1]-A[1],Q[0]-A[0]);ctx.fillStyle=color;if(Math.hypot(Q[0]-A[0],Q[1]-A[1])>10){ctx.beginPath();ctx.moveTo(...Q);ctx.lineTo(Q[0]-12*Math.cos(angle-.4),Q[1]-12*Math.sin(angle-.4));ctx.lineTo(Q[0]-12*Math.cos(angle+.4),Q[1]-12*Math.sin(angle+.4));ctx.fill()}ctx.beginPath();ctx.arc(...Q,5,0,Math.PI*2);ctx.fill();label(right?mode+'(P)':'P',v,color)}
 for(let c of [L,R]){c.onpointerdown=e=>{let V=view(c,c===R),rect=c.getBoundingClientRect(),q=V.project(visible(p)),move=c===L&&Math.hypot(e.clientX-rect.left-q[0],e.clientY-rect.top-q[1])<24;if(move)setRun(false);drag={c,move,x:e.clientX,y:e.clientY,p:p.slice(),az:cameras[c===R?1:0].az,el:cameras[c===R?1:0].el,V};c.setPointerCapture(e.pointerId)};c.onpointermove=e=>{if(!drag||drag.c!==c)return;let dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(drag.move){let V=drag.V,base=visible(drag.p),factor=perspective?V.depth/(V.depth-dot(base,V.z)):1,delta=sum(mul(V.a,dx/(V.scale*factor)),mul(V.b,-dy/(V.scale*factor)));p=drag.p.map((v,i)=>i<3?clamp(v+dot(delta,B[i]),-2,2):v);if($('only').checked)p=snap(p);record()}else{let cam=cameras[c===R?1:0];cam.az=drag.az+dx*.008;cam.el=clamp(drag.el+dy*.008,-1.45,1.45)}};c.onpointerup=c.onpointercancel=()=>drag=null}
-function tick(now){let dt=Math.min(.05,(now-last)/1000||0);last=now;if(running){t+=dt;p=p.map((_,i)=>2*Math.sin(t*(.83+i*.391)+i*.8));if($('only').checked)p=snap(p);acc+=dt;if(acc>.035){record();acc=0}}sliders.forEach(([s,v],i)=>{s.value=p[i];v.textContent=p[i].toFixed(2)});let fmt=v=>'('+v.map(x=>x.toFixed(2)).join(', ')+')';$('in').textContent='P = '+fmt(p);$('in').style.color=inKernel(p)?'#168047':'#d13b3b';$('out').textContent=mode+'(P) = '+fmt(map(p));draw(L,false);draw(R,true);requestAnimationFrame(tick)}requestAnimationFrame(tick);
-</script></html>
+function tick(now){let dt=Math.min(.05,(now-last)/1000||0);last=now;if(running){t+=dt*+$('speed').value;p=p.map((x,i)=>$('kmove').checked&&i>=kr()[0]?x:2*Math.sin(t*(.83+i*.391)+i*.8));if($('only').checked)p=snap(p);acc+=dt;if(acc>.035){record();acc=0}}sliders.forEach(([s,v],i)=>{s.value=p[i];v.textContent=p[i].toFixed(2)});[...$('bars').querySelectorAll('i')].forEach((el,j)=>{const i=j%p.length,gone=j>=p.length&&i<kr()[0];const h=gone?0:Math.abs(p[i])*25;el.style.height=h+'%';el.style.top=(p[i]>=0?50-h:50)+'%';el.style.background=i<kr()[0]?'#168047':'#c56a00'});let fmt=v=>'('+v.map(x=>x.toFixed(2)).join(', ')+')';$('in').textContent='P = '+fmt(p);$('in').style.color=inKernel(p)?'#168047':'#d13b3b';$('out').textContent=mode+'(P) = '+fmt(map(p));draw(L,false);draw(R,true);requestAnimationFrame(tick)}requestAnimationFrame(tick);
+</script></html><div id="s_root" hidden style="text-align:center">
+<p><label>Şekil <select id="s_shape"><option value="sq">Kare</option><option value="ci">Daire</option><option value="cu">Küp</option><option value="dr">Çizim</option></select></label>
+<span id="s_axes"></span> <label>Boyut <input id="s_size" type="range" min="0.3" max="2" step="0.1" value="1.2"></label> <b id="s_info"></b></p>
+<div id="s_draw" hidden><button id="s_pen">✏️ Çizgi</button> <button id="s_er">🧽 Silgi</button> <button id="s_clr">Temizle</button><br>
+<canvas id="s_pad" width="300" height="300" style="width:300px;height:300px;border:1px solid #999;background:#fff;touch-action:none;cursor:crosshair"></canvas>
+<div style="font-size:13px">Düz çizgi ya da daire için, çizdikten sonra düğmeyi bırakmadan bekle.</div></div>
+<div style="display:flex;flex-wrap:wrap;justify-content:center;gap:12px">
+<figure style="margin:0"><figcaption>A (tanım uzayı)</figcaption><canvas id="s_a" width="420" height="380" style="width:420px;max-width:95vw;height:auto;touch-action:none"></canvas></figure>
+<figure style="margin:0"><figcaption>f(A) (değer uzayı)</figcaption><canvas id="s_b" width="420" height="380" style="width:420px;max-width:95vw;height:auto;touch-action:none"></canvas></figure></div>
+</div>
+<script>
+(()=>{
+const g=id=>document.getElementById('s_'+id),sub=i=>'₁₂₃₄₅₆'[i];
+const main=document.createElement('div');main.append(...[...document.body.children].filter(e=>e.id!=='s_root'&&e.tagName!=='SCRIPT'));
+const tabs=document.createElement('p');tabs.style.textAlign='center';tabs.innerHTML='<button>Gezen P</button> <button>Küme görüntüsü</button>';
+document.body.prepend(tabs,document.getElementById('functions'),main);
+[...tabs.querySelectorAll('button')].forEach((b,i)=>b.onclick=()=>{main.hidden=i===1;g('root').hidden=i===0;if(!i)dispatchEvent(new Event('resize'))});
+// eksen seçimi
+let ax=[0,1,2],dim=0;
+function axes(){dim=n();ax=[0,1,2];g('axes').innerHTML=['1. eksen','2. eksen','3. eksen'].map((t,j)=>j<dim?'<label>'+t+' <select>'+Array.from({length:dim},(_,i)=>'<option value="'+i+'"'+(i===j?' selected':'')+'>x'+sub(i)+'</option>').join('')+'</select></label> ':'').join('');
+[...g('axes').querySelectorAll('select')].forEach((s,j,all)=>s.onchange=()=>{const v=+s.value,o=ax.indexOf(v);if(o>=0&&o!==j){ax[o]=ax[j];if(all[o])all[o].value=ax[o]}ax[j]=v})}
+// şekiller
+let strokes=[];
+const seg=(a,b,m=24)=>Array.from({length:m+1},(_,i)=>a.map((x,j)=>x+(b[j]-x)*i/m));
+function shape(){const s=+g('size').value,t=g('shape').value,L=[];
+if(t==='sq')for(let c of [-1,-.5,0,.5,1])L.push(seg([-s,c*s,0],[s,c*s,0]),seg([c*s,-s,0],[c*s,s,0]));
+if(t==='ci')for(let r of [1,.66,.33])L.push(Array.from({length:73},(_,i)=>[r*s*Math.cos(i*Math.PI/36),r*s*Math.sin(i*Math.PI/36),0]));
+if(t==='cu')for(let d=0;d<3;d++)for(let u of [-s,s])for(let v of [-s,s]){const a=[u,v];a.splice(d,0,-s);const b=[...a];b[d]=s;L.push(seg(a,b))}
+if(t==='dr')for(let k of strokes)L.push(k.map(q=>[(q[0]-150)/75,(150-q[1])/75,0]));
+return L}
+// 3B çizim
+let yaw=.6,pitch=.4,drag=null;
+for(let c of [g('a'),g('b')]){c.onpointerdown=e=>{drag=[e.clientX,e.clientY];c.setPointerCapture(e.pointerId)};c.onpointerup=()=>drag=null;
+c.onpointermove=e=>{if(!drag)return;yaw+=(e.clientX-drag[0])*.01;pitch=Math.max(-1.4,Math.min(1.4,pitch+(e.clientY-drag[1])*.01));drag=[e.clientX,e.clientY]}}
+function view(c,lines,names){const x=c.getContext('2d');x.clearRect(0,0,420,380);
+const lim=Math.max(2.5,...lines.flat().map(v=>Math.hypot(...v))),k=160/lim;
+const P=([a,b,d])=>{const u=a*Math.cos(yaw)-d*Math.sin(yaw),w=a*Math.sin(yaw)+d*Math.cos(yaw);return[210+u*k,190-(b*Math.cos(pitch)-w*Math.sin(pitch))*k]};
+const line=(a,b,col,wd)=>{x.strokeStyle=col;x.lineWidth=wd;x.lineCap='round';x.beginPath();x.moveTo(...P(a));x.lineTo(...P(b));x.stroke()};
+names.forEach((t,i)=>{if(!t)return;const e=[0,0,0];e[i]=lim;line(e.map(v=>-v),e,'#bbb',1);x.fillStyle='#555';x.fillText(t,...P(e))});
+for(let l of lines)l.forEach((q,i)=>{if(i)line(l[i-1],q,'hsl('+360*i/l.length+',75%,42%)',2.5);else if(l.length<2)line(q,q,'#333',4)})}
+function frame(){requestAnimationFrame(frame);if(g('root').hidden)return;if(n()!==dim)axes();
+const A=shape(),full=q=>{const v=Array(dim).fill(0);q.forEach((c,j)=>{if(j<dim)v[ax[j]]=c});return v};
+view(g('a'),A.map(l=>l.map(q=>q.map((c,j)=>j<dim?c:0))),[0,1,2].map(j=>j<dim?'x'+sub(ax[j]):''));
+view(g('b'),A.map(l=>l.map(q=>{const w=map(full(q));return[w[0]||0,w[1]||0,w[2]||0]})),['u','v','w']);
+const [k,r]=kr();g('info').textContent='dim Kern = '+k+', dim Bild = '+r}
+// çizim ekranı
+const pad=g('pad'),x=pad.getContext('2d');let erase=false,cur=null,timer,snapped=null;
+const tool=e=>{erase=e;g('pen').style.fontWeight=e?'normal':'bold';g('er').style.fontWeight=e?'bold':'normal'};tool(false);
+g('pen').onclick=()=>tool(false);g('er').onclick=()=>tool(true);g('clr').onclick=()=>{strokes=[];paint()};
+function paint(){x.clearRect(0,0,300,300);x.lineWidth=2.5;x.lineCap='round';for(let k of strokes){x.beginPath();x.moveTo(...k[0]);for(let q of k)x.lineTo(...q);x.stroke()}}
+const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+const put=pts=>{strokes[strokes.indexOf(cur)]=cur=pts;paint()};
+const circle=(c,r)=>Array.from({length:73},(_,i)=>[c[0]+r*Math.cos(i*Math.PI/36),c[1]+r*Math.sin(i*Math.PI/36)]);
+function auto(){if(!cur||snapped||cur.length<5)return;let len=0;cur.forEach((q,i)=>{if(i)len+=dist(q,cur[i-1])});if(len<30)return;
+const a=cur[0],b=cur[cur.length-1],d=dist(a,b);
+if(d/len>.93){snapped={a};put(seg(a,b,40));return}
+const xs=cur.map(q=>q[0]),ys=cur.map(q=>q[1]),c=[(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...ys)+Math.max(...ys))/2];
+const rs=cur.map(q=>dist(q,c)),r=rs.reduce((s,v)=>s+v)/rs.length,sd=Math.sqrt(rs.reduce((s,v)=>s+(v-r)**2,0)/rs.length);
+if(sd/r<.18&&d<.3*len){snapped={c};put(circle(c,r))}}
+const pos=e=>{const b=pad.getBoundingClientRect();return[(e.clientX-b.left)*300/b.width,(e.clientY-b.top)*300/b.height]};
+function rub(q){strokes=strokes.flatMap(k=>{const out=[[]];for(let p of k){if(dist(p,q)<12)out.push([]);else out[out.length-1].push(p)}return out.filter(o=>o.length>1)});paint()}
+let down=false,last;
+pad.onpointerdown=e=>{down=true;pad.setPointerCapture(e.pointerId);const q=pos(e);snapped=null;if(erase)return rub(q);cur=[q];strokes.push(cur);last=q};
+pad.onpointermove=e=>{if(!down)return;const q=pos(e);if(erase)return rub(q);
+if(snapped){put(snapped.a?seg(snapped.a,q,40):circle(snapped.c,dist(snapped.c,q)));return}
+if(dist(q,last)<3)return;cur.push(q);last=q;paint();clearTimeout(timer);timer=setTimeout(auto,600)};
+pad.onpointerup=pad.onpointercancel=()=>{down=false;cur=null;clearTimeout(timer)};
+g('shape').onchange=()=>g('draw').hidden=g('shape').value!=='dr';
+frame();
+})();
+</script>
