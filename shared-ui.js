@@ -1,11 +1,11 @@
-/* v1.1.0 — ortak yasal panel entegrasyonu, 2026-12-27 */
+/* v1.1.1 — ortak yasal panel entegrasyonu, 2026-12-27 */
 (() => {
   'use strict';
 
   // Contact sending is temporarily disabled pending security and data-retention review.
 
   const visitScript = document.createElement('script');
-  visitScript.src = '/projeler/analytics.js?v=legal-1.1.0';
+  visitScript.src = '/projeler/analytics.js?v=legal-1.1.1';
   visitScript.async = true;
   document.head.appendChild(visitScript);
 
@@ -590,7 +590,7 @@
     if(document.getElementById('si-legal-loader')||document.getElementById('si-legal-root'))return;
     const script=document.createElement('script');
     script.id='si-legal-loader';
-    script.src='/projeler/legal-panel.js?v=1.1.0';
+    script.src='/projeler/legal-panel.js?v=1.1.1';
     script.async=true;
     document.head.appendChild(script);
   }
