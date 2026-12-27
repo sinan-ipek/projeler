@@ -176,7 +176,7 @@ dlg.addEventListener('click',e=>{if(e.target===dlg){const r=dlg.getBoundingClien
 let tools=null;
 function openHelp(){active=1;open(1);const t=translations[lang];const m=dlg.querySelector('main');m.replaceChildren(el('h3',t.help),el('p',config.help?.[lang]||(derivative?t.simple:({tr:'Uygulamayı aç. Ekrandaki düğmeleri kullan.',de:'Öffne die Anwendung. Nutze die Tasten auf dem Bildschirm.',en:'Open the application. Use the buttons on the screen.'}[lang]))))}
 if(!isMain&&config.addProjectControls){
-const hasHome=!!document.querySelector('.si-home-btn,#homeBtn,#home,#homeButton,a[href="/projeler/"],a[href="/projeler/index.html"],a[href="../index.html"],a[href="../"]');
+const hasHome=!!document.querySelector('.si-home-btn,#homeBtn,#home,#homeButton,a[href="/projeler/"],a[href="/projeler/index.html"],a[href="../index.html"],a[href="../"],a[href$="/projeler/index.html"],a[href$="/projeler/"],[aria-label="Home"],[aria-label="Ana sayfa"],[aria-label="Startseite"]');
 const hasLang=!!document.querySelector('#globalLanguageWidget,#langBtn,#langSelect,#lang,#language,#langMenu,#languageBtn,select[name="language"]');
 const hasHelp=!!document.querySelector('#help,#helpBtn,#helpButton,[aria-label="Help"],[title="Help"],[title="Yardım"]');
 if(!hasHome||!hasLang||!hasHelp){
@@ -186,7 +186,7 @@ if(!hasLang)tools.append(selectLanguage());
 if(!hasHelp)tools.append(button('?',()=>openHelp(),'help'));
 }
 }
-if(!document.querySelector('.version-note,#home-version,[data-version]'))root.append(el('small',translations[lang].version,'version'));
+if(!document.querySelector('.version-note,#home-version,[data-version],#version,.version,#versionNote')&&!Array.from(document.querySelectorAll('footer,small')).some(e=>/^v[0-9]/i.test(e.textContent.trim())))root.append(el('small',translations[lang].version,'version'));
 window.SILegal={open,setLanguage,get language(){return lang}};
 document.addEventListener('change',e=>{if(e.target===projectLanguageSelect()&&translations[e.target.value]&&e.target.value!==lang){lang=e.target.value;render();}});
 document.addEventListener('global-language-change',e=>{const next=e.detail?.language;if(translations[next]&&next!==lang){lang=next;render();}});
