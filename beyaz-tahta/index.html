@@ -1847,7 +1847,7 @@
   // the selected mode is remembered on this device.
   const BOARD_MODE_KEY = 'beyaz-tahta:board-mode:v1';
   const LOCAL_BOARD_KEY = 'beyaz-tahta:local-board:v1';
-  let boardMode = localStorage.getItem(BOARD_MODE_KEY)==='me' ? 'me' : 'everyone';
+  let boardMode = 'me';
   let boardModeSwitching = false;
 
   // v16.1 — low-latency Broadcast layer
@@ -21050,7 +21050,7 @@
   });
 
   scopeMeBtn.addEventListener('click',()=>switchBoardMode('me'));
-  scopeEveryoneBtn.addEventListener('click',()=>switchBoardMode('everyone'));
+  scopeEveryoneBtn.addEventListener('click',()=>{if(boardMode==='everyone')return;const l=(document.documentElement.lang||'tr').slice(0,2);const msg={tr:'Ortak tahta çizim ve eklediğiniz içerikleri Supabase üzerinden paylaşır. Kişisel veya hassas veri eklemeyin. Ortak tahtayı açmak istiyor musunuz?',de:'Das gemeinsame Whiteboard teilt Zeichnungen und Inhalte über Supabase. Keine personenbezogenen oder sensiblen Daten eingeben. Gemeinsames Whiteboard öffnen?',en:'The shared board shares drawings and content through Supabase. Do not enter personal or sensitive data. Open the shared board?'};if(window.confirm(msg[l]||msg.tr))switchBoardMode('everyone');});
 
   window.addEventListener('beforeunload',()=>{
     if(boardMode==='me') saveLocalBoard();
@@ -21079,5 +21079,5 @@
 })();
 </script>
 
-<script src="/projeler/shared-ui.js?v=20261018-home"></script>\n</body>
+<script src="/projeler/shared-ui.js?v=legal-1.1.0"></script>\n</body>
 </html>
