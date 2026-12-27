@@ -1,11 +1,11 @@
+/* v1.0.1 — ortak yasal panel entegrasyonu, 2026-12-27 */
 (() => {
   'use strict';
 
-  const SUPABASE_URL = 'https://wtgvrjacvmduodnaskjg.supabase.co';
-  const SUPABASE_KEY = 'sb_publishable_bEsvEKhBm0aJVAYvQBgeaA_tN4cnSxj';
+  // Contact sending is temporarily disabled pending security and data-retention review.
 
   const visitScript = document.createElement('script');
-  visitScript.src = '/projeler/analytics.js?v=20261010';
+  visitScript.src = '/projeler/analytics.js?v=legal-1.0.1';
   visitScript.async = true;
   document.head.appendChild(visitScript);
 
@@ -586,75 +586,13 @@
   }
 
   function setupFeedback(){
-    // Beyaz Tahta kendi mesaj kutusuna sahipse yalnız kaynak bilgisini eklemek için işaretle.
-    const existing=document.getElementById('creatorSignature');
-    if(existing){
-      existing.dataset.siApp=appName();
-      return;
-    }
-    if(document.querySelector('.si-creator')) return;
-
-    const btn=document.createElement('button');
-    btn.type='button';
-    btn.className='si-creator';
-    btn.textContent='Sinan İpek';
-    btn.title="Sinan İpek'e mesaj gönder";
-    btn.setAttribute('aria-label',"Sinan İpek'e mesaj gönder");
-    document.body.appendChild(btn);
-
-    const layer=document.createElement('div');
-    layer.className='si-feedback-layer';
-    layer.innerHTML=`
-      <div class="si-feedback-card" role="dialog" aria-modal="true" aria-label="Sinan İpek'e mesaj">
-        <div class="si-feedback-title">Sinan İpek'e mesaj</div>
-        <div class="si-feedback-sub">Görüşünüzü, önerinizi veya fark ettiğiniz bir sorunu yazabilirsiniz.</div>
-        <textarea class="si-feedback-text" maxlength="1500" placeholder="Mesajınızı yazın..."></textarea>
-        <div class="si-feedback-status" aria-live="polite"></div>
-        <div class="si-feedback-actions">
-          <span class="si-feedback-count">0 / 1500</span>
-          <button type="button" class="si-feedback-cancel">İptal</button>
-          <button type="button" class="si-feedback-send">Gönder</button>
-        </div>
-      </div>`;
-    document.body.appendChild(layer);
-
-    const ta=layer.querySelector('.si-feedback-text');
-    const count=layer.querySelector('.si-feedback-count');
-    const status=layer.querySelector('.si-feedback-status');
-    const cancel=layer.querySelector('.si-feedback-cancel');
-    const send=layer.querySelector('.si-feedback-send');
-
-    function open(){
-      layer.classList.add('open');ta.value='';count.textContent='0 / 1500';status.textContent='';status.className='si-feedback-status';
-      send.disabled=false;send.textContent='Gönder';setTimeout(()=>ta.focus(),0)
-    }
-    function close(){layer.classList.remove('open')}
-    btn.addEventListener('click',open);
-    cancel.addEventListener('click',close);
-    layer.addEventListener('pointerdown',e=>{if(e.target===layer) close()});
-    ta.addEventListener('input',()=>count.textContent=ta.value.length+' / 1500');
-    ta.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();close()}else if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();send.click()}});
-
-    send.addEventListener('click',async()=>{
-      const message=ta.value.trim();
-      if(!message){status.className='si-feedback-status error';status.textContent='Lütfen önce bir mesaj yazın.';ta.focus();return}
-      send.disabled=true;send.textContent='Gönderiliyor…';status.className='si-feedback-status';status.textContent='Mesaj gönderiliyor…';
-      const source='['+appName()+' | '+location.pathname+'] ';
-      try{
-        const r=await fetch(SUPABASE_URL+'/rest/v1/feedback_messages',{
-          method:'POST',
-          headers:{'apikey':SUPABASE_KEY,'Authorization':'Bearer '+SUPABASE_KEY,'Content-Type':'application/json','Prefer':'return=minimal'},
-          body:JSON.stringify({message:source+message})
-        });
-        if(!r.ok) throw new Error('HTTP '+r.status);
-        status.className='si-feedback-status success';status.textContent='Mesajınız gönderildi. Teşekkürler.';
-        setTimeout(close,700);
-      }catch(err){
-        console.error('Mesaj gönderilemedi:',err);
-        status.className='si-feedback-status error';status.textContent='Mesaj gönderilemedi. Lütfen tekrar deneyin.';
-        send.disabled=false;send.textContent='Gönder';
-      }
-    });
+    // Both the legacy/shared entry points load the same panel, only once.
+    if(document.getElementById('si-legal-loader')||document.getElementById('si-legal-root'))return;
+    const script=document.createElement('script');
+    script.id='si-legal-loader';
+    script.src='/projeler/legal-panel.js?v=1.0.1';
+    script.async=true;
+    document.head.appendChild(script);
   }
 
   function patchExistingWhiteboardFeedback(){

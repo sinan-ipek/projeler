@@ -1,21 +1,14 @@
-/* İstatistik altyapısı — GoatCounter hesap kodu bağlanana kadar pasiftir. */
+/* v1.0.1 — GoatCounter paused; common legal panel loader. */
 (() => {
   'use strict';
-  const code = 'sinan-ipek'; // Hesap kurulduğunda yalnızca herkese açık GoatCounter site kodu yazılacak.
-  const valid = /^[a-z0-9-]{2,64}$/.test(code);
-  window.SI_ANALYTICS = {code: valid ? code : '', ready: valid};
-  if (!valid || location.pathname.startsWith('/projeler/istatistik')) return;
-  if (location.protocol === 'file:' || !/^(sinan-ipek\.github\.io)$/i.test(location.hostname)) return;
-  if (document.querySelector('script[data-goatcounter]')) return;
-  window.goatcounter = {
-    path: () => {
-      let p = location.pathname.replace(/\/index\.html$/i, '/');
-      return p === '/projeler/index.html' ? '/projeler/' : p;
-    }
-  };
-  const script = document.createElement('script');
-  script.async = true;
-  script.src = 'https://gc.zgo.at/count.js';
-  script.dataset.goatcounter = 'https://' + code + '.goatcounter.com/count';
-  document.head.appendChild(script);
+  window.SI_ANALYTICS={code:'',ready:false,paused:true};
+  function init(){
+    if(document.getElementById('si-legal-loader')||document.getElementById('si-legal-root'))return;
+    const script=document.createElement('script');
+    script.id='si-legal-loader';
+    script.src='/projeler/legal-panel.js?v=1.0.1';
+    script.async=true;
+    document.head.appendChild(script);
+  }
+  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })();
