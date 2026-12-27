@@ -3,7 +3,7 @@
 const $=id=>document.getElementById(id), pack=window.CHECKLIST_PACK;
 if(!pack||!Array.isArray(pack.questions)){document.getElementById('menu').textContent='Soru verileri bulunamadı.';return}
 const qs=pack.questions, checkId=pack.id||'check-liste-default', profile=new URLSearchParams(location.search).get('profile')||'default';
-/* Sidebar formatting is only for actual four-choice quizzes; Tuana 2 uses a natural inline answer button at the end of each question. */
+/* Sidebar formatting is only for actual four-choice quizzes. */
 document.body.classList.toggle('has-graded-quiz',qs.some(q=>Array.isArray(q.choices)&&q.choices.length>=4));
 let current=Math.max(0,qs.findIndex(q=>'#'+q.id===decodeURIComponent(location.hash))), done={},answers={},viewedAnswers={};
 const key=type=>['dotem-checkliste-v2',checkId,profile,type].join(':');
@@ -218,7 +218,7 @@ function renderQuiz(q){
 /* v1.38.2: Aynı sayfada, yataya genişleyen ve gerektiğinde sütunlara ayrılan çözüm penceresi. */
 const solutionOverlay=$('solutionOverlay'),solutionDialog=$('solutionDialog'),
       solutionColumns=$('solutionColumns'),solutionClose=$('solutionClose');
-let solutionBlocks=[],solutionRequest=0,previousBodyOverflow='',returnFocus=null,tuanaSolutionsPromise=null;
+let solutionBlocks=[],solutionRequest=0,previousBodyOverflow='',returnFocus=null;
 function closeSolution(){
  if(!solutionOverlay||solutionOverlay.hidden)return;
  solutionOverlay.hidden=true;
@@ -291,19 +291,6 @@ function plainSolutionParts(raw){
   text:t,conclusion:/^(?:Sonuç|Ergebnis|Result)\s*:/i.test(t)
  }));
 }
-function loadTuanaSolutions(){
- if(window.TUANA2_SOLUTIONS)return Promise.resolve(window.TUANA2_SOLUTIONS);return Promise.reject(Error('Solution data not included in local ZIP'));
- if(!tuanaSolutionsPromise){
-  tuanaSolutionsPromise=new Promise((resolve,reject)=>{
-   const script=document.createElement('script');
-   script.src='./sets/tuana-2/solutions.js?v=1.38.2';
-   script.onload=()=>window.TUANA2_SOLUTIONS?resolve(window.TUANA2_SOLUTIONS):reject(Error('Tuana çözüm verisi eksik'));
-   script.onerror=()=>reject(Error('Tuana çözüm dosyası yüklenemedi'));
-   document.head.appendChild(script);
-  }).catch(e=>{tuanaSolutionsPromise=null;throw e});
- }
- return tuanaSolutionsPromise;
-}
 async function openSolution(q){
  const floating=window.CheckListeFloatingSolution;
  if(!floating&&!solutionOverlay)return;
@@ -322,12 +309,12 @@ async function openSolution(q){
   try{solutionClose.focus({preventScroll:true})}catch{}
  }
  let items=[];
- if(pack.id==='tuana-2-vorabitur-2026'&&q.kind==='operator'){
+ if(Boolean(pack.localSolutions)&&q.kind==='operator'){
   // Bir dil ifadesinin anlamı soruluyor; örnek veya işlem adımı gösterme.
   items=plainSolutionParts(q.explanation);
- }else if(pack.id==='tuana-2-vorabitur-2026'){
+ }else if(Boolean(pack.localSolutions)){
   try{
-   const book=await loadTuanaSolutions();
+   const book=pack.localSolutions;
    if(token!==solutionRequest||(floating&&!floating.isOpen())||(!floating&&solutionOverlay.hidden))return;
    const entry=book.math?.[q.id];
    if(entry){

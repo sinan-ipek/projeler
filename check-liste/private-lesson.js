@@ -1,4 +1,4 @@
-/* v1.0.0 — local-only Check Liste ZIP reader and round-trip writer. No uploaded JavaScript is executed. */
+/* v1.0.1 — local-only Check Liste ZIP reader and round-trip writer. No uploaded JavaScript is executed. */
 (() => {
 'use strict';
 const $=id=>document.getElementById(id), E=new TextEncoder(), D=new TextDecoder('utf-8',{fatal:true});
@@ -62,10 +62,10 @@ $('privateInput').addEventListener('change',async e=>{if(started||!e.target.file
  const file=e.target.files[0];fileName=file.name;status('ZIP kontrol ediliyor…');$('privateInput').disabled=true;files=await readZip(file);
  const m=files.has('lesson-manifest.json')?json('lesson-manifest.json'):files.has('manifest-v2.json')?json('manifest-v2.json'):null;if(!m||!['check-liste-private-lesson-1','check-liste-local-course-2'].includes(m.format))fail('Bir ders ZIP’i seçin; ana yedek arşivini önce açın.');
  pack=json('study.json');validateStudy(m,pack);if(files.has('state.json'))await restore(json('state.json'));
- window.CHECKLIST_PACK=pack;if(pack.localSolutions)window.TUANA2_SOLUTIONS=pack.localSolutions;
+ window.CHECKLIST_PACK=pack;
  $('lessonName').textContent=pack.title;$('setTitle').textContent=pack.title;
  // Generic document title stays free of personal data.
- document.title='Liste · Yerel ders';await load('./private-app.js?v=1.0.0');await load('./pdf-export.js?v=1.44.39');await load('./floating-questions.js?v=1.44.24');
+ document.title='Liste · Yerel ders';await load('./private-app.js?v=1.0.1');await load('./pdf-export.js?v=1.44.39');await load('./floating-questions.js?v=1.44.24');
  started=true;$('privateGate').hidden=true;$('privateSave').hidden=false;$('privateSave').disabled=false;
  }catch(err){status(String(err.message||err));$('privateInput').disabled=false;$('privateInput').value='';}
 });
